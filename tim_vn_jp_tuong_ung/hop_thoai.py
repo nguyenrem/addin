@@ -3,6 +3,7 @@
 - "Đã ôn hôm nay": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo số lần ôn."""
 
 import html
+import re
 import time
 
 from anki.errors import SearchError
@@ -45,6 +46,14 @@ DIEU_KIEN_SAN = [
 ]
 _TU_GO = "Tự gõ điều kiện…"
 _MAU_LOI = Qt.GlobalColor.red
+_RE_RATED = re.compile(r"rated:(\d+)", re.I)
+_VAI_TRO_NID = Qt.ItemDataRole.UserRole
+
+
+def _so_ngay(dieu_kien):
+    """Số ngày của rated:N trong điều kiện (lấy N lớn nhất); None = không có rated."""
+    so = [int(n) for n in _RE_RATED.findall(dieu_kien or "")]
+    return min(max(so), 365) if so else None
 
 _dang_mo = None
 
@@ -121,14 +130,18 @@ class HopThoaiTimThe(QDialog):
         self.tom_tat = QLabel("Chọn chiều và điều kiện rồi bấm <b>Tìm</b>.")
         self.tom_tat.setWordWrap(True)
 
-        self.bang = QTableWidget(0, 3)
+        self.bang = QTableWidget(0, 4)
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.bang.verticalHeader().hide()
         dau = self.bang.horizontalHeader()
         dau.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         dau.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        dau.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        for cot in (2, 3):
+            dau.setSectionResizeMode(cot, QHeaderView.ResizeMode.Interactive)
+            self.bang.setColumnWidth(cot, 95)
+        self.bang.setSortingEnabled(True)  # bấm tiêu đề cột để sắp xếp
+        self.bang.sortByColumn(2, Qt.SortOrder.DescendingOrder)
         qconnect(self.bang.cellDoubleClicked, self._mo_dong)
 
         self.nut_mo_dich = QPushButton("Mở thẻ tương ứng trong Browser")
@@ -220,7 +233,7 @@ class HopThoaiTimThe(QDialog):
             return
         c.update(dieu_kien=dieu_kien, chieu="jp_vn" if chieu_jp else "vn_jp")
         self.luu_cau_hinh(c)
-        self.kq, self.goc_tag, self.dich_tag = kq, goc, dich
+        self.kq, self.goc_tag, self.dich_tag, self.dk_da_tim = kq, goc, dich, dieu_kien
         self._hien_ket_qua()
 
     def _hien_ket_qua(self):
@@ -232,24 +245,51 @@ class HopThoaiTimThe(QDialog):
                 nid: _chu_thuan(sfld)
                 for nid, sfld in mw.col.db.all(f"select id, sfld from notes where id in {ids2str(tat_ca)}")
             }
-        self.bang.setHorizontalHeaderLabels([f"Thẻ {goc}", f"Thẻ {dich} tương ứng", "Số cặp"])
-        # thẻ không có cặp lên đầu cho dễ thấy
-        thu_tu = sorted(kq.nids_goc, key=lambda n: (n in kq.cap, ten.get(n, "")))
-        self.bang.setRowCount(len(thu_tu))
-        self.dong_nid = thu_tu
-        for hang, nid in enumerate(thu_tu):
+        # 2 cột đếm số lần bấm Again / Hard của thẻ gốc, theo số ngày của rated:N trong điều kiện
+        so_ngay = _so_ngay(self.dk_da_tim)
+        if so_ngay is None:
+            tieu_de = ["Again (mọi lúc)", "Hard (mọi lúc)"]
+            tu_luc = 0
+        else:
+            tieu_de = [f"rated:{so_ngay}:1", f"rated:{so_ngay}:2"]
+            tu_luc = (mw.col.sched.day_cutoff - 86400 * so_ngay) * 1000
+        dem = {}
+        if kq.nids_goc:
+            dem = {
+                nid: (a or 0, h or 0)
+                for nid, a, h in mw.col.db.all(
+                    "select c.nid, sum(r.ease = 1), sum(r.ease = 2) from revlog r join cards c on c.id = r.cid "
+                    f"where r.id >= ? and r.ease in (1, 2) and c.nid in {ids2str(kq.nids_goc)} group by c.nid",
+                    tu_luc,
+                )
+            }
+        self.bang.setHorizontalHeaderLabels([f"Thẻ {goc}", f"Thẻ {dich} tương ứng", *tieu_de])
+        for cot, chu in ((2, "Again"), (3, "Hard")):
+            self.bang.horizontalHeaderItem(cot).setToolTip(
+                f"Số lần bấm {chu} của thẻ {goc}" + (f" trong {so_ngay} ngày qua" if so_ngay else ""))
+        self.bang.setUpdatesEnabled(False)
+        self.bang.setSortingEnabled(False)  # tắt khi đổ dữ liệu, không thì hàng nhảy lung tung
+        self.bang.setRowCount(len(kq.nids_goc))
+        for hang, nid in enumerate(kq.nids_goc):
             dich_nids = kq.cap.get(nid, [])
             o_goc = QTableWidgetItem(ten.get(nid, str(nid)))
+            o_goc.setData(_VAI_TRO_NID, nid)
             if dich_nids:
                 o_dich = QTableWidgetItem(" | ".join(ten.get(n, str(n)) for n in dich_nids))
             else:
                 o_dich = QTableWidgetItem("(không tìm thấy)")
                 o_dich.setForeground(_MAU_LOI)
                 o_goc.setForeground(_MAU_LOI)
-            o_so = QTableWidgetItem(str(len(dich_nids)))
-            o_so.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            for cot, o in enumerate((o_goc, o_dich, o_so)):
+            so = []
+            for gia_tri in dem.get(nid, (0, 0)):
+                o = QTableWidgetItem()
+                o.setData(Qt.ItemDataRole.DisplayRole, gia_tri)
+                o.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                so.append(o)
+            for cot, o in enumerate((o_goc, o_dich, *so)):
                 self.bang.setItem(hang, cot, o)
+        self.bang.setSortingEnabled(True)
+        self.bang.setUpdatesEnabled(True)
 
         if not kq.nids_goc:
             msg = f"Không có thẻ {goc} nào thoả điều kiện."
@@ -257,7 +297,7 @@ class HopThoaiTimThe(QDialog):
             msg = f"<b>{len(kq.nids_goc)}</b> thẻ {goc} → tìm được <b>{len(kq.nids)}</b> thẻ {dich}."
             thieu = len(kq.nids_goc) - len(kq.cap)
             if thieu:
-                msg += f" <span style='color:#e53935'>{thieu} thẻ {goc} không có cặp</span> (ở đầu bảng)."
+                msg += f" <span style='color:#e53935'>{thieu} thẻ {goc} không có cặp</span> (tô đỏ)."
             if kq.so_goc_co_du_lieu < kq.so_goc:
                 msg += (
                     f"<br>{kq.so_goc - kq.so_goc_co_du_lieu} thẻ trống hết các trường ghép "
@@ -309,8 +349,9 @@ class HopThoaiTimThe(QDialog):
             _mo_browser(self.kq.nids_goc)
 
     def _mo_dong(self, hang, _cot):
-        if self.kq and 0 <= hang < len(self.dong_nid):
-            nid = self.dong_nid[hang]
+        o = self.bang.item(hang, 0)
+        if self.kq and o is not None:
+            nid = o.data(_VAI_TRO_NID)
             _mo_browser([nid, *self.kq.cap.get(nid, [])])
 
     def _doi_tab(self, i):
