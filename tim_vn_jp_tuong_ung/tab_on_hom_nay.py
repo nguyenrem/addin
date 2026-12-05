@@ -13,7 +13,6 @@ from anki.errors import SearchError
 from anki.utils import ids2str
 from aqt import mw
 from aqt.operations import QueryOp
-from aqt.operations.scheduling import add_or_update_filtered_deck
 from aqt.qt import (
     QAbstractItemView,
     QCheckBox,
@@ -36,7 +35,7 @@ from aqt.qt import (
 )
 from aqt.utils import showWarning, tooltip
 
-from .hop_thoai_chung import chu_thuan, mo_browser
+from .hop_thoai_chung import chu_thuan, mo_browser, mo_tao_bo_loc
 
 # (khoá config, chữ hiện, mặc định) — giống hộp Export của Anki
 TUY_CHON_XUAT = [
@@ -148,7 +147,7 @@ class TabOnHomNay(QWidget):
         qconnect(self.bang.cellDoubleClicked, self._mo_dong)
 
         self.nut_browser = QPushButton("Mở trong Browser")
-        self.nut_bo_loc = QPushButton("Tạo bộ thẻ lọc")
+        self.nut_bo_loc = QPushButton("Tạo bộ thẻ lọc…")
         for nut, ham in ((self.nut_browser, self._mo_browser), (self.nut_bo_loc, self._tao_bo_loc)):
             nut.setAutoDefault(False)
             qconnect(nut.clicked, ham)
@@ -435,25 +434,8 @@ class TabOnHomNay(QWidget):
             mo_browser([o.data(_VAI_TRO_NID)])
 
     def _tao_bo_loc(self):
-        if not self.ds:
-            return
-        deck = mw.col.sched.get_or_create_filtered_deck(DeckId(0))
-        deck.name = "Ôn lại " + time.strftime("%d-%m-%Y %H:%M")
-        tim = deck.config.search_terms[0]
-        tim.search = self.dk_da_loc
-        tim.limit = 99999
-        del deck.config.search_terms[1:]
-        tong = self.so_the
-
-        def xong(kq):
-            so = len(mw.col.find_cards(f"did:{kq.id}"))
-            msg = f"Đã tạo bộ thẻ lọc “{deck.name}” với {so} thẻ."
-            if so < tong:
-                msg += (f"<br>{tong - so} thẻ không vào được vì đang nằm trong bộ thẻ lọc khác "
-                        "hoặc bị suspend/bury (quy định của Anki).")
-            tooltip(msg, period=6000, parent=self.window())
-
-        add_or_update_filtered_deck(parent=self.window(), deck=deck).success(xong).run_in_background()
+        if self.ds:
+            mo_tao_bo_loc(self.dk_da_loc, "Ôn lại " + time.strftime("%d-%m-%Y %H:%M"), parent=self.window())
 
     # ---------- xuất ----------
 

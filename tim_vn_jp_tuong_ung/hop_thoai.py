@@ -301,7 +301,8 @@ class HopThoaiTimThe(QDialog):
 
     def _tao_bo_loc(self, nids, ten):
         if mw.col is not None and nids:
-            mo_tao_bo_loc(nids, f"{ten} {time.strftime('%d-%m %H:%M')}")
+            tim = "nid:" + ",".join(str(n) for n in nids)
+            mo_tao_bo_loc(tim, f"{ten} {time.strftime('%d-%m %H:%M')}", parent=self)
 
     def _mo_goc(self):
         if self.kq and self.kq.nids_goc:
