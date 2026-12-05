@@ -34,6 +34,7 @@ from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import chu_thuan as _chu_thuan
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import mo_tao_bo_loc
+from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
@@ -130,18 +131,18 @@ class HopThoaiTimThe(QDialog):
         self.tom_tat = QLabel("Chọn chiều và điều kiện rồi bấm <b>Tìm</b>.")
         self.tom_tat.setWordWrap(True)
 
-        self.bang = QTableWidget(0, 4)
+        self.bang = QTableWidget(0, 5)
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.bang.verticalHeader().hide()
         dau = self.bang.horizontalHeader()
         dau.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         dau.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for cot in (2, 3):
+        for cot in (2, 3, 4):
             dau.setSectionResizeMode(cot, QHeaderView.ResizeMode.Interactive)
             self.bang.setColumnWidth(cot, 95)
         self.bang.setSortingEnabled(True)  # bấm tiêu đề cột để sắp xếp
-        self.bang.sortByColumn(2, Qt.SortOrder.DescendingOrder)
+        self.bang.sortByColumn(4, Qt.SortOrder.DescendingOrder)
         qconnect(self.bang.cellDoubleClicked, self._mo_dong)
 
         self.nut_mo_dich = QPushButton("Mở thẻ tương ứng trong Browser")
@@ -263,7 +264,10 @@ class HopThoaiTimThe(QDialog):
                     tu_luc,
                 )
             }
-        self.bang.setHorizontalHeaderLabels([f"Thẻ {goc}", f"Thẻ {dich} tương ứng", *tieu_de])
+        self.bang.setHorizontalHeaderLabels([f"Thẻ {goc}", f"Thẻ {dich} tương ứng", *tieu_de, "Điểm TB"])
+        self.tieu_de_diem = " + ".join(tieu_de)
+        self.diem = {nid: sum(dem.get(nid, (0, 0))) / 2 for nid in kq.nids_goc}
+        self.bang.horizontalHeaderItem(4).setToolTip(f"({self.tieu_de_diem}) / 2")
         for cot, chu in ((2, "Again"), (3, "Hard")):
             self.bang.horizontalHeaderItem(cot).setToolTip(
                 f"Số lần bấm {chu} của thẻ {goc}" + (f" trong {so_ngay} ngày qua" if so_ngay else ""))
@@ -281,7 +285,7 @@ class HopThoaiTimThe(QDialog):
                 o_dich.setForeground(_MAU_LOI)
                 o_goc.setForeground(_MAU_LOI)
             so = []
-            for gia_tri in dem.get(nid, (0, 0)):
+            for gia_tri in (*dem.get(nid, (0, 0)), self.diem[nid]):
                 o = QTableWidgetItem()
                 o.setData(Qt.ItemDataRole.DisplayRole, gia_tri)
                 o.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -338,6 +342,18 @@ class HopThoaiTimThe(QDialog):
             action = menu.addAction(f"{chu} ({len(nids)} note)…")
             action.setEnabled(bool(nids))
             qconnect(action.triggered, lambda _c=False, n=nids, t=ten: self._tao_bo_loc(n, t))
+        menu.addSeparator()
+        qconnect(menu.addAction("Theo điểm trung bình…").triggered, self._loc_theo_diem)
+
+    def _loc_theo_diem(self):
+        if not self.kq:
+            return
+        hop = HopThoaiLocTheoDiem(
+            self, self.diem, self.kq.cap, self.goc_tag, self.dich_tag,
+            self.c.get("nhom_xuat") or [], self.tieu_de_diem,
+        )
+        if hop.exec() and hop.ket_qua:
+            self._tao_bo_loc(*hop.ket_qua)
 
     def _tao_bo_loc(self, nids, ten):
         if mw.col is not None and nids:
