@@ -13,7 +13,7 @@ Trường có `[sound:...]` được so theo tên file.
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).
 
-**nhom_xuat**: các khoảng [từ, đến, tên file] theo điểm = (rated:1:1 + rated:1:2) / 2 của note (cộng các thẻ cùng note); `null` ở "đến" = không giới hạn.
+**nhom_xuat**: các khoảng [từ, đến, tên file, ý nghĩa] theo điểm = (rated:1:1 + rated:1:2) / 2 của note (cộng các thẻ cùng note); `null` ở "đến" = không giới hạn.
 Khoảng tính cả hai đầu, nhận số lẻ. Mặc định (cũng là nút "Khoảng gợi ý"):
 0–0.5 → `0.txt`, 1–1.5 → `1.txt`, 2–3.5 → `2.txt`, từ 4 → `3.txt`.
 Điểm càng cao = hôm nay vấp càng nhiều = càng chưa thuộc.

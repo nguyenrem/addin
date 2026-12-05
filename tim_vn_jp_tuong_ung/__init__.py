@@ -18,7 +18,12 @@ _MAC_DINH = {
     "chieu": "jp_vn",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
-    "nhom_xuat": [[0, 0.5, "0.txt"], [1, 1.5, "1.txt"], [2, 3.5, "2.txt"], [4, None, "3.txt"]],
+    "nhom_xuat": [
+        [0, 0.5, "0.txt", "Không vấp hoặc vấp 1 lần: gần thuộc"],
+        [1, 1.5, "1.txt", "Vấp 2–3 lần"],
+        [2, 3.5, "2.txt", "Vấp 4–7 lần"],
+        [4, None, "3.txt", "Vấp từ 8 lần: chưa thuộc"],
+    ],
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
 }
 

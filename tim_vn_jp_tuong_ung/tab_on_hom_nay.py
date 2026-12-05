@@ -50,11 +50,12 @@ _DO = Qt.GlobalColor.red
 _COT_DIEM, _COT_FILE = 4, 5
 # Khoảng gợi ý: điểm càng cao = hôm nay vấp càng nhiều = chưa thuộc = cần lặp nhiều hơn.
 # Tên file = mức lặp (0 ít nhất, 3 nhiều nhất).
+# [từ, đến, tên file, ý nghĩa]
 KHOANG_GOI_Y = [
-    [0, 0.5, "0.txt"],  # không vấp hoặc vấp đúng 1 lần: gần thuộc
-    [1, 1.5, "1.txt"],  # vấp 2–3 lần
-    [2, 3.5, "2.txt"],  # vấp 4–7 lần
-    [4, None, "3.txt"],  # vấp từ 8 lần: chưa thuộc
+    [0, 0.5, "0.txt", "Không vấp hoặc vấp 1 lần: gần thuộc"],
+    [1, 1.5, "1.txt", "Vấp 2–3 lần"],
+    [2, 3.5, "2.txt", "Vấp 4–7 lần"],
+    [4, None, "3.txt", "Vấp từ 8 lần: chưa thuộc"],
 ]
 
 
@@ -183,16 +184,18 @@ class TabOnHomNay(QWidget):
         hang_tm.addWidget(self.o_thu_muc, 1)
         hang_tm.addWidget(nut_chon)
 
-        self.bang_nhom = QTableWidget(0, 3)
-        self.bang_nhom.setHorizontalHeaderLabels(["Từ", "đến (để trống = ∞)", "Tên file"])
+        self.bang_nhom = QTableWidget(0, 4)
+        self.bang_nhom.setHorizontalHeaderLabels(["Từ", "đến (để trống = ∞)", "Tên file", "Ý nghĩa"])
         self.bang_nhom.verticalHeader().hide()
         dau = self.bang_nhom.horizontalHeader()
         dau.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         dau.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        dau.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.bang_nhom.setMinimumHeight(110)
-        for tu, den, ten in c["nhom_xuat"]:
-            self._them_nhom(tu, den, ten)
+        dau.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
+        self.bang_nhom.setColumnWidth(2, 160)
+        dau.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.bang_nhom.setMinimumHeight(140)
+        for dong in c["nhom_xuat"]:
+            self._them_nhom(*dong)
         nut_them = QPushButton("Thêm khoảng")
         nut_xoa = QPushButton("Xoá khoảng đang chọn")
         nut_goi_y = QPushButton("Khoảng gợi ý")
@@ -200,7 +203,7 @@ class TabOnHomNay(QWidget):
         nut_ap_dung = QPushButton("Áp dụng")
         nut_ap_dung.setToolTip("Chia lại cột File theo các khoảng vừa sửa. Bấm Xuất cũng tự áp dụng.")
         for nut, ham in (
-            (nut_them, lambda: self._them_nhom(None, None, "")),
+            (nut_them, lambda: self._them_nhom(None, None, "", "")),
             (nut_xoa, self._xoa_nhom),
             (nut_goi_y, self._khoang_goi_y),
             (nut_ap_dung, self._ap_dung),
@@ -241,7 +244,7 @@ class TabOnHomNay(QWidget):
         bo_cuc.addLayout(hang_xuat)
         return khung
 
-    def _them_nhom(self, tu, den, ten):
+    def _them_nhom(self, tu, den, ten, y_nghia=""):
         hang = self.bang_nhom.rowCount()
         self.bang_nhom.insertRow(hang)
         o_tu = QLineEdit(_chu_so(tu))
@@ -253,11 +256,12 @@ class TabOnHomNay(QWidget):
             o.setFrame(False)
             self.bang_nhom.setCellWidget(hang, cot, o)
         self.bang_nhom.setItem(hang, 2, QTableWidgetItem(ten))
+        self.bang_nhom.setItem(hang, 3, QTableWidgetItem(y_nghia or ""))
 
     def _khoang_goi_y(self):
         self.bang_nhom.setRowCount(0)
-        for tu, den, ten in KHOANG_GOI_Y:
-            self._them_nhom(tu, den, ten)
+        for dong in KHOANG_GOI_Y:
+            self._them_nhom(*dong)
         self._cap_nhat_file()
 
     def _xoa_nhom(self):
@@ -269,6 +273,19 @@ class TabOnHomNay(QWidget):
         tm = QFileDialog.getExistingDirectory(self, "Chọn thư mục xuất", self.o_thu_muc.text())
         if tm:
             self.o_thu_muc.setText(tm)
+
+    def _nhom_luu(self):
+        """Các dòng bảng khoảng để lưu config: [từ, đến, tên file, ý nghĩa]."""
+        kq = []
+        for hang in range(self.bang_nhom.rowCount()):
+            ten = _ten_file((self.bang_nhom.item(hang, 2) or QTableWidgetItem()).text())
+            if not ten:
+                continue
+            tu = _so(self.bang_nhom.cellWidget(hang, 0).text()) or 0
+            den = _so(self.bang_nhom.cellWidget(hang, 1).text())
+            y_nghia = (self.bang_nhom.item(hang, 3) or QTableWidgetItem()).text().strip()
+            kq.append([_gon(tu), _gon(den), ten, y_nghia])
+        return kq
 
     def nhom(self):
         """[(tu, den hoặc None, ten_file)] theo bảng; bỏ dòng không có tên file."""
@@ -294,7 +311,7 @@ class TabOnHomNay(QWidget):
         c = self.c
         c["on_dieu_kien"] = self.o_dk.text().strip()
         c["thu_muc_xuat"] = self.o_thu_muc.text().strip()
-        c["nhom_xuat"] = [[_gon(tu), _gon(den), ten] for tu, den, ten in self.nhom()]
+        c["nhom_xuat"] = self._nhom_luu()
         c["tuy_chon_xuat"] = {k: o.isChecked() for k, o in self.tuy_chon.items()}
         self.luu_cau_hinh(c)
 
