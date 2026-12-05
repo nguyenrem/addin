@@ -18,7 +18,7 @@ _MAC_DINH = {
     "chieu": "jp_vn",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
-    "nhom_xuat": [[0, 0, "0.txt"], [0.5, 0.5, "1.txt"], [1, 1.5, "2.txt"], [2, 3.5, "3.txt"], [4, None, "4.txt"]],
+    "nhom_xuat": [[0, 0.5, "0.txt"], [1, 1.5, "1.txt"], [2, 3.5, "2.txt"], [4, None, "3.txt"]],
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
 }
 

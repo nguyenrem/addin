@@ -49,13 +49,12 @@ TUY_CHON_XUAT = [
 _DO = Qt.GlobalColor.red
 _COT_DIEM, _COT_FILE = 4, 5
 # Khoảng gợi ý: điểm càng cao = hôm nay vấp càng nhiều = chưa thuộc = cần lặp nhiều hơn.
-# Tên file = mức lặp (0 ít nhất, 4 nhiều nhất).
+# Tên file = mức lặp (0 ít nhất, 3 nhiều nhất).
 KHOANG_GOI_Y = [
-    [0, 0, "0.txt"],  # chỉ Good/Easy: đã thuộc
-    [0.5, 0.5, "1.txt"],  # vấp đúng 1 lần
-    [1, 1.5, "2.txt"],  # vấp 2–3 lần
-    [2, 3.5, "3.txt"],  # vấp 4–7 lần
-    [4, None, "4.txt"],  # vấp từ 8 lần: chưa thuộc
+    [0, 0.5, "0.txt"],  # không vấp hoặc vấp đúng 1 lần: gần thuộc
+    [1, 1.5, "1.txt"],  # vấp 2–3 lần
+    [2, 3.5, "2.txt"],  # vấp 4–7 lần
+    [4, None, "3.txt"],  # vấp từ 8 lần: chưa thuộc
 ]
 
 
@@ -197,7 +196,7 @@ class TabOnHomNay(QWidget):
         nut_them = QPushButton("Thêm khoảng")
         nut_xoa = QPushButton("Xoá khoảng đang chọn")
         nut_goi_y = QPushButton("Khoảng gợi ý")
-        nut_goi_y.setToolTip("0 → 0.txt, 0.5 → 1.txt, 1–1.5 → 2.txt, 2–3.5 → 3.txt, từ 4 → 4.txt")
+        nut_goi_y.setToolTip("0–0.5 → 0.txt, 1–1.5 → 1.txt, 2–3.5 → 2.txt, từ 4 → 3.txt")
         nut_ap_dung = QPushButton("Áp dụng")
         nut_ap_dung.setToolTip("Chia lại cột File theo các khoảng vừa sửa. Bấm Xuất cũng tự áp dụng.")
         for nut, ham in (
