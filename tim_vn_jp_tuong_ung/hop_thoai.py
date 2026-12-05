@@ -3,6 +3,7 @@
 - "Đã ôn hôm nay": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo số lần ôn."""
 
 import html
+import time
 
 from anki.errors import SearchError
 from anki.utils import ids2str
@@ -15,6 +16,7 @@ from aqt.qt import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QMenu,
     QPushButton,
     QRadioButton,
     QTabWidget,
@@ -30,6 +32,7 @@ from aqt.utils import restoreGeom, saveGeom, tooltip
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import chu_thuan as _chu_thuan
 from .hop_thoai_chung import mo_browser as _mo_browser
+from .hop_thoai_chung import mo_tao_bo_loc
 from .tab_on_hom_nay import TabOnHomNay
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
@@ -131,6 +134,11 @@ class HopThoaiTimThe(QDialog):
         self.nut_mo_dich = QPushButton("Mở thẻ tương ứng trong Browser")
         self.nut_mo_thieu = QPushButton("Mở thẻ gốc không có cặp")
         self.nut_mo_goc = QPushButton("Mở tất cả thẻ gốc")
+        self.nut_bo_loc = QPushButton("Tạo bộ thẻ lọc…")
+        self.nut_bo_loc.setAutoDefault(False)
+        self.menu_bo_loc = QMenu(self.nut_bo_loc)
+        qconnect(self.menu_bo_loc.aboutToShow, self._dung_menu_bo_loc)
+        self.nut_bo_loc.setMenu(self.menu_bo_loc)
         for nut, ham in (
             (self.nut_mo_dich, self._mo_dich),
             (self.nut_mo_thieu, self._mo_thieu),
@@ -140,7 +148,7 @@ class HopThoaiTimThe(QDialog):
             qconnect(nut.clicked, ham)
         self._bat_nut()
         hang_nut = QHBoxLayout()
-        for nut in (self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc):
+        for nut in (self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc):
             hang_nut.addWidget(nut)
         hang_nut.addStretch()
 
@@ -189,6 +197,7 @@ class HopThoaiTimThe(QDialog):
         self.nut_mo_dich.setEnabled(bool(kq and kq.nids))
         self.nut_mo_thieu.setEnabled(bool(kq and len(kq.cap) < len(kq.nids_goc)))
         self.nut_mo_goc.setEnabled(bool(kq and kq.nids_goc))
+        self.nut_bo_loc.setEnabled(bool(kq and kq.nids_goc))
 
     # ---------- tìm ----------
 
@@ -270,6 +279,29 @@ class HopThoaiTimThe(QDialog):
             if thieu:
                 b = _mo_browser(thieu)
                 tooltip(f"{len(thieu)} thẻ {self.goc_tag} không có cặp.", parent=b)
+
+    def _dung_menu_bo_loc(self):
+        menu = self.menu_bo_loc
+        menu.clear()
+        kq = self.kq
+        if not kq:
+            return
+        goc, dich = self.goc_tag, self.dich_tag
+        thieu = [n for n in kq.nids_goc if n not in kq.cap]
+        lua_chon = [
+            (f"Thẻ {dich} tương ứng", kq.nids, f"{dich} tương ứng"),
+            (f"Thẻ {goc} gốc", kq.nids_goc, f"{goc} gốc"),
+            (f"Cả {goc} gốc + {dich} tương ứng", list(dict.fromkeys([*kq.nids_goc, *kq.nids])), f"{goc} + {dich}"),
+            (f"Thẻ {goc} không có cặp", thieu, f"{goc} không có cặp"),
+        ]
+        for chu, nids, ten in lua_chon:
+            action = menu.addAction(f"{chu} ({len(nids)} note)…")
+            action.setEnabled(bool(nids))
+            qconnect(action.triggered, lambda _c=False, n=nids, t=ten: self._tao_bo_loc(n, t))
+
+    def _tao_bo_loc(self, nids, ten):
+        if mw.col is not None and nids:
+            mo_tao_bo_loc(nids, f"{ten} {time.strftime('%d-%m %H:%M')}")
 
     def _mo_goc(self):
         if self.kq and self.kq.nids_goc:
