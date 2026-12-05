@@ -20,6 +20,7 @@ _MAC_DINH = {
     "thu_muc_xuat": "",
     "nhom_xuat": [[0, 9, "0.txt"], [10, 19, "10.txt"], [20, None, "20.txt"]],
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
+    "tieu_chi_xuat": "reps",
 }
 
 

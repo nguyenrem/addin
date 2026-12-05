@@ -4,6 +4,7 @@
 import html
 import os
 import time
+from typing import NamedTuple
 
 import aqt
 from anki.collection import NoteIdsLimit
@@ -16,6 +17,7 @@ from aqt.operations.scheduling import add_or_update_filtered_deck
 from aqt.qt import (
     QAbstractItemView,
     QCheckBox,
+    QComboBox,
     QFileDialog,
     QGridLayout,
     QGroupBox,
@@ -46,6 +48,22 @@ TUY_CHON_XUAT = [
     ("guid", "Include unique identifier", False),
 ]
 _DO = Qt.GlobalColor.red
+# (khoá config, chữ hiện) — tiêu chí chia file
+TIEU_CHI = [
+    ("reps", "Tổng số lần ôn"),
+    ("again_hom_nay", "Số lần bấm Again hôm nay (rated:1:1)"),
+    ("again_tong", "Số lần bấm Again từ trước tới nay"),
+]
+_COT_FILE = 5
+
+
+class Dong(NamedTuple):
+    nid: int
+    ten: str
+    deck: str
+    reps: int
+    again_hom_nay: int
+    again_tong: int
 
 
 def _thu_muc_mac_dinh():
@@ -65,7 +83,7 @@ class TabOnHomNay(QWidget):
         super().__init__(parent)
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh
-        self.ds = []  # [(nid, ten, deck, reps)], đã lọc
+        self.ds = []  # [Dong], đã lọc
         self._dung_giao_dien()
 
     # ---------- giao diện ----------
@@ -86,16 +104,16 @@ class TabOnHomNay(QWidget):
         self.tom_tat = QLabel("Bấm <b>Lọc</b> để lấy các thẻ đã ôn hôm nay.")
         self.tom_tat.setWordWrap(True)
 
-        self.bang = QTableWidget(0, 4)
-        self.bang.setHorizontalHeaderLabels(["Thẻ", "Deck", "Số lần ôn", "File"])
+        self.bang = QTableWidget(0, 6)
+        self.bang.setHorizontalHeaderLabels(["Thẻ", "Deck", "Số lần ôn", "Again hôm nay", "Again tổng", "File"])
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.bang.verticalHeader().hide()
         dau = self.bang.horizontalHeader()
         dau.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for cot in (1, 2, 3):  # không dùng ResizeToContents: đo lại cả bảng mỗi lần đổi chữ, rất giật
+        for cot in range(1, 6):  # không dùng ResizeToContents: đo lại cả bảng mỗi lần đổi chữ, rất giật
             dau.setSectionResizeMode(cot, QHeaderView.ResizeMode.Interactive)
-        self.bang.setColumnWidth(3, 110)
+        self.bang.setColumnWidth(_COT_FILE, 110)
         qconnect(self.bang.cellDoubleClicked, self._mo_dong)
 
         self.nut_browser = QPushButton("Mở trong Browser")
@@ -118,7 +136,18 @@ class TabOnHomNay(QWidget):
 
     def _khung_xuat(self):
         c = self.c
-        khung = QGroupBox("Xuất file theo số lần ôn")
+        khung = QGroupBox("Xuất file")
+
+        self.chon_tieu_chi = QComboBox()
+        for khoa, chu in TIEU_CHI:
+            self.chon_tieu_chi.addItem(chu, khoa)
+        khoa_cu = [k for k, _ in TIEU_CHI]
+        self.chon_tieu_chi.setCurrentIndex(
+            khoa_cu.index(c["tieu_chi_xuat"]) if c["tieu_chi_xuat"] in khoa_cu else 0)
+        hang_tc = QHBoxLayout()
+        hang_tc.addWidget(QLabel("Chia file theo:"))
+        hang_tc.addWidget(self.chon_tieu_chi)
+        hang_tc.addStretch()
 
         self.o_thu_muc = QLineEdit(c["thu_muc_xuat"] or _thu_muc_mac_dinh())
         nut_chon = QPushButton("Chọn…")
@@ -130,7 +159,7 @@ class TabOnHomNay(QWidget):
         hang_tm.addWidget(nut_chon)
 
         self.bang_nhom = QTableWidget(0, 3)
-        self.bang_nhom.setHorizontalHeaderLabels(["Số lần ôn từ", "đến (để trống = ∞)", "Tên file"])
+        self.bang_nhom.setHorizontalHeaderLabels(["Từ", "đến (để trống = ∞)", "Tên file"])
         self.bang_nhom.verticalHeader().hide()
         dau = self.bang_nhom.horizontalHeader()
         dau.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
@@ -141,12 +170,13 @@ class TabOnHomNay(QWidget):
             self._them_nhom(tu, den, ten)
         nut_them = QPushButton("Thêm khoảng")
         nut_xoa = QPushButton("Xoá khoảng đang chọn")
-        nut_ap_dung = QPushButton("Áp dụng khoảng")
-        nut_ap_dung.setToolTip("Chia lại cột File theo các khoảng vừa sửa. Bấm Xuất cũng tự áp dụng.")
+        nut_ap_dung = QPushButton("Áp dụng")
+        nut_ap_dung.setToolTip("Chia và sắp xếp lại bảng theo tiêu chí + các khoảng vừa sửa. "
+                               "Bấm Xuất cũng tự áp dụng.")
         for nut, ham in (
             (nut_them, lambda: self._them_nhom(None, None, "")),
             (nut_xoa, self._xoa_nhom),
-            (nut_ap_dung, self._cap_nhat_file),
+            (nut_ap_dung, self._ap_dung),
         ):
             nut.setAutoDefault(False)
             qconnect(nut.clicked, ham)
@@ -176,6 +206,7 @@ class TabOnHomNay(QWidget):
 
         bo_cuc = QVBoxLayout(khung)
         bo_cuc.addLayout(hang_tm)
+        bo_cuc.addLayout(hang_tc)
         bo_cuc.addWidget(self.bang_nhom)
         bo_cuc.addLayout(hang_nhom)
         bo_cuc.addLayout(luoi)
@@ -218,9 +249,13 @@ class TabOnHomNay(QWidget):
             kq.append((int(tu) if tu else 0, int(den) if den else None, ten))
         return kq
 
-    def _file_cua(self, reps, nhom):
+    def tieu_chi(self):
+        return self.chon_tieu_chi.currentData()
+
+    def _file_cua(self, dong, nhom):
+        so = getattr(dong, self.tieu_chi())
         for tu, den, ten in nhom:
-            if reps >= tu and (den is None or reps <= den):
+            if so >= tu and (den is None or so <= den):
                 return ten
         return None
 
@@ -230,6 +265,7 @@ class TabOnHomNay(QWidget):
         c["thu_muc_xuat"] = self.o_thu_muc.text().strip()
         c["nhom_xuat"] = [[tu, den, ten] for tu, den, ten in self.nhom()]
         c["tuy_chon_xuat"] = {k: o.isChecked() for k, o in self.tuy_chon.items()}
+        c["tieu_chi_xuat"] = self.tieu_chi()
         self.luu_cau_hinh(c)
 
     def _bat_nut(self):
@@ -263,30 +299,50 @@ class TabOnHomNay(QWidget):
         if theo_note:
             ten = {nid: chu_thuan(s) for nid, s in mw.col.db.all(
                 f"select id, sfld from notes where id in {ids2str(theo_note)}")}
+        # số lần bấm Again (ease=1) mỗi note: hôm nay và từ trước tới nay, lấy thẻ nhiều nhất
+        again = {}  # nid -> [hôm nay, tổng]
+        if cids:
+            bat_dau_hom_nay = (mw.col.sched.day_cutoff - 86400) * 1000
+            for nid, nay, tong in mw.col.db.all(
+                f"select c.nid, sum(r.id >= ?), count() from revlog r join cards c on c.id = r.cid "
+                f"where r.ease = 1 and r.cid in {ids2str(cids)} group by r.cid",
+                bat_dau_hom_nay,
+            ):
+                cu = again.setdefault(nid, [0, 0])
+                cu[0], cu[1] = max(cu[0], nay or 0), max(cu[1], tong)
         ten_deck = {}
         for nid, (reps, did) in theo_note.items():
             if did not in ten_deck:
                 ten_deck[did] = mw.col.decks.name_if_exists(DeckId(did)) or "?"
         self.so_the = len(cids)
-        self.ds = sorted(
-            ((nid, ten.get(nid, str(nid)), ten_deck[did], reps) for nid, (reps, did) in theo_note.items()),
-            key=lambda x: (x[3], x[1]),
-        )
+        self.ds = [
+            Dong(nid, ten.get(nid, str(nid)), ten_deck[did], reps, *again.get(nid, (0, 0)))
+            for nid, (reps, did) in theo_note.items()
+        ]
         self._luu()
+        self._ap_dung()
+
+    def _ap_dung(self):
+        """Sắp xếp theo tiêu chí đang chọn rồi dựng lại bảng + chia file."""
+        tc = self.tieu_chi()
+        self.ds.sort(key=lambda d: (getattr(d, tc), d.ten))
         self._hien_bang()
 
     def _hien_bang(self):
         """Dựng lại cả bảng; chỉ gọi sau khi lọc."""
         self.bang.setUpdatesEnabled(False)
         self.bang.setRowCount(len(self.ds))
-        for hang, (nid, ten, deck, reps) in enumerate(self.ds):
-            o_reps = QTableWidgetItem()
-            o_reps.setData(Qt.ItemDataRole.DisplayRole, reps)
-            o_reps.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            for cot, o in enumerate((QTableWidgetItem(ten), QTableWidgetItem(deck), o_reps, QTableWidgetItem())):
+        for hang, d in enumerate(self.ds):
+            so = []
+            for gia_tri in (d.reps, d.again_hom_nay, d.again_tong):
+                o = QTableWidgetItem()
+                o.setData(Qt.ItemDataRole.DisplayRole, gia_tri)
+                o.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                so.append(o)
+            for cot, o in enumerate((QTableWidgetItem(d.ten), QTableWidgetItem(d.deck), *so, QTableWidgetItem())):
                 self.bang.setItem(hang, cot, o)
-        self.bang.resizeColumnToContents(1)
-        self.bang.resizeColumnToContents(2)
+        for cot in range(1, 5):
+            self.bang.resizeColumnToContents(cot)
         self.bang.setUpdatesEnabled(True)
         self._cap_nhat_file()
 
@@ -296,13 +352,13 @@ class TabOnHomNay(QWidget):
         dem = {}
         khong_file = 0
         self.bang.setUpdatesEnabled(False)
-        for hang, (_nid, _ten, _deck, reps) in enumerate(self.ds):
-            file = self._file_cua(reps, nhom)
+        for hang, d in enumerate(self.ds):
+            file = self._file_cua(d, nhom)
             if file:
                 dem[file] = dem.get(file, 0) + 1
             else:
                 khong_file += 1
-            o_file = self.bang.item(hang, 3)
+            o_file = self.bang.item(hang, _COT_FILE)
             o_file.setText(file or "(không xuất)")
             o_file.setForeground(_DO if not file else self.bang.palette().text())
         self.bang.setUpdatesEnabled(True)
@@ -310,7 +366,8 @@ class TabOnHomNay(QWidget):
             if hasattr(self, "dk_da_loc"):
                 self.tom_tat.setText("Không có thẻ nào thoả điều kiện.")
         else:
-            msg = f"<b>{len(self.ds)}</b> note ({self.so_the} thẻ) đã ôn."
+            ten_tc = dict(TIEU_CHI)[self.tieu_chi()]
+            msg = f"<b>{len(self.ds)}</b> note ({self.so_the} thẻ) đã ôn. Chia theo: {html.escape(ten_tc)}."
             if dem:
                 msg += " Xuất: " + ", ".join(f"<b>{html.escape(f)}</b> {n}" for f, n in dem.items()) + "."
             if khong_file:
@@ -363,12 +420,12 @@ class TabOnHomNay(QWidget):
         if not nhom:
             showWarning("Chưa có khoảng nào có tên file.", parent=self.window())
             return
-        self._cap_nhat_file()  # bảng khớp với các khoảng đang dùng để xuất
+        self._ap_dung()  # bảng khớp với tiêu chí + khoảng đang dùng để xuất
         theo_file = {}
-        for nid, _ten, _deck, reps in self.ds:
-            file = self._file_cua(reps, nhom)
+        for d in self.ds:
+            file = self._file_cua(d, nhom)
             if file:
-                theo_file.setdefault(file, []).append(nid)
+                theo_file.setdefault(file, []).append(d.nid)
         chon = {k: o.isChecked() for k, o in self.tuy_chon.items()}
 
         def chay(col):

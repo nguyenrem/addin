@@ -34,5 +34,6 @@
         "deck": false,
         "notetype": false,
         "guid": false
-    }
+    },
+    "tieu_chi_xuat": "reps"
 }

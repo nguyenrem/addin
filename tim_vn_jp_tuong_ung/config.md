@@ -13,8 +13,11 @@ Trường có `[sound:...]` được so theo tên file.
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).
 
-**nhom_xuat**: các khoảng [từ, đến, tên file] theo số lần ôn của thẻ; `null` ở "đến" = không giới hạn.
-Mặc định 0–9 → `0.txt`, 10–19 → `10.txt`, từ 20 → `20.txt`. Note có nhiều thẻ thì lấy số lần ôn lớn nhất.
+**nhom_xuat**: các khoảng [từ, đến, tên file] theo **tieu_chi_xuat**; `null` ở "đến" = không giới hạn.
+Mặc định 0–9 → `0.txt`, 10–19 → `10.txt`, từ 20 → `20.txt`.
+
+**tieu_chi_xuat**: chia file theo `reps` (tổng số lần ôn), `again_hom_nay` (số lần bấm Again hôm nay,
+tức rated:1:1) hoặc `again_tong` (số lần bấm Again từ trước tới nay). Note có nhiều thẻ thì lấy thẻ có số lớn nhất.
 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
 
