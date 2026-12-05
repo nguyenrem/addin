@@ -18,9 +18,8 @@ _MAC_DINH = {
     "chieu": "jp_vn",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
-    "nhom_xuat": [[0, 9, "0.txt"], [10, 19, "10.txt"], [20, None, "20.txt"]],
+    "nhom_xuat": [[0, 0, "0.txt"], [0.5, 0.5, "1.txt"], [1, 1.5, "2.txt"], [2, 3.5, "3.txt"], [4, None, "4.txt"]],
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
-    "tieu_chi_xuat": "reps",
 }
 
 
@@ -46,12 +45,12 @@ def _luu_cau_hinh(conf):
     mw.addonManager.writeConfig(__name__, conf)
 
 
-def _mo(tab):
+def _mo():
     if mw.col is None:
         return
     from . import hop_thoai
 
-    hop_thoai.mo(_cau_hinh(), _luu_cau_hinh, tab)
+    hop_thoai.mo(_cau_hinh(), _luu_cau_hinh)
 
 
 def _dong():
@@ -66,10 +65,9 @@ def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    for i, ten in enumerate(("Tìm thẻ tương ứng JP_VN ↔ VN_JP...", "Thẻ đã ôn hôm nay (lọc / xuất)...")):
-        action = QAction(ten, mw)
-        qconnect(action.triggered, lambda _c=False, tab=i: _mo(tab))
-        menu.addAction(action)
+    action = QAction("Tìm thẻ tương ứng / Thẻ đã ôn hôm nay...", mw)
+    qconnect(action.triggered, _mo)
+    menu.addAction(action)
 
 
 _them_menu()

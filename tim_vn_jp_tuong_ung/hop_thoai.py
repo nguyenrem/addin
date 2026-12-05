@@ -49,8 +49,8 @@ _dang_mo = None
 TAB_TIM, TAB_ON = 0, 1
 
 
-def mo(cau_hinh, luu_cau_hinh, tab=TAB_TIM):
-    """Mở (hoặc đưa lên trước) cửa sổ ở tab cho trước; chỉ giữ một cửa sổ mỗi lúc."""
+def mo(cau_hinh, luu_cau_hinh, tab=None):
+    """Mở (hoặc đưa lên trước) cửa sổ; tab=None giữ tab đang mở. Chỉ giữ một cửa sổ mỗi lúc."""
     global _dang_mo
     if _dang_mo is None:
         _dang_mo = HopThoaiTimThe(cau_hinh, luu_cau_hinh)
@@ -59,9 +59,8 @@ def mo(cau_hinh, luu_cau_hinh, tab=TAB_TIM):
     else:
         _dang_mo.raise_()
         _dang_mo.activateWindow()
-    _dang_mo.tabs.setCurrentIndex(tab)
-    if tab == TAB_ON:
-        _dang_mo.tab_on.loc()
+    if tab is not None:
+        _dang_mo.tabs.setCurrentIndex(tab)
 
 
 def dong():
@@ -159,6 +158,8 @@ class HopThoaiTimThe(QDialog):
         self.tabs = QTabWidget()
         self.tabs.addTab(trang_tim, "Tìm thẻ tương ứng")
         self.tabs.addTab(self.tab_on, "Đã ôn hôm nay")
+        self.da_loc_on = False
+        qconnect(self.tabs.currentChanged, self._doi_tab)
 
         nut_dong = QPushButton("Đóng")
         nut_dong.setAutoDefault(False)
@@ -278,6 +279,12 @@ class HopThoaiTimThe(QDialog):
         if self.kq and 0 <= hang < len(self.dong_nid):
             nid = self.dong_nid[hang]
             _mo_browser([nid, *self.kq.cap.get(nid, [])])
+
+    def _doi_tab(self, i):
+        # lần đầu mở tab "Đã ôn hôm nay" thì tự lọc luôn
+        if i == TAB_ON and not self.da_loc_on:
+            self.da_loc_on = True
+            self.tab_on.loc()
 
     def done(self, r):
         saveGeom(self, _TEN_KICH_THUOC)
