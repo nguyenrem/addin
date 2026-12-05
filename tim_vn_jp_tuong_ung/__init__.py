@@ -1,0 +1,75 @@
+"""Add-on: tìm thẻ tương ứng giữa JP_VN và VN_JP.
+
+Menu JP_VN (thanh menu chính) mở cửa sổ 2 tab:
+- Tìm thẻ tương ứng: chọn chiều (JP_VN → VN_JP hoặc ngược lại) và điều kiện
+  (mặc định Again/Hard hôm nay), bấm Tìm để xem từng cặp, mở kết quả trong Browser.
+- Đã ôn hôm nay: lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất .txt theo số lần ôn.
+Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
+"""
+
+from aqt import gui_hooks, mw
+from aqt.qt import QAction, QMenu, qconnect
+
+_MAC_DINH = {
+    "tag_jp_vn": "JP_VN",
+    "tag_vn_jp": "VN_JP",
+    "dieu_kien": "(rated:1:1 or rated:1:2)",
+    "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
+    "chieu": "jp_vn",
+    "on_dieu_kien": "rated:1",
+    "thu_muc_xuat": "",
+    "nhom_xuat": [[0, 9, "0.txt"], [10, 19, "10.txt"], [20, None, "20.txt"]],
+    "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
+}
+
+
+def _cau_hinh():
+    conf = dict(_MAC_DINH)
+    conf.update(mw.addonManager.getConfig(__name__) or {})
+    if isinstance(conf["truong_ghep"], str):
+        conf["truong_ghep"] = [conf["truong_ghep"]]
+    return conf
+
+
+def _menu_rieng():
+    """Menu "JP_VN" trên thanh menu chính, dùng chung với các add-on JP_VN khác."""
+    menu = getattr(mw, "_menu_jp_vn", None)
+    if menu is None:
+        menu = QMenu("&JP_VN", mw)
+        mw.form.menubar.insertMenu(mw.form.menuHelp.menuAction(), menu)
+        mw._menu_jp_vn = menu
+    return menu
+
+
+def _luu_cau_hinh(conf):
+    mw.addonManager.writeConfig(__name__, conf)
+
+
+def _mo(tab):
+    if mw.col is None:
+        return
+    from . import hop_thoai
+
+    hop_thoai.mo(_cau_hinh(), _luu_cau_hinh, tab)
+
+
+def _dong():
+    import sys
+
+    hop_thoai = sys.modules.get(__name__ + ".hop_thoai")
+    if hop_thoai is not None:
+        hop_thoai.dong()
+
+
+def _them_menu():
+    menu = _menu_rieng()
+    if menu.actions():
+        menu.addSeparator()
+    for i, ten in enumerate(("Tìm thẻ tương ứng JP_VN ↔ VN_JP...", "Thẻ đã ôn hôm nay (lọc / xuất)...")):
+        action = QAction(ten, mw)
+        qconnect(action.triggered, lambda _c=False, tab=i: _mo(tab))
+        menu.addAction(action)
+
+
+_them_menu()
+gui_hooks.profile_will_close.append(_dong)

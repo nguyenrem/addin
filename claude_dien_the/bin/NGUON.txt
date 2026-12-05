@@ -1,0 +1,2 @@
+ant 2.16.0 (CLI chính thức của Anthropic): https://github.com/anthropics/anthropic-cli/releases/tag/v2.16.0
+ant_2.16.0_windows_amd64.zip sha256 bb99acb711b5f5b71d551b99c3a0b48a9305c0aef36ea71396eec1a111ed6da8 (khớp checksums.txt và digest GitHub)

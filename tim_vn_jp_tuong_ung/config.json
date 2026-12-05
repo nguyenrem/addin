@@ -1,0 +1,38 @@
+{
+    "tag_jp_vn": "JP_VN",
+    "tag_vn_jp": "VN_JP",
+    "dieu_kien": "(rated:1:1 or rated:1:2)",
+    "truong_ghep": [
+        "Audio_EN",
+        "Audio_JP",
+        "Audio_VN",
+        "MP4"
+    ],
+    "chieu": "jp_vn",
+    "on_dieu_kien": "rated:1",
+    "thu_muc_xuat": "",
+    "nhom_xuat": [
+        [
+            0,
+            9,
+            "0.txt"
+        ],
+        [
+            10,
+            19,
+            "10.txt"
+        ],
+        [
+            20,
+            null,
+            "20.txt"
+        ]
+    ],
+    "tuy_chon_xuat": {
+        "html": true,
+        "tags": true,
+        "deck": false,
+        "notetype": false,
+        "guid": false
+    }
+}

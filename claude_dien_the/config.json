@@ -1,0 +1,18 @@
+{
+    "api_key": "",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "so_luong_song_song": 3,
+    "chi_dien_truong_trong": true,
+    "phim_tat": "",
+    "truong": [
+        ["Mean_JP", "English"],
+        ["Pro_EN", "Phiên Âm IPA (cho cột tiếng Anh)"],
+        ["Expression", "日本語[furigana]"],
+        ["Japan", "日本語（修正済み）"],
+        ["Pro_JP", "Phiên âm Romaji"],
+        ["Mean_VI", "Tiếng Việt"],
+        ["Note_", "Note"]
+    ],
+    "truong_chon": []
+}
