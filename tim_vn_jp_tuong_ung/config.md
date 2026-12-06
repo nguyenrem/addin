@@ -21,15 +21,15 @@ Tạo bộ thẻ lọc > "Thẻ JP_VN + VN_JP + JP_LS tương ứng" = mặt kia
 Menu "Tạo bộ thẻ lọc…" luôn theo đúng loại gốc / các loại đang tích: từng loại tương ứng, tất cả, thẻ gốc,
 thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm.
 
-**moi_dieu_kien**: điều kiện của tab "Thẻ Mới", mặc định `is:new`.
+**moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
 
 **moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
 Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS của nhóm).
 
-**moi_loai**: các ô tích "Loại" của tab "Thẻ Mới": `[]` = mọi loại, hoặc vd `["JP_VN", "JP_LS"]`
+**moi_loai**: các ô tích "Loại" của tab "Tạo thẻ mới": `[]` = mọi loại, hoặc vd `["JP_VN", "JP_LS"]`
 (chỉ lấy các loại đó, cột loại khác bị ẩn).
 
-**moi_dong**: các dòng (nhóm) của tab "Thẻ Mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
+**moi_dong**: các dòng (nhóm) của tab "Tạo thẻ mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
 (theo tag, mọi deck) và "N2-N3 khác" / "N4-N5 khác" (thẻ trong deck đó không có
 tag N2..N5). Các cột JP_VN, VN_JP, JP_LS ghi số thẻ có của từng loại, cột Tổng cộng các loại đang tích.
 Thêm dòng (vd `["N1", "\"tag:N1\""]`) tuỳ ý.
@@ -44,13 +44,13 @@ Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả
 **moi_lay_het**: các dòng đang tích lấy hết (ô tích cạnh cột Lấy: lấy mọi thẻ của nhóm, bỏ qua số), vd `["N5"]`;
 add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ mọi dòng.
 
-**diem_…**: tab "Theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
+**diem_…**: tab "Tìm theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
 `diem_ngay` = lấy thẻ đã ôn trong chừng ấy ngày (1 = hôm nay, như `rated:1`), điểm cũng tính trong chừng ấy ngày;
 `diem_dieu_kien` = điều kiện thêm (không bắt buộc); `diem_tu` / `diem_den` = khoảng điểm (`null` = 0 / không giới hạn),
 điểm tính riêng từng thẻ theo công thức ở **nhom_xuat**; `diem_thu_tu`: `diem` (điểm cao trước) hoặc như `moi_thu_tu`;
 `diem_loai`, `diem_so_luong`, `diem_lay_het`: như `moi_loai`, `moi_so_luong`, `moi_lay_het` (dòng của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
 
-**on_dieu_kien**: điều kiện của tab "Nghe", mặc định `rated:1`.
+**on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`.
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).
 
@@ -73,4 +73,4 @@ Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS 
 Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
 mọi điểm: `Điểm tất cả …`. Mọi nhóm có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
 
-Dùng: menu **JP_VN** > "Thẻ mới / Tìm tương ứng / Theo điểm / Nghe..." (4 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+Dùng: menu **JP_VN** > "Tạo thẻ mới / Tìm tương ứng / Tìm theo điểm / Tìm + Tạo (Nghe)..." (4 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

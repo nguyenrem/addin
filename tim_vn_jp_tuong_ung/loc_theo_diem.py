@@ -57,7 +57,7 @@ class HopThoaiLocTheoDiem(QDialog):
         hang_khoang.addWidget(self.o_den)
         hang_khoang.addStretch()
 
-        # nút chọn nhanh theo các khoảng của tab "Nghe"
+        # nút chọn nhanh theo các khoảng của tab "Tìm + Tạo (Nghe)"
         luoi = QGridLayout()
         for i, dong in enumerate(khoang):
             tu, den = dong[0], dong[1]

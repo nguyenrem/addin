@@ -1,5 +1,5 @@
-"""Tab "Theo điểm": thẻ đã ôn trong N ngày qua có điểm (hop_thoai_chung.Diem, tính riêng từng thẻ)
-trong một khoảng; chọn số thẻ theo nhóm, lấy chung trong các loại đang tích như tab Thẻ Mới, rồi gom
+"""Tab "Tìm theo điểm": thẻ đã ôn trong N ngày qua có điểm (hop_thoai_chung.Diem, tính riêng từng thẻ)
+trong một khoảng; chọn số thẻ theo nhóm, lấy chung trong các loại đang tích như tab Tạo thẻ mới, rồi gom
 vào MỘT bộ thẻ lọc mới.
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
@@ -126,7 +126,7 @@ class TabTheoDiem(QWidget):
         bo_cuc.addWidget(self.bang, 1)
 
     def _khoang_nhanh(self):
-        """[(từ, đến, chữ trên nút, gợi ý)]: các khoảng chia file của tab Nghe, thêm "Tất cả"."""
+        """[(từ, đến, chữ trên nút, gợi ý)]: các khoảng chia file của tab Tìm + Tạo (Nghe), thêm "Tất cả"."""
         kq = []
         for dong in self.c.get("nhom_xuat") or []:
             tu, den = dong[0], dong[1]

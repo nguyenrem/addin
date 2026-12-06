@@ -1,4 +1,4 @@
-"""Tab "Nghe": lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất ra nhiều file .txt theo điểm
+"""Tab "Tìm + Tạo (Nghe)": lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất ra nhiều file .txt theo điểm
 (xem hop_thoai_chung.Diem: Again + 0.5 × Hard, +1 nếu cuối ngày vẫn chưa nhớ ra), mỗi khoảng điểm một file."""
 
 import html
