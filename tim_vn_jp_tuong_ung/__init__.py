@@ -29,6 +29,7 @@ _MAC_DINH = {
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
     "moi_so_luong": {t: {"JP_VN": 0, "VN_JP": 0} for t in ("N2", "N3", "N4", "N5")},
+    "moi_so_luong_suspend": {t: {"JP_VN": 0, "VN_JP": 0} for t in ("N2", "N3", "N4", "N5")},
 }
 
 

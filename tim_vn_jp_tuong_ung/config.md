@@ -16,6 +16,9 @@ Trường có `[sound:...]` được so theo tên file.
 **moi_so_luong**: số thẻ lấy theo từng tag cấp độ và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10}}`.
 Thêm tag khác (vd `"N1"`) vào đây để có thêm dòng. Thẻ lấy ở mọi deck, gom vào một bộ thẻ lọc.
 
+**moi_so_luong_suspend**: như trên nhưng cho bảng thẻ suspend (ưu tiên): các thẻ được chọn
+được bỏ suspend rồi gom vào một bộ thẻ lọc riêng (tên bắt đầu bằng "Suspend").
+
 **on_dieu_kien**: điều kiện của tab "Nghe", mặc định `rated:1`.
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).

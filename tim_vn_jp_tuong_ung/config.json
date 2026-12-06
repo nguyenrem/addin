@@ -63,5 +63,23 @@
             "JP_VN": 0,
             "VN_JP": 0
         }
+    },
+    "moi_so_luong_suspend": {
+        "N2": {
+            "JP_VN": 0,
+            "VN_JP": 0
+        },
+        "N3": {
+            "JP_VN": 0,
+            "VN_JP": 0
+        },
+        "N4": {
+            "JP_VN": 0,
+            "VN_JP": 0
+        },
+        "N5": {
+            "JP_VN": 0,
+            "VN_JP": 0
+        }
     }
 }
