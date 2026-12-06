@@ -40,7 +40,6 @@ _MAC_DINH = {
         ["N4-N5 không tag cấp", '"deck:Daily_JP::復習::漢字::N4-N5" ' + _KHONG_TAG_CAP],
     ],
     "moi_so_luong": {},  # khoá dòng -> {"JP_VN": n, "VN_JP": n}
-    "moi_so_luong_suspend": {},
 }
 
 

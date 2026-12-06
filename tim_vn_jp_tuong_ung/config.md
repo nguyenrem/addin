@@ -20,9 +20,6 @@ tag N2..N5). Mỗi dòng luôn được tách thành 2 cột JP_VN và VN_JP. Th
 **moi_so_luong**: số thẻ lấy theo khoá dòng và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10}}`; add-on tự lưu.
 Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả gom vào một bộ thẻ lọc.
 
-**moi_so_luong_suspend**: như trên nhưng cho bảng thẻ suspend (ưu tiên): các thẻ được chọn
-được bỏ suspend rồi gom vào một bộ thẻ lọc riêng (tên bắt đầu bằng "Suspend").
-
 **on_dieu_kien**: điều kiện của tab "Nghe", mặc định `rated:1`.
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).

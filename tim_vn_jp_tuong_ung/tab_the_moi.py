@@ -1,9 +1,6 @@
 """Tab "Thẻ Mới": chọn số thẻ lấy theo nhóm (tag N2..N5, hoặc thẻ không tag cấp độ trong deck
 N2-N3 / N4-N5; xem config moi_dong) × loại (JP_VN / VN_JP), rồi gom vào MỘT bộ thẻ lọc mới.
-
-Hai bảng riêng:
-- Thẻ thường (không suspend/bury) theo điều kiện chọn ở trên.
-- Thẻ suspend (ưu tiên đặc biệt): bỏ suspend các thẻ được chọn rồi gom vào bộ thẻ lọc RIÊNG.
+Thẻ suspend/bury không tính.
 
 Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước (mo_tao_bo_loc), nên không sót."""
 
@@ -15,11 +12,9 @@ import aqt
 from anki.errors import SearchError
 from anki.utils import ids2str
 from aqt import mw
-from aqt.operations import CollectionOp
 from aqt.qt import (
     QAbstractItemView,
     QComboBox,
-    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -72,19 +67,18 @@ def _nut(chu, ham):
     return nut
 
 
-class BangChon(QGroupBox):
+class BangChon(QWidget):
     """Bảng tag × loại với ô số lượng, dòng tổng và nút tạo bộ thẻ lọc.
 
-    tim(tag, loai) -> câu tìm kiếm; xep(cids) -> cids đã xếp; luu() lưu config; ten_bo: tiền tố tên bộ lọc;
-    bo_suspend: bỏ suspend các thẻ được chọn trước khi tạo bộ lọc."""
+    tim(tag, loai) -> câu tìm kiếm; xep(cids) -> cids đã xếp; luu() lưu config; ten_bo: tiền tố tên bộ lọc."""
 
-    def __init__(self, tieu_de, so_luong, dong, loai, tim, xep, luu, ten_bo, bo_suspend=False):
-        super().__init__(tieu_de)
+    def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo):
+        super().__init__()
         self.luu = luu
         self.tags = [khoa for khoa, _ in dong]  # khoá dòng (vd N2), cũng là khoá config
         self.tim_dong = dict(dong)  # khoá -> câu tìm của dòng
         self.loai = loai
-        self.tim, self.xep, self.ten_bo, self.bo_suspend = tim, xep, ten_bo, bo_suspend
+        self.tim, self.xep, self.ten_bo = tim, xep, ten_bo
         self.cids = {}  # (tag, loại) -> [cid], đã xếp theo thứ tự chọn
         self.o_so = {}  # (tag, loại) -> QSpinBox
 
@@ -115,8 +109,6 @@ class BangChon(QGroupBox):
                 qconnect(o.valueChanged, self._cap_nhat_tong)
                 self.bang.setCellWidget(hang, _cot_co(j) + 1, o)
                 self.o_so[(tag, l)] = o
-        # đủ cao cho mọi dòng, khỏi cuộn
-        self.bang.setMinimumHeight(self.bang.horizontalHeader().height() + 32 * len(dong) + 4)
 
         self.tong = QLabel()
         self.tong.setWordWrap(True)
@@ -192,20 +184,7 @@ class BangChon(QGroupBox):
         ten = self.ten_bo + " " + " ".join(f"{tag}·{l}-{len(ds)}" for (tag, l), ds in self._chon() if ds)
         ten = f"{ten} {time.strftime('%d-%m %H:%M')}"
         tim = f"cid:{','.join(map(str, cids))}"
-        parent = self.window()
-        if not self.bo_suspend:
-            mo_tao_bo_loc(tim, ten, parent=parent)
-            return
-
-        def bo(col):
-            return col.sched.unsuspend_cards(cids)
-
-        def xong(_):
-            self.dem()
-            mo_tao_bo_loc(tim, ten, parent=parent)
-
-        # thẻ suspend không vào được bộ thẻ lọc: bỏ suspend trước (Edit > Undo được)
-        CollectionOp(parent, bo).success(xong).run_in_background()
+        mo_tao_bo_loc(tim, ten, parent=self.window())
 
     def _xem(self):
         cids = self._cids_chon()
@@ -258,32 +237,14 @@ class TabTheMoi(QWidget):
         hang_thu_tu.addWidget(self.chon_thu_tu)
         hang_thu_tu.addStretch()
 
-        gioi_thieu = QLabel(
-            f"Lấy thẻ theo nhóm và loại {html.escape(self.loai[0])} / {html.escape(self.loai[1])}, "
-            "(dòng tag N2..N5 <b>không quan tâm nằm ở deck nào</b>; dòng <i>không tag cấp</i> = thẻ trong deck đó "
-            "không có tag N2..N5). Thẻ đang bị bộ thẻ lọc khác giữ sẽ được đưa về "
-            "deck gốc rồi mới vào bộ thẻ lọc mới. Nháy đúp ô <i>có sẵn</i> để xem thẻ trong Browser."
-        )
-        gioi_thieu.setWordWrap(True)
-
-        self.bang_suspend = BangChon(
-            "⭐ Thẻ suspend — ưu tiên, bộ thẻ lọc riêng (tự bỏ suspend các thẻ được chọn; không theo điều kiện trên)",
-            c["moi_so_luong_suspend"], self.dong, self.loai,
-            self._tim_suspend, self._xep, self.luu, "Suspend", bo_suspend=True,
-        )
         self.bang_thuong = BangChon(
-            "Thẻ thường (không suspend/bury, theo điều kiện trên)",
-            c["moi_so_luong"], self.dong, self.loai,
-            self._tim_thuong, self._xep, self.luu, "Thẻ mới",
+            c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Thẻ mới"
         )
 
         bo_cuc = QVBoxLayout(self)
         bo_cuc.addLayout(hang_dk)
         bo_cuc.addLayout(hang_thu_tu)
-        bo_cuc.addWidget(gioi_thieu)
-        bo_cuc.addWidget(self.bang_suspend)
-        bo_cuc.addWidget(self.bang_thuong)
-        bo_cuc.addStretch()
+        bo_cuc.addWidget(self.bang_thuong, 1)
 
     def _doi_dieu_kien(self, i):
         if i < len(DIEU_KIEN_SAN):
@@ -306,9 +267,6 @@ class TabTheMoi(QWidget):
         dk = self.o_dk.text().strip()
         return f"({tim_dong}) {self._loc_loai(loai)} -is:suspended -is:buried" + (f" ({dk})" if dk else "")
 
-    def _tim_suspend(self, tim_dong, loai=None):
-        return f"({tim_dong}) {self._loc_loai(loai)} is:suspended"
-
     def _xep(self, cids):
         thu_tu = THU_TU[self.chon_thu_tu.currentIndex()][1]
         if thu_tu == "ngau_nhien":
@@ -323,12 +281,11 @@ class TabTheMoi(QWidget):
     def dem(self):
         if mw.col is None:
             return
-        if self.bang_suspend.dem() and self.bang_thuong.dem():
+        if self.bang_thuong.dem():
             self.luu()
 
     def luu(self):
         self.c["moi_dieu_kien"] = self.o_dk.text().strip()
         self.c["moi_thu_tu"] = THU_TU[self.chon_thu_tu.currentIndex()][1]
         self.c["moi_so_luong"] = self.bang_thuong.so_luong()
-        self.c["moi_so_luong_suspend"] = self.bang_suspend.so_luong()
         self.luu_cau_hinh(self.c)
