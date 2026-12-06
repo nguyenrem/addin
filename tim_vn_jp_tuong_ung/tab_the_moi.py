@@ -19,16 +19,19 @@ from aqt.qt import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QPoint,
     QPushButton,
     QRect,
     QSpinBox,
     QStyle,
     QStyleOptionButton,
+    QStyleOptionHeader,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
     Qt,
+    pyqtSignal,
     qconnect,
 )
 from aqt.utils import showWarning, tooltip
@@ -92,22 +95,36 @@ def xep_the(cids, thu_tu):
     return mw.col.db.list(f"select id from cards where id in {ids2str(cids)} order by type, due, ord, id")
 
 
-def _o_giua(w):
-    """Đặt widget vào giữa một ô bảng."""
+def _o_giua(het):
+    """Đặt ô tích (QCheckBox không chữ) vào giữa một ô bảng. QCheckBox vẫn chừa chỗ cho chữ bên phải
+    ô vuông dù không có chữ (spacing 8px trong stylesheet của Anki), nên bó bề rộng về đúng ô vuông
+    thì ô vuông mới nằm đúng giữa ô."""
+    het.ensurePolished()
+    opt = QStyleOptionButton()
+    opt.initFrom(het)
+    opt.rect = QRect(QPoint(0, 0), het.sizeHint())
+    vuong = het.style().subElementRect(QStyle.SubElement.SE_CheckBoxIndicator, opt, het)
+    het.setFixedWidth(2 * vuong.x() + vuong.width())
     khung = QWidget()
     hang = QHBoxLayout(khung)
     hang.setContentsMargins(0, 0, 0, 0)
-    hang.addWidget(w, 0, Qt.AlignmentFlag.AlignCenter)
+    hang.addWidget(het, 0, Qt.AlignmentFlag.AlignCenter)
     return khung
 
 
 class _DauCot(QHeaderView):
-    """Tiêu đề ngang của bảng. Cột có trong `tich` hiện một ô tích (không chữ) theo trạng thái
-    cả cột; bấm vào tiêu đề cột đó thì phát sectionClicked như mọi cột."""
+    """Tiêu đề ngang của bảng. Cột có trong `tich` hiện một ô tích (không chữ) theo trạng thái cả cột.
+
+    Bấm vào tiêu đề cột đó thì phát bam_tich(cột), xử lý như một ô tích thật: đổi khi thả chuột, bấm
+    nhanh lần hai vẫn tính (QHeaderView mặc định coi lần hai là nháy đúp rồi bỏ qua, nên thấy khựng),
+    không nháy nền "đang bấm", không kéo ô hiện hành của bảng về dòng đầu. Hai mép cột vẫn kéo giãn."""
+
+    bam_tich = pyqtSignal(int)
 
     def __init__(self, bang):
         super().__init__(Qt.Orientation.Horizontal, bang)
         self.tich = {}  # cột -> Qt.CheckState
+        self._dang_bam = None  # cột ô tích đang được giữ chuột
         self._mau = QCheckBox(self)  # chỉ để vẽ ô tích giống hệt QCheckBox (theo stylesheet của Anki)
         self._mau.hide()
         self.setSectionsClickable(True)
@@ -117,6 +134,36 @@ class _DauCot(QHeaderView):
         if self.tich.get(cot) != trang_thai:
             self.tich[cot] = trang_thai
             self.updateSection(cot)
+
+    def _cot_tich(self, e):
+        """Cột có ô tích dưới chuột trái, trừ hai mép dùng để kéo giãn cột; None nếu không phải."""
+        if e.button() != Qt.MouseButton.LeftButton:
+            return None
+        x = e.position().toPoint().x()
+        cot = self.logicalIndexAt(x)
+        if cot not in self.tich:
+            return None
+        trai = self.sectionViewportPosition(cot)
+        mep = self.style().pixelMetric(QStyle.PixelMetric.PM_HeaderGripMargin, None, self)
+        return cot if trai + mep <= x <= trai + self.sectionSize(cot) - mep else None
+
+    def mousePressEvent(self, e):
+        self._dang_bam = self._cot_tich(e)
+        if self._dang_bam is None:
+            super().mousePressEvent(e)
+
+    def mouseDoubleClickEvent(self, e):
+        if self._cot_tich(e) is None:
+            super().mouseDoubleClickEvent(e)
+        else:  # lần bấm thứ hai tới dưới dạng nháy đúp: vẫn là một lần bấm
+            self.mousePressEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        cot, self._dang_bam = self._dang_bam, None
+        if cot is None:
+            super().mouseReleaseEvent(e)
+        elif e.button() == Qt.MouseButton.LeftButton and self.logicalIndexAt(e.position().toPoint()) == cot:
+            self.bam_tich.emit(cot)
 
     def paintSection(self, painter, rect, cot):
         painter.save()
@@ -132,6 +179,10 @@ class _DauCot(QHeaderView):
         rong = kieu.pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth, opt, self._mau)
         cao = kieu.pixelMetric(QStyle.PixelMetric.PM_IndicatorHeight, opt, self._mau)
         opt.rect = QRect(rect.x() + (rect.width() - rong) // 2, rect.y() + (rect.height() - cao) // 2, rong, cao)
+        dau = QStyleOptionHeader()
+        self.initStyleOptionForIndex(dau, cot)
+        if dau.state & QStyle.StateFlag.State_MouseOver:  # rê chuột lên cột: viền đậm như QCheckBox
+            opt.state |= QStyle.StateFlag.State_MouseOver
         if trang_thai == Qt.CheckState.Checked:
             opt.state |= QStyle.StateFlag.State_On
         elif trang_thai == Qt.CheckState.PartiallyChecked:
@@ -171,7 +222,7 @@ class BangChon(QWidget):
         self.bang.setHorizontalHeaderLabels(["Nhóm"] + [x for l in loai for x in (l, "Lấy", "")])
         for j, l in enumerate(loai):
             self.bang.horizontalHeaderItem(_cot_het(j)).setToolTip(f"Lấy hết mọi ô cột {l} (bỏ qua số)")
-        qconnect(self.dau.sectionClicked, self._bam_dau_cot)
+        qconnect(self.dau.bam_tich, self._bam_dau_cot)
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.bang.verticalHeader().hide()
