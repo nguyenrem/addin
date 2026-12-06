@@ -66,6 +66,10 @@ Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, 
 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
 
+**deck_bo_loc**: deck chứa mọi bộ thẻ lọc add-on tạo ra (mọi tab), mặc định `Daily_JP::復習::Filter`: hộp tạo bộ
+thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ lọc>`, chọn sẵn phần tên bộ lọc (gõ đè chỉ đổi phần
+đó). Deck chưa có thì Anki tự tạo; deck này phải là deck thường, không phải bộ thẻ lọc. Để trống = tạo ở ngoài cùng.
+
 Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS = JP_LS) + cấp / khoảng điểm + giờ tạo, vd
 `Mới JP N2-3 08:30`, `Mới JP+VN+LS N4-5 08:35`, `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm VN+LS 22:05`,
 `Tìm JP gốc 0-2 22:06`. Tìm từ Mọi loại thì có chữ `chéo`: `Tìm chéo JP+VN+LS 22:07` (thẻ tương ứng),
@@ -73,4 +77,4 @@ Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS 
 Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
 mọi điểm: `Điểm tất cả …`. Mọi nhóm có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
 
-Dùng: menu **JP_VN** > "Tạo thẻ mới / Tìm tương ứng / Tìm theo điểm / Tìm + Tạo (Nghe)..." (4 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

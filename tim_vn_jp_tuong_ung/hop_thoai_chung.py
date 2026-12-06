@@ -220,12 +220,21 @@ def mo_browser(nids):
     return browser
 
 
+def deck_cha():
+    """Deck chứa mọi bộ thẻ lọc add-on tạo ra (config deck_bo_loc), "" = ngoài cùng.
+    Nhận cả cách viết của ô tìm kiếm, vd deck:"Daily_JP::復習::Filter"."""
+    cha = ((mw.addonManager.getConfig(__name__) or {}).get("deck_bo_loc") or "").strip()
+    if cha.lower().startswith("deck:"):
+        cha = cha[5:]
+    return cha.strip().strip('"').strip().strip(":").strip()
+
+
 def mo_tao_bo_loc(tim, ten_goi_y, parent=None):
-    """Tạo bộ thẻ lọc từ câu tìm kiếm `tim`.
+    """Tạo bộ thẻ lọc từ câu tìm kiếm `tim`, đặt trong deck_cha().
 
     Thẻ đang nằm trong bộ thẻ lọc khác sẽ bị Anki bỏ qua, nên LUÔN đưa chúng về deck
     gốc trước (một bước Edit > Undo), rồi mới mở hộp tạo bộ thẻ lọc của Anki, điền sẵn
-    tìm kiếm, tên gợi ý và giới hạn đủ lấy hết thẻ.
+    tìm kiếm, tên gợi ý (sau tên deck cha) và giới hạn đủ lấy hết thẻ.
     """
     parent = parent or mw
     cids = mw.col.find_cards(tim)
@@ -276,10 +285,14 @@ def _mo_hop_loc(tim, ten_goi_y, so_the):
         gui_hooks.filtered_deck_dialog_did_load_deck.remove(da_nap)
         if deck.id:  # đang sửa bộ có sẵn thì không đụng
             return
-        hop.form.name.setText(ten_goi_y)
+        cha = deck_cha()
+        ten = f"{cha}::{ten_goi_y}" if cha else ten_goi_y
+        o = hop.form.name
+        o.setText(ten)
         hop.form.limit.setValue(max(hop.form.limit.value(), so_the))
-        hop.form.name.selectAll()
-        hop.form.name.setFocus()
+        o.setFocus()
+        # chọn sẵn phần tên sau deck cha: gõ đè chỉ đổi tên, bộ lọc vẫn nằm trong deck cha
+        o.setSelection(len(ten) - len(ten_goi_y), len(ten_goi_y))
 
     gui_hooks.filtered_deck_dialog_did_load_deck.append(da_nap)
     try:

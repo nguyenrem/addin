@@ -1,7 +1,7 @@
 """Add-on: điền nội dung thẻ bằng Claude.
 
-Trong Browser chọn 1 hoặc nhiều thẻ, rồi vào menu Notes > "Điền bằng Claude..."
-(hoặc chuột phải > "Điền bằng Claude...", hoặc menu JP_VN trên thanh menu chính:
+Trong Browser chọn 1 hoặc nhiều thẻ, rồi vào menu Notes > "Điền thẻ bằng Claude..."
+(hoặc chuột phải > "Điền thẻ bằng Claude...", hoặc menu JP_VN trên thanh menu chính:
 mở Browser và dùng các thẻ đang chọn ở đó). Cửa sổ cho chọn trường cần điền, chạy
 Claude, xem trước kết quả, rồi mới ghi vào thẻ (hoàn tác được bằng Edit > Undo).
 Cài đặt ở Tools > Add-ons > (chọn add-on) > Config.
@@ -14,7 +14,7 @@ from aqt import gui_hooks, mw
 from aqt.qt import QAction, QKeySequence, QMenu, qconnect
 from aqt.utils import tooltip
 
-_TEN_MENU = "Điền bằng Claude..."
+_TEN_MENU = "Điền thẻ bằng Claude..."
 _MAC_DINH = {
     "api_key": "",
     "model": "claude-opus-5-5",
@@ -64,7 +64,7 @@ def _mo_tu_menu_chinh():
         return
     browser = aqt.dialogs.open("Browser", mw)
     if not list(browser.selected_notes()):
-        tooltip("Chọn thẻ cần điền trong Browser rồi bấm Notes > Điền bằng Claude... (hoặc chuột phải).",
+        tooltip(f"Chọn thẻ cần điền trong Browser rồi bấm Notes > {_TEN_MENU} (hoặc chuột phải).",
                 period=5000, parent=browser)
         return
     _mo(browser)

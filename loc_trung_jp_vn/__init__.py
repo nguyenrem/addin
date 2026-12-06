@@ -1,6 +1,6 @@
-"""Add-on: lọc trùng JP_VN ↔ VN_JP ↔ JP_LS.
+"""Add-on: kiểm tra thẻ thiếu cặp / trùng giữa JP_VN, VN_JP, JP_LS.
 
-Thêm mục "Lọc trùng JP_VN ↔ VN_JP ↔ JP_LS..." vào menu JP_VN (thanh menu chính). Cửa sổ hiện:
+Thêm mục "Kiểm tra thiếu / trùng..." vào menu JP_VN (thanh menu chính). Cửa sổ hiện:
   - số thẻ mỗi tag và chênh lệch,
   - mỗi tag: thẻ không có thẻ tương ứng ở tag khác (cột Thiếu ghi tag nào),
   - các nhóm thẻ trùng nhau trong cùng một tag.
@@ -45,8 +45,7 @@ def _menu_rieng():
 
 
 def _them_menu():
-    c = _cau_hinh()
-    action = QAction(f"Lọc trùng {' ↔ '.join(hop_thoai.cac_tag(c))}...", mw)
+    action = QAction("Kiểm tra thiếu / trùng...", mw)
     qconnect(action.triggered, _mo_hop_thoai)
     menu = _menu_rieng()
     if menu.actions():

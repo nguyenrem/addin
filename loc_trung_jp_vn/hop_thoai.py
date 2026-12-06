@@ -1,4 +1,4 @@
-"""Cửa sổ lọc trùng: thẻ JP_VN / VN_JP / JP_LS thiếu cặp và các nhóm thẻ trùng nhau."""
+"""Cửa sổ "Kiểm tra thiếu / trùng": thẻ JP_VN / VN_JP / JP_LS thiếu cặp và các nhóm thẻ trùng nhau."""
 
 import aqt
 from aqt import mw
@@ -72,7 +72,7 @@ class HopThoaiLocTrung(QDialog):
         self.c = cau_hinh
         self.cac_tag = cac_tag(cau_hinh)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle(f"Lọc trùng {' ↔ '.join(self.cac_tag)}")
+        self.setWindowTitle(f"Kiểm tra thiếu / trùng — {' ↔ '.join(self.cac_tag)}")
 
         self.tong_ket = QLabel()
         self.tabs = QTabWidget()

@@ -1,4 +1,4 @@
-"""Cửa sổ "Điền bằng Claude": chọn trường cần điền, chạy Claude cho các thẻ đã chọn,
+"""Cửa sổ "Điền thẻ bằng Claude": chọn trường cần điền, chạy Claude cho các thẻ đã chọn,
 xem trước kết quả rồi mới ghi vào thẻ."""
 
 import functools
@@ -287,7 +287,7 @@ class HopThoaiClaude(QDialog):
         self.dong_ho = QTimer(self)  # cập nhật thời gian chạy mỗi giây
         qconnect(self.dong_ho.timeout, self._cap_nhat_dong_ho)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle(f"Điền bằng Claude — {len(self.nids)} thẻ")
+        self.setWindowTitle(f"Điền thẻ bằng Claude — {len(self.nids)} thẻ")
         self._dung_giao_dien()
         self._hien_the_da_chon()
         self.resize(1000, 720)

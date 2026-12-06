@@ -1,6 +1,6 @@
 """Add-on: tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS.
 
-Menu JP_VN (thanh menu chính) mở cửa sổ 4 tab:
+Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 tab:
 - Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc.
 - Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
   các ô điều kiện (mặc định Again/Hard hôm nay); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
@@ -34,6 +34,8 @@ _MAC_DINH = {
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
     # tab Tìm tương ứng: loại gốc ("*" = Mọi loại); trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
     "tim_goc": "",
+    # deck chứa mọi bộ thẻ lọc add-on tạo ra (tên đầy đủ "<deck>::<tên bộ lọc>"); "" = ngoài cùng
+    "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
     "nhom_xuat": [list(d) for d in _KHOANG_MOI],
@@ -123,7 +125,7 @@ def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    action = QAction("Tạo thẻ mới / Tìm tương ứng / Tìm theo điểm / Tìm + Tạo (Nghe)...", mw)
+    action = QAction("Tạo bộ thẻ lọc...", mw)
     qconnect(action.triggered, _mo)
     menu.addAction(action)
 

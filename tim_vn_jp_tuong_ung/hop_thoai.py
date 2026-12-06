@@ -1,4 +1,4 @@
-"""Cửa sổ JP_VN ↔ VN_JP ↔ JP_LS, 4 tab:
+"""Cửa sổ "Tạo bộ thẻ lọc" (JP_VN ↔ VN_JP ↔ JP_LS), 4 tab:
 - "Tạo thẻ mới": chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS, gom vào một bộ thẻ lọc.
 - "Tìm tương ứng": chọn loại gốc (hoặc "Mọi loại": mỗi loại tìm ở các loại còn lại, gộp chung), các loại
   cần tìm (mặc định mọi loại khác) + các điều kiện; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
@@ -102,7 +102,7 @@ class HopThoaiTimThe(QDialog):
         self.goc_tag, self.dich_tags, self.dk_da_tim, self.nguon = "", [], None, []
         self.tim_cheo = False
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle(" ↔ ".join(self.cac_loai))
+        self.setWindowTitle(f"Tạo bộ thẻ lọc — {' ↔ '.join(self.cac_loai)}")
         self._dung_giao_dien()
         self.resize(900, 700)
         restoreGeom(self, _TEN_KICH_THUOC)

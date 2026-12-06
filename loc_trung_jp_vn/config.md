@@ -10,4 +10,4 @@ dữ liệu mà lại khác nhau. Trường có `[sound:...]` được so theo t
 
 **truong_hien_thi**: các trường hiện thành cột trong cửa sổ.
 
-Đổi tag thì khởi động lại Anki để tên trong menu JP_VN cập nhật.
+Dùng: menu **JP_VN** > "Kiểm tra thiếu / trùng...".

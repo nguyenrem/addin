@@ -1,4 +1,4 @@
-**Đăng nhập**: không cần sửa gì ở đây. Mở cửa sổ "Điền bằng Claude...", bấm **Đăng nhập** ở dòng đầu:
+**Đăng nhập**: không cần sửa gì ở đây. Mở cửa sổ "Điền thẻ bằng Claude...", bấm **Đăng nhập** ở dòng đầu:
 trình duyệt mở trang Claude Console, đăng nhập rồi bấm Authorize là xong (add-on dùng CLI chính thức
 `ant` trong thư mục bin). Bấm Chạy khi chưa đăng nhập thì add-on tự mở bước này.
 
