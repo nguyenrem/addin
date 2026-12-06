@@ -3,6 +3,7 @@
 import html
 import re
 from collections import Counter, defaultdict
+from typing import NamedTuple
 
 import aqt
 from anki.decks import DeckId
@@ -13,6 +14,7 @@ from aqt.qt import QHeaderView
 from aqt.utils import tooltip
 
 _RE_THE = re.compile(r"<[^>]*>")
+_RE_RATED = re.compile(r"rated:(\d+)", re.I)
 _KHOA_COT = "jp_vn_cot_{}"  # khoá lưu độ rộng cột trong profile
 _RE_KHOANG_TRANG = re.compile(r"\s+")
 
@@ -20,6 +22,59 @@ _RE_KHOANG_TRANG = re.compile(r"\s+")
 def chu_thuan(noi_dung):
     text = html.unescape(_RE_THE.sub(" ", noi_dung or "").replace("&nbsp;", " "))
     return _RE_KHOANG_TRANG.sub(" ", text).strip()
+
+
+def so_ngay(dieu_kien):
+    """Số ngày của rated:N trong điều kiện (lấy N lớn nhất); None = không có rated."""
+    so = [int(n) for n in _RE_RATED.findall(dieu_kien or "")]
+    return min(max(so), 365) if so else None
+
+
+CONG_THUC = "Again + 0.5 × Hard, +1 nếu lần bấm cuối vẫn là Again (chưa nhớ ra)"
+
+
+class Diem(NamedTuple):
+    """Điểm vấp của một note: càng cao = càng chưa thuộc = cần nghe lại nhiều hơn.
+
+    Mỗi lần quên (Again) +1, mỗi lần nhớ chật vật (Hard) +0.5, Good/Easy +0.
+    Thẻ mà lần bấm cuối vẫn là Again (chưa nhớ ra) +1: coi như còn nợ một lần quên."""
+
+    again: int = 0
+    hard: int = 0
+    chua_nho: int = 0  # số thẻ của note có lần bấm cuối là Again
+
+    @property
+    def diem(self):
+        return self.again + 0.5 * self.hard + self.chua_nho
+
+    def giai_thich(self):
+        phan = [f"Again {self.again}", f"Hard {self.hard} × 0.5"]
+        if self.chua_nho:
+            phan.append(f"chưa nhớ ra {self.chua_nho}")
+        return " + ".join(phan) + f" = {self.diem:g}"
+
+
+def tinh_diem(tu_luc, cids=None, nids=None):
+    """{nid: Diem} từ các lần bấm (revlog) kể từ tu_luc (ms), của các thẻ `cids`
+    hoặc mọi thẻ của các note `nids`. Note có nhiều thẻ thì cộng các thẻ."""
+    loc = f"r.cid in {ids2str(cids)}" if cids is not None else f"c.nid in {ids2str(nids)}"
+    the = {}  # cid -> [nid, again, hard, nút bấm cuối]
+    for nid, cid, ease in mw.col.db.all(
+        "select c.nid, r.cid, r.ease from revlog r join cards c on c.id = r.cid "
+        f"where r.id >= ? and r.ease > 0 and {loc} order by r.id",
+        tu_luc,
+    ):
+        t = the.setdefault(cid, [nid, 0, 0, 0])
+        if ease == 1:
+            t[1] += 1
+        elif ease == 2:
+            t[2] += 1
+        t[3] = ease
+    kq = {}
+    for nid, again, hard, cuoi in the.values():
+        d = kq.get(nid, Diem())
+        kq[nid] = Diem(d.again + again, d.hard + hard, d.chua_nho + (1 if cuoi == 1 else 0))
+    return kq
 
 
 def cot_keo_duoc(bang, khoa, rong, gian_cot_cuoi=False):

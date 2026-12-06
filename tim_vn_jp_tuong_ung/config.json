@@ -14,27 +14,27 @@
     "nhom_xuat": [
         [
             0,
-            0.5,
-            "0.txt",
-            "Không vấp hoặc vấp 1 lần: gần thuộc"
-        ],
-        [
             1,
+            "0.txt",
+            "Gần thuộc: chỉ Hard, hoặc quên 1 lần rồi nhớ ra"
+        ],
+        [
             1.5,
-            "1.txt",
-            "Vấp 2–3 lần"
-        ],
-        [
             2,
-            3.5,
-            "2.txt",
-            "Vấp 4–7 lần"
+            "1.txt",
+            "Quên 1 lần chưa nhớ ra, hoặc quên 2 lần rồi nhớ ra"
         ],
         [
+            2.5,
             4,
+            "2.txt",
+            "Quên 2–4 lần"
+        ],
+        [
+            4.5,
             null,
             "3.txt",
-            "Vấp từ 8 lần: chưa thuộc"
+            "Quên nhiều lần: chưa thuộc"
         ]
     ],
     "tuy_chon_xuat": {

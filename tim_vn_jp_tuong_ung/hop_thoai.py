@@ -1,10 +1,9 @@
 """Cửa sổ JP_VN ↔ VN_JP, 3 tab:
 - "Thẻ Mới": chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP, gom vào một bộ thẻ lọc.
-- "Nghe": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo số lần ôn.
+- "Nghe": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên.
 - "Tìm thẻ tương ứng": chọn chiều + điều kiện, bấm Tìm, xem từng cặp, mở trong Browser."""
 
 import html
-import re
 import time
 
 from anki.errors import SearchError
@@ -32,7 +31,8 @@ from aqt.utils import restoreGeom, saveGeom, tooltip
 
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import chu_thuan as _chu_thuan
-from .hop_thoai_chung import cot_keo_duoc, luu_cot
+from .hop_thoai_chung import CONG_THUC, Diem, cot_keo_duoc, luu_cot, tinh_diem
+from .hop_thoai_chung import so_ngay as _so_ngay
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import mo_tao_bo_loc
 from .loc_theo_diem import HopThoaiLocTheoDiem
@@ -49,14 +49,8 @@ DIEU_KIEN_SAN = [
 ]
 _TU_GO = "Tự gõ điều kiện…"
 _MAU_LOI = Qt.GlobalColor.red
-_RE_RATED = re.compile(r"rated:(\d+)", re.I)
 _VAI_TRO_NID = Qt.ItemDataRole.UserRole
 
-
-def _so_ngay(dieu_kien):
-    """Số ngày của rated:N trong điều kiện (lấy N lớn nhất); None = không có rated."""
-    so = [int(n) for n in _RE_RATED.findall(dieu_kien or "")]
-    return min(max(so), 365) if so else None
 
 _dang_mo = None
 
@@ -254,20 +248,11 @@ class HopThoaiTimThe(QDialog):
         else:
             tieu_de = [f"rated:{so_ngay}:1", f"rated:{so_ngay}:2"]
             tu_luc = (mw.col.sched.day_cutoff - 86400 * so_ngay) * 1000
-        dem = {}
-        if kq.nids_goc:
-            dem = {
-                nid: (a or 0, h or 0)
-                for nid, a, h in mw.col.db.all(
-                    "select c.nid, sum(r.ease = 1), sum(r.ease = 2) from revlog r join cards c on c.id = r.cid "
-                    f"where r.id >= ? and r.ease in (1, 2) and c.nid in {ids2str(kq.nids_goc)} group by c.nid",
-                    tu_luc,
-                )
-            }
-        self.bang.setHorizontalHeaderLabels([f"Thẻ {goc}", f"Thẻ {dich} tương ứng", *tieu_de, "Điểm TB"])
-        self.tieu_de_diem = " + ".join(tieu_de)
-        self.diem = {nid: sum(dem.get(nid, (0, 0))) / 2 for nid in kq.nids_goc}
-        self.bang.horizontalHeaderItem(4).setToolTip(f"({self.tieu_de_diem}) / 2")
+        dem = tinh_diem(tu_luc, nids=kq.nids_goc) if kq.nids_goc else {}
+        self.bang.setHorizontalHeaderLabels([f"Thẻ {goc}", f"Thẻ {dich} tương ứng", *tieu_de, "Điểm"])
+        self.pham_vi = f"trong {so_ngay} ngày qua" if so_ngay else "mọi lúc"
+        self.diem = {nid: dem.get(nid, Diem()).diem for nid in kq.nids_goc}
+        self.bang.horizontalHeaderItem(4).setToolTip(f"{CONG_THUC}, tính {self.pham_vi}")
         for cot, chu in ((2, "Again"), (3, "Hard")):
             self.bang.horizontalHeaderItem(cot).setToolTip(
                 f"Số lần bấm {chu} của thẻ {goc}" + (f" trong {so_ngay} ngày qua" if so_ngay else ""))
@@ -284,12 +269,14 @@ class HopThoaiTimThe(QDialog):
                 o_dich = QTableWidgetItem("(không tìm thấy)")
                 o_dich.setForeground(_MAU_LOI)
                 o_goc.setForeground(_MAU_LOI)
+            d = dem.get(nid, Diem())
             so = []
-            for gia_tri in (*dem.get(nid, (0, 0)), self.diem[nid]):
+            for gia_tri in (d.again, d.hard, d.diem):
                 o = QTableWidgetItem()
                 o.setData(Qt.ItemDataRole.DisplayRole, gia_tri)
                 o.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 so.append(o)
+            so[-1].setToolTip(d.giai_thich())
             for cot, o in enumerate((o_goc, o_dich, *so)):
                 self.bang.setItem(hang, cot, o)
         self.bang.setSortingEnabled(True)
@@ -343,14 +330,14 @@ class HopThoaiTimThe(QDialog):
             action.setEnabled(bool(nids))
             qconnect(action.triggered, lambda _c=False, n=nids, t=ten: self._tao_bo_loc(n, t))
         menu.addSeparator()
-        qconnect(menu.addAction("Theo điểm trung bình…").triggered, self._loc_theo_diem)
+        qconnect(menu.addAction("Theo điểm…").triggered, self._loc_theo_diem)
 
     def _loc_theo_diem(self):
         if not self.kq:
             return
         hop = HopThoaiLocTheoDiem(
             self, self.diem, self.kq.cap, self.goc_tag, self.dich_tag,
-            self.c.get("nhom_xuat") or [], self.tieu_de_diem,
+            self.c.get("nhom_xuat") or [], self.pham_vi,
         )
         if hop.exec() and hop.ket_qua:
             self._tao_bo_loc(*hop.ket_qua)

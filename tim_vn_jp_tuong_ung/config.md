@@ -27,10 +27,15 @@ Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).
 
-**nhom_xuat**: các khoảng [từ, đến, tên file, ý nghĩa] theo điểm = (rated:1:1 + rated:1:2) / 2 của note (cộng các thẻ cùng note); `null` ở "đến" = không giới hạn.
-Khoảng tính cả hai đầu, nhận số lẻ. Mặc định (cũng là nút "Khoảng gợi ý"):
-0–0.5 → `0.txt`, 1–1.5 → `1.txt`, 2–3.5 → `2.txt`, từ 4 → `3.txt`.
-Điểm càng cao = hôm nay vấp càng nhiều = càng chưa thuộc.
+**nhom_xuat**: các khoảng [từ, đến, tên file, ý nghĩa] theo điểm của note (cộng các thẻ cùng note);
+`null` ở "đến" = không giới hạn. Khoảng tính cả hai đầu, nhận số lẻ.
+
+Điểm = số lần Again + 0.5 × số lần Hard, +1 nếu lần bấm cuối hôm nay vẫn là Again (chưa nhớ ra).
+Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, Again = 3; Again ×4 = 5.
+Điểm càng cao = hôm nay quên càng nhiều = càng chưa thuộc. Mặc định (cũng là nút "Khoảng gợi ý"):
+0–1 → `0.txt`, 1.5–2 → `1.txt`, 2.5–4 → `2.txt`, từ 4.5 → `3.txt`.
+
+**cach_tinh_diem**: add-on tự đặt; dùng để đổi khoảng của cách tính cũ `(Again + Hard) / 2` sang khoảng mới.
 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
 

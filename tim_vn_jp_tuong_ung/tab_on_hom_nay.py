@@ -1,5 +1,5 @@
-"""Tab "Nghe": lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất ra nhiều file
-.txt theo điểm = (số lần bấm Again + số lần bấm Hard hôm nay) / 2, mỗi khoảng điểm một file."""
+"""Tab "Nghe": lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất ra nhiều file .txt theo điểm
+(xem hop_thoai_chung.Diem: Again + 0.5 × Hard, +1 nếu cuối ngày vẫn chưa nhớ ra), mỗi khoảng điểm một file."""
 
 import html
 import os
@@ -34,7 +34,17 @@ from aqt.qt import (
 )
 from aqt.utils import showWarning, tooltip
 
-from .hop_thoai_chung import chu_thuan, cot_keo_duoc, luu_cot, mo_browser, mo_tao_bo_loc
+from .hop_thoai_chung import (
+    CONG_THUC,
+    Diem,
+    chu_thuan,
+    cot_keo_duoc,
+    luu_cot,
+    mo_browser,
+    mo_tao_bo_loc,
+    so_ngay,
+    tinh_diem,
+)
 
 # (khoá config, chữ hiện, mặc định) — giống hộp Export của Anki
 TUY_CHON_XUAT = [
@@ -46,14 +56,14 @@ TUY_CHON_XUAT = [
 ]
 _DO = Qt.GlobalColor.red
 _COT_DIEM, _COT_FILE = 4, 5
-# Khoảng gợi ý: điểm càng cao = hôm nay vấp càng nhiều = chưa thuộc = cần lặp nhiều hơn.
-# Tên file = mức lặp (0 ít nhất, 3 nhiều nhất).
-# [từ, đến, tên file, ý nghĩa]
+# Khoảng gợi ý: điểm càng cao = hôm nay quên càng nhiều = chưa thuộc = cần lặp nhiều hơn.
+# Tên file = mức lặp (0 ít nhất, 3 nhiều nhất). Điểm luôn là bội của 0.5.
+# [từ, đến, tên file, ý nghĩa] — giữ giống _KHOANG_MOI trong __init__.py
 KHOANG_GOI_Y = [
-    [0, 0.5, "0.txt", "Không vấp hoặc vấp 1 lần: gần thuộc"],
-    [1, 1.5, "1.txt", "Vấp 2–3 lần"],
-    [2, 3.5, "2.txt", "Vấp 4–7 lần"],
-    [4, None, "3.txt", "Vấp từ 8 lần: chưa thuộc"],
+    [0, 1, "0.txt", "Gần thuộc: chỉ Hard, hoặc quên 1 lần rồi nhớ ra"],
+    [1.5, 2, "1.txt", "Quên 1 lần chưa nhớ ra, hoặc quên 2 lần rồi nhớ ra"],
+    [2.5, 4, "2.txt", "Quên 2–4 lần"],
+    [4.5, None, "3.txt", "Quên nhiều lần: chưa thuộc"],
 ]
 
 
@@ -83,12 +93,17 @@ class Dong(NamedTuple):
     nid: int
     ten: str
     deck: str
-    again: int  # số lần bấm Again hôm nay (rated:1:1)
-    hard: int  # số lần bấm Hard hôm nay (rated:1:2)
+    again: int  # số lần bấm Again (rated:N:1, N theo điều kiện, mặc định hôm nay)
+    hard: int  # số lần bấm Hard (rated:N:2)
+    chua_nho: int  # số thẻ có lần bấm cuối vẫn là Again
+
+    @property
+    def tinh(self):
+        return Diem(self.again, self.hard, self.chua_nho)
 
     @property
     def diem(self):
-        return (self.again + self.hard) / 2
+        return self.tinh.diem
 
 
 def _thu_muc_mac_dinh():
@@ -136,7 +151,7 @@ class TabOnHomNay(QWidget):
 
         self.bang = QTableWidget(0, 6)
         self.bang.setHorizontalHeaderLabels(["Thẻ", "Deck", "rated:1:1", "rated:1:2", "Điểm", "File"])
-        self.bang.horizontalHeaderItem(_COT_DIEM).setToolTip("(rated:1:1 + rated:1:2) / 2, dùng để chia file")
+        self.bang.horizontalHeaderItem(_COT_DIEM).setToolTip(f"{CONG_THUC}. Dùng để chia file.")
         self.bang.setSortingEnabled(True)  # bấm tiêu đề cột để sắp xếp
         self.bang.sortByColumn(_COT_DIEM, Qt.SortOrder.DescendingOrder)
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -169,8 +184,8 @@ class TabOnHomNay(QWidget):
         khung = QGroupBox("Xuất file")
 
         hang_tc = QLabel(
-            "Chia file theo <b>điểm = (rated:1:1 + rated:1:2) / 2</b>: điểm càng cao = hôm nay vấp càng "
-            "nhiều = càng chưa thuộc. Khoảng tính cả hai đầu, gõ được số lẻ (vd 0.5)."
+            f"Chia file theo <b>điểm = {html.escape(CONG_THUC)}</b>. Điểm càng cao = hôm nay quên càng "
+            "nhiều = càng chưa thuộc. Rê chuột lên ô Điểm để xem cách tính. Khoảng tính cả hai đầu."
         )
         hang_tc.setWordWrap(True)
 
@@ -193,7 +208,7 @@ class TabOnHomNay(QWidget):
         nut_them = QPushButton("Thêm khoảng")
         nut_xoa = QPushButton("Xoá khoảng đang chọn")
         nut_goi_y = QPushButton("Khoảng gợi ý")
-        nut_goi_y.setToolTip("0–0.5 → 0.txt, 1–1.5 → 1.txt, 2–3.5 → 2.txt, từ 4 → 3.txt")
+        nut_goi_y.setToolTip("0–1 → 0.txt, 1.5–2 → 1.txt, 2.5–4 → 2.txt, từ 4.5 → 3.txt")
         nut_ap_dung = QPushButton("Áp dụng")
         nut_ap_dung.setToolTip("Chia lại cột File theo các khoảng vừa sửa. Bấm Xuất cũng tự áp dụng.")
         for nut, ham in (
@@ -338,22 +353,18 @@ class TabOnHomNay(QWidget):
         if did_cua:
             ten = {nid: chu_thuan(s) for nid, s in mw.col.db.all(
                 f"select id, sfld from notes where id in {ids2str(did_cua)}")}
-        # số lần bấm Again / Hard hôm nay, cộng các thẻ của cùng note (giống rated:1:1 / rated:1:2)
-        dem = {}
-        if cids:
-            bat_dau_hom_nay = (mw.col.sched.day_cutoff - 86400) * 1000
-            for nid, again, hard in mw.col.db.all(
-                f"select c.nid, sum(r.ease = 1), sum(r.ease = 2) from revlog r join cards c on c.id = r.cid "
-                f"where r.id >= ? and r.ease in (1, 2) and r.cid in {ids2str(cids)} group by c.nid",
-                bat_dau_hom_nay,
-            ):
-                dem[nid] = (again or 0, hard or 0)
+        # điểm từ các lần bấm trong N ngày của rated:N trong điều kiện (không có rated = hôm nay),
+        # cộng các thẻ của cùng note; cột Again/Hard giống rated:N:1 / rated:N:2
+        n = so_ngay(dk) or 1
+        self.bang.horizontalHeaderItem(2).setText(f"rated:{n}:1")
+        self.bang.horizontalHeaderItem(3).setText(f"rated:{n}:2")
+        dem = tinh_diem((mw.col.sched.day_cutoff - 86400 * n) * 1000, cids=cids) if cids else {}
         ten_deck = {}
         for did in set(did_cua.values()):
             ten_deck[did] = mw.col.decks.name_if_exists(DeckId(did)) or "?"
         self.so_the = len(cids)
         self.ds = [
-            Dong(nid, ten.get(nid, str(nid)), ten_deck[did], *dem.get(nid, (0, 0)))
+            Dong(nid, ten.get(nid, str(nid)), ten_deck[did], *dem.get(nid, Diem()))
             for nid, did in did_cua.items()
         ]
         self.theo_nid = {d.nid: d for d in self.ds}
@@ -377,6 +388,7 @@ class TabOnHomNay(QWidget):
                 o.setData(Qt.ItemDataRole.DisplayRole, gia_tri)
                 o.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 so.append(o)
+            so[-1].setToolTip(d.tinh.giai_thich())
             for cot, o in enumerate((o_ten, QTableWidgetItem(d.deck), *so, QTableWidgetItem())):
                 self.bang.setItem(hang, cot, o)
         self.bang.setUpdatesEnabled(True)

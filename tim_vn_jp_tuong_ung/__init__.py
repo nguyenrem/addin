@@ -2,7 +2,7 @@
 
 Menu JP_VN (thanh menu chính) mở cửa sổ 3 tab:
 - Thẻ Mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP (mọi deck), gom vào một bộ thẻ lọc.
-- Nghe: lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo số lần ôn.
+- Nghe: lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
 - Tìm thẻ tương ứng: chọn chiều (JP_VN → VN_JP hoặc ngược lại) và điều kiện
   (mặc định Again/Hard hôm nay), bấm Tìm để xem từng cặp, mở kết quả trong Browser.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
@@ -13,6 +13,17 @@ from aqt.qt import QAction, QMenu, qconnect
 
 _KHONG_TAG_CAP = '-"tag:N2" -"tag:N3" -"tag:N4" -"tag:N5"'
 
+# Khoảng chia file theo điểm (Again + 0.5 × Hard, +1 nếu cuối ngày vẫn chưa nhớ ra).
+# Giữ giống KHOANG_GOI_Y trong tab_on_hom_nay.py.
+_KHOANG_MOI = [
+    [0, 1, "0.txt", "Gần thuộc: chỉ Hard, hoặc quên 1 lần rồi nhớ ra"],
+    [1.5, 2, "1.txt", "Quên 1 lần chưa nhớ ra, hoặc quên 2 lần rồi nhớ ra"],
+    [2.5, 4, "2.txt", "Quên 2–4 lần"],
+    [4.5, None, "3.txt", "Quên nhiều lần: chưa thuộc"],
+]
+# Khoảng gợi ý của cách tính cũ (Again + Hard) / 2
+_KHOANG_CU = [[0, 0.5], [1, 1.5], [2, 3.5], [4, None]]
+
 _MAC_DINH = {
     "tag_jp_vn": "JP_VN",
     "tag_vn_jp": "VN_JP",
@@ -21,12 +32,7 @@ _MAC_DINH = {
     "chieu": "jp_vn",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
-    "nhom_xuat": [
-        [0, 0.5, "0.txt", "Không vấp hoặc vấp 1 lần: gần thuộc"],
-        [1, 1.5, "1.txt", "Vấp 2–3 lần"],
-        [2, 3.5, "2.txt", "Vấp 4–7 lần"],
-        [4, None, "3.txt", "Vấp từ 8 lần: chưa thuộc"],
-    ],
+    "nhom_xuat": [list(d) for d in _KHOANG_MOI],
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
@@ -54,11 +60,18 @@ def _cau_hinh():
 
 
 def _doi_ten_cu(conf):
-    """Config cũ: dòng "… không tag cấp" giờ tên "… khác"; bảng suspend đã bỏ."""
+    """Config cũ: dòng "… không tag cấp" giờ tên "… khác"; bảng suspend đã bỏ;
+    khoảng gợi ý của cách tính điểm cũ đổi sang khoảng mới (giữ tên file)."""
     conf.pop("moi_so_luong_suspend", None)
     doi = lambda k: k.replace(" không tag cấp", " khác")
     conf["moi_dong"] = [[doi(k), tim] for k, tim in conf["moi_dong"]]
     conf["moi_so_luong"] = {doi(k): v for k, v in conf["moi_so_luong"].items()}
+    # không để khoá này trong config mặc định: thiếu khoá = config của cách tính cũ
+    if conf.get("cach_tinh_diem", 1) < 2:
+        nhom = conf.get("nhom_xuat") or []
+        if [[d[0], d[1]] for d in nhom] == _KHOANG_CU:
+            conf["nhom_xuat"] = [[moi[0], moi[1], cu[2], moi[3]] for cu, moi in zip(nhom, _KHOANG_MOI)]
+        conf["cach_tinh_diem"] = 2
 
 
 def _menu_rieng():

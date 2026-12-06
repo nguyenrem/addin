@@ -1,4 +1,4 @@
-"""Hộp "Tạo bộ thẻ lọc theo điểm trung bình": chọn khoảng điểm TB và loại thẻ,
+"""Hộp "Tạo bộ thẻ lọc theo điểm": chọn khoảng điểm và loại thẻ,
 xem số note khớp, rồi mở hộp tạo bộ thẻ lọc."""
 
 import html
@@ -18,20 +18,22 @@ from aqt.qt import (
     qconnect,
 )
 
+from .hop_thoai_chung import CONG_THUC
 from .tab_on_hom_nay import _chu_so, _so
 
 
 class HopThoaiLocTheoDiem(QDialog):
-    """diem: {nid gốc: điểm TB}; cap: {nid gốc: [nid tương ứng]}; khoang: [[từ, đến, tên file, ý nghĩa]]."""
+    """diem: {nid gốc: điểm}; cap: {nid gốc: [nid tương ứng]}; khoang: [[từ, đến, tên file, ý nghĩa]];
+    pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"."""
 
-    def __init__(self, parent, diem, cap, goc, dich, khoang, tieu_de_diem):
+    def __init__(self, parent, diem, cap, goc, dich, khoang, pham_vi):
         super().__init__(parent)
         self.diem, self.cap, self.goc, self.dich = diem, cap, goc, dich
         self.ket_qua = None  # (nids, ten gợi ý) khi bấm Tạo
-        self.setWindowTitle("Tạo bộ thẻ lọc theo điểm trung bình")
+        self.setWindowTitle("Tạo bộ thẻ lọc theo điểm")
 
         gioi_thieu = QLabel(
-            f"Điểm TB = ({html.escape(tieu_de_diem)}) / 2 của thẻ {html.escape(goc)}. "
+            f"Điểm của thẻ {html.escape(goc)} {html.escape(pham_vi)} = {html.escape(CONG_THUC)}. "
             "Khoảng tính cả hai đầu; để trống ô <i>đến</i> = không giới hạn."
         )
         gioi_thieu.setWordWrap(True)
@@ -46,7 +48,7 @@ class HopThoaiLocTheoDiem(QDialog):
             o.setMaximumWidth(80)
             qconnect(o.textChanged, self._dem)
         hang_khoang = QHBoxLayout()
-        hang_khoang.addWidget(QLabel("Điểm TB từ"))
+        hang_khoang.addWidget(QLabel("Điểm từ"))
         hang_khoang.addWidget(self.o_tu)
         hang_khoang.addWidget(QLabel("đến"))
         hang_khoang.addWidget(self.o_den)
