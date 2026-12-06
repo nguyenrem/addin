@@ -1,6 +1,7 @@
-"""Cửa sổ JP_VN ↔ VN_JP, 2 tab:
-- "Tìm thẻ tương ứng": chọn chiều + điều kiện, bấm Tìm, xem từng cặp, mở trong Browser.
-- "Đã ôn hôm nay": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo số lần ôn."""
+"""Cửa sổ JP_VN ↔ VN_JP, 3 tab:
+- "Thẻ Mới": chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP, gom vào một bộ thẻ lọc.
+- "Nghe": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo số lần ôn.
+- "Tìm thẻ tương ứng": chọn chiều + điều kiện, bấm Tìm, xem từng cặp, mở trong Browser."""
 
 import html
 import re
@@ -36,6 +37,7 @@ from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import mo_tao_bo_loc
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
+from .tab_the_moi import TabTheMoi
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
 DIEU_KIEN_SAN = [
@@ -59,7 +61,7 @@ def _so_ngay(dieu_kien):
 _dang_mo = None
 
 
-TAB_TIM, TAB_ON = 0, 1
+TAB_MOI, TAB_ON, TAB_TIM = 0, 1, 2
 
 
 def mo(cau_hinh, luu_cau_hinh, tab=None):
@@ -176,12 +178,15 @@ class HopThoaiTimThe(QDialog):
         bo_cuc.addWidget(QLabel("<small>Nháy đúp một dòng để mở riêng cặp đó trong Browser.</small>"))
         bo_cuc.addLayout(hang_nut)
 
+        self.tab_moi = TabTheMoi(c, self.luu_cau_hinh)
         self.tab_on = TabOnHomNay(c, self.luu_cau_hinh)
         self.tabs = QTabWidget()
+        self.tabs.addTab(self.tab_moi, "Thẻ Mới")
+        self.tabs.addTab(self.tab_on, "Nghe")
         self.tabs.addTab(trang_tim, "Tìm thẻ tương ứng")
-        self.tabs.addTab(self.tab_on, "Đã ôn hôm nay")
         self.da_loc_on = False
         qconnect(self.tabs.currentChanged, self._doi_tab)
+        self.tab_moi.dem()  # tab đầu tiên: đếm luôn
 
         nut_dong = QPushButton("Đóng")
         nut_dong.setAutoDefault(False)
@@ -371,7 +376,7 @@ class HopThoaiTimThe(QDialog):
             _mo_browser([nid, *self.kq.cap.get(nid, [])])
 
     def _doi_tab(self, i):
-        # lần đầu mở tab "Đã ôn hôm nay" thì tự lọc luôn
+        # lần đầu mở tab "Nghe" thì tự lọc luôn
         if i == TAB_ON and not self.da_loc_on:
             self.da_loc_on = True
             self.tab_on.loc()

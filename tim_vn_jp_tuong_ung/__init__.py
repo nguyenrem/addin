@@ -1,9 +1,10 @@
 """Add-on: tìm thẻ tương ứng giữa JP_VN và VN_JP.
 
-Menu JP_VN (thanh menu chính) mở cửa sổ 2 tab:
+Menu JP_VN (thanh menu chính) mở cửa sổ 3 tab:
+- Thẻ Mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP (mọi deck), gom vào một bộ thẻ lọc.
+- Nghe: lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo số lần ôn.
 - Tìm thẻ tương ứng: chọn chiều (JP_VN → VN_JP hoặc ngược lại) và điều kiện
   (mặc định Again/Hard hôm nay), bấm Tìm để xem từng cặp, mở kết quả trong Browser.
-- Đã ôn hôm nay: lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất .txt theo số lần ôn.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
@@ -25,6 +26,9 @@ _MAC_DINH = {
         [4, None, "3.txt", "Vấp từ 8 lần: chưa thuộc"],
     ],
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
+    "moi_dieu_kien": "is:new",
+    "moi_thu_tu": "due",
+    "moi_so_luong": {t: {"JP_VN": 0, "VN_JP": 0} for t in ("N2", "N3", "N4", "N5")},
 }
 
 
@@ -70,7 +74,7 @@ def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    action = QAction("Tìm thẻ tương ứng / Thẻ đã ôn hôm nay...", mw)
+    action = QAction("Thẻ mới / Nghe / Tìm thẻ tương ứng...", mw)
     qconnect(action.triggered, _mo)
     menu.addAction(action)
 

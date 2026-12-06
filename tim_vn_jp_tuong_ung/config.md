@@ -9,7 +9,14 @@ Trường có `[sound:...]` được so theo tên file.
 
 **chieu**: chiều tìm lần trước (`jp_vn` hoặc `vn_jp`), add-on tự lưu.
 
-**on_dieu_kien**: điều kiện của tab "Đã ôn hôm nay", mặc định `rated:1`.
+**moi_dieu_kien**: điều kiện của tab "Thẻ Mới", mặc định `is:new`.
+
+**moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
+
+**moi_so_luong**: số thẻ lấy theo từng tag cấp độ và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10}}`.
+Thêm tag khác (vd `"N1"`) vào đây để có thêm dòng. Thẻ lấy ở mọi deck, gom vào một bộ thẻ lọc.
+
+**on_dieu_kien**: điều kiện của tab "Nghe", mặc định `rated:1`.
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).
 
@@ -20,4 +27,4 @@ Khoảng tính cả hai đầu, nhận số lẻ. Mặc định (cũng là nút 
 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
 
-Dùng: menu **JP_VN** > "Tìm thẻ tương ứng / Thẻ đã ôn hôm nay..." (2 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+Dùng: menu **JP_VN** > "Thẻ mới / Nghe / Tìm thẻ tương ứng..." (3 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

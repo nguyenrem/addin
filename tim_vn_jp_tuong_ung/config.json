@@ -43,5 +43,25 @@
         "deck": false,
         "notetype": false,
         "guid": false
+    },
+    "moi_dieu_kien": "is:new",
+    "moi_thu_tu": "due",
+    "moi_so_luong": {
+        "N2": {
+            "JP_VN": 0,
+            "VN_JP": 0
+        },
+        "N3": {
+            "JP_VN": 0,
+            "VN_JP": 0
+        },
+        "N4": {
+            "JP_VN": 0,
+            "VN_JP": 0
+        },
+        "N5": {
+            "JP_VN": 0,
+            "VN_JP": 0
+        }
     }
 }

@@ -1,4 +1,4 @@
-"""Tab "Đã ôn hôm nay": lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất ra nhiều file
+"""Tab "Nghe": lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất ra nhiều file
 .txt theo điểm = (số lần bấm Again + số lần bấm Hard hôm nay) / 2, mỗi khoảng điểm một file."""
 
 import html
