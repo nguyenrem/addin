@@ -46,40 +46,32 @@
     },
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
-    "moi_so_luong": {
-        "N2": {
-            "JP_VN": 0,
-            "VN_JP": 0
-        },
-        "N3": {
-            "JP_VN": 0,
-            "VN_JP": 0
-        },
-        "N4": {
-            "JP_VN": 0,
-            "VN_JP": 0
-        },
-        "N5": {
-            "JP_VN": 0,
-            "VN_JP": 0
-        }
-    },
-    "moi_so_luong_suspend": {
-        "N2": {
-            "JP_VN": 0,
-            "VN_JP": 0
-        },
-        "N3": {
-            "JP_VN": 0,
-            "VN_JP": 0
-        },
-        "N4": {
-            "JP_VN": 0,
-            "VN_JP": 0
-        },
-        "N5": {
-            "JP_VN": 0,
-            "VN_JP": 0
-        }
-    }
+    "moi_dong": [
+        [
+            "N2",
+            "\"tag:N2\""
+        ],
+        [
+            "N3",
+            "\"tag:N3\""
+        ],
+        [
+            "N2-N3 không tag cấp",
+            "\"deck:Daily_JP::復習::漢字::N2-N3\" -\"tag:N2\" -\"tag:N3\" -\"tag:N4\" -\"tag:N5\""
+        ],
+        [
+            "N4",
+            "\"tag:N4\""
+        ],
+        [
+            "N5",
+            "\"tag:N5\""
+        ],
+        [
+            "N4-N5 không tag cấp",
+            "\"deck:Daily_JP::復習::漢字::N4-N5\" -\"tag:N2\" -\"tag:N3\" -\"tag:N4\" -\"tag:N5\""
+        ]
+    ],
+    "moi_so_luong": {},
+    "moi_so_luong_suspend": {}
 }

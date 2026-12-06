@@ -1,5 +1,5 @@
-"""Tab "Thẻ Mới": chọn số thẻ lấy theo tag cấp độ (N2, N3, N4, N5...) × loại (JP_VN / VN_JP),
-không quan tâm deck, rồi gom vào MỘT bộ thẻ lọc mới.
+"""Tab "Thẻ Mới": chọn số thẻ lấy theo nhóm (tag N2..N5, hoặc thẻ không tag cấp độ trong deck
+N2-N3 / N4-N5; xem config moi_dong) × loại (JP_VN / VN_JP), rồi gom vào MỘT bộ thẻ lọc mới.
 
 Hai bảng riêng:
 - Thẻ thường (không suspend/bury) theo điều kiện chọn ở trên.
@@ -78,16 +78,18 @@ class BangChon(QGroupBox):
     tim(tag, loai) -> câu tìm kiếm; xep(cids) -> cids đã xếp; luu() lưu config; ten_bo: tiền tố tên bộ lọc;
     bo_suspend: bỏ suspend các thẻ được chọn trước khi tạo bộ lọc."""
 
-    def __init__(self, tieu_de, so_luong, tags, loai, tim, xep, luu, ten_bo, bo_suspend=False):
+    def __init__(self, tieu_de, so_luong, dong, loai, tim, xep, luu, ten_bo, bo_suspend=False):
         super().__init__(tieu_de)
         self.luu = luu
-        self.tags, self.loai = tags, loai
+        self.tags = [khoa for khoa, _ in dong]  # khoá dòng (vd N2), cũng là khoá config
+        self.tim_dong = dict(dong)  # khoá -> câu tìm của dòng
+        self.loai = loai
         self.tim, self.xep, self.ten_bo, self.bo_suspend = tim, xep, ten_bo, bo_suspend
         self.cids = {}  # (tag, loại) -> [cid], đã xếp theo thứ tự chọn
         self.o_so = {}  # (tag, loại) -> QSpinBox
 
-        self.bang = QTableWidget(len(tags), 1 + 2 * len(loai))
-        self.bang.setHorizontalHeaderLabels(["Tag"] + [f"{l}: {x}" for l in loai for x in ("có sẵn", "lấy")])
+        self.bang = QTableWidget(len(dong), 1 + 2 * len(loai))
+        self.bang.setHorizontalHeaderLabels(["Nhóm"] + [f"{l}: {x}" for l in loai for x in ("có sẵn", "lấy")])
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.bang.verticalHeader().hide()
@@ -97,8 +99,10 @@ class BangChon(QGroupBox):
             dau.setSectionResizeMode(cot, QHeaderView.ResizeMode.Interactive)
             self.bang.setColumnWidth(cot, 115)
         qconnect(self.bang.cellDoubleClicked, self._mo_o)
-        for hang, tag in enumerate(tags):
-            self.bang.setItem(hang, _COT_TAG, QTableWidgetItem(f"tag:{tag}"))
+        for hang, tag in enumerate(self.tags):
+            o_ten = QTableWidgetItem(tag)
+            o_ten.setToolTip(self.tim_dong[tag])
+            self.bang.setItem(hang, _COT_TAG, o_ten)
             theo_loai = so_luong.get(tag) if isinstance(so_luong.get(tag), dict) else {}
             for j, l in enumerate(loai):
                 co = QTableWidgetItem("…")
@@ -112,7 +116,7 @@ class BangChon(QGroupBox):
                 self.bang.setCellWidget(hang, _cot_co(j) + 1, o)
                 self.o_so[(tag, l)] = o
         # đủ cao cho mọi dòng, khỏi cuộn
-        self.bang.setMinimumHeight(self.bang.horizontalHeader().height() + 32 * len(tags) + 4)
+        self.bang.setMinimumHeight(self.bang.horizontalHeader().height() + 32 * len(dong) + 4)
 
         self.tong = QLabel()
         self.tong.setWordWrap(True)
@@ -135,7 +139,7 @@ class BangChon(QGroupBox):
         for hang, tag in enumerate(self.tags):
             for j, l in enumerate(self.loai):
                 try:
-                    cids = mw.col.find_cards(self.tim(tag, l))
+                    cids = mw.col.find_cards(self.tim(self.tim_dong[tag], l))
                 except SearchError as e:
                     showWarning(f"Điều kiện không hợp lệ:\n{e}", parent=self)
                     self.cids = {}
@@ -210,7 +214,7 @@ class BangChon(QGroupBox):
 
     def _mo_o(self, hang, cot):
         l = None if cot == _COT_TAG else self.loai[(cot - 1) // 2]
-        _browser(self.tim(self.tags[hang], l))
+        _browser(self.tim(self.tim_dong[self.tags[hang]], l))
 
 
 class TabTheMoi(QWidget):
@@ -219,7 +223,7 @@ class TabTheMoi(QWidget):
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh
         self.loai = [cau_hinh["tag_jp_vn"], cau_hinh["tag_vn_jp"]]
-        self.tags = list(cau_hinh["moi_so_luong"])
+        self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
         self._dung_giao_dien()
 
     # ---------- giao diện ----------
@@ -255,20 +259,21 @@ class TabTheMoi(QWidget):
         hang_thu_tu.addStretch()
 
         gioi_thieu = QLabel(
-            f"Lấy thẻ theo tag cấp độ và loại {html.escape(self.loai[0])} / {html.escape(self.loai[1])}, "
-            "<b>không quan tâm nằm ở deck nào</b>. Thẻ đang bị bộ thẻ lọc khác giữ sẽ được đưa về "
+            f"Lấy thẻ theo nhóm và loại {html.escape(self.loai[0])} / {html.escape(self.loai[1])}, "
+            "(dòng tag N2..N5 <b>không quan tâm nằm ở deck nào</b>; dòng <i>không tag cấp</i> = thẻ trong deck đó "
+            "không có tag N2..N5). Thẻ đang bị bộ thẻ lọc khác giữ sẽ được đưa về "
             "deck gốc rồi mới vào bộ thẻ lọc mới. Nháy đúp ô <i>có sẵn</i> để xem thẻ trong Browser."
         )
         gioi_thieu.setWordWrap(True)
 
         self.bang_suspend = BangChon(
             "⭐ Thẻ suspend — ưu tiên, bộ thẻ lọc riêng (tự bỏ suspend các thẻ được chọn; không theo điều kiện trên)",
-            c["moi_so_luong_suspend"], self.tags, self.loai,
+            c["moi_so_luong_suspend"], self.dong, self.loai,
             self._tim_suspend, self._xep, self.luu, "Suspend", bo_suspend=True,
         )
         self.bang_thuong = BangChon(
             "Thẻ thường (không suspend/bury, theo điều kiện trên)",
-            c["moi_so_luong"], self.tags, self.loai,
+            c["moi_so_luong"], self.dong, self.loai,
             self._tim_thuong, self._xep, self.luu, "Thẻ mới",
         )
 
@@ -297,12 +302,12 @@ class TabTheMoi(QWidget):
         """loai=None: cả hai loại."""
         return f'"tag:{loai}"' if loai else "(" + " or ".join(f'"tag:{l}"' for l in self.loai) + ")"
 
-    def _tim_thuong(self, tag, loai=None):
+    def _tim_thuong(self, tim_dong, loai=None):
         dk = self.o_dk.text().strip()
-        return f'"tag:{tag}" {self._loc_loai(loai)} -is:suspended -is:buried' + (f" ({dk})" if dk else "")
+        return f"({tim_dong}) {self._loc_loai(loai)} -is:suspended -is:buried" + (f" ({dk})" if dk else "")
 
-    def _tim_suspend(self, tag, loai=None):
-        return f'"tag:{tag}" {self._loc_loai(loai)} is:suspended'
+    def _tim_suspend(self, tim_dong, loai=None):
+        return f"({tim_dong}) {self._loc_loai(loai)} is:suspended"
 
     def _xep(self, cids):
         thu_tu = THU_TU[self.chon_thu_tu.currentIndex()][1]

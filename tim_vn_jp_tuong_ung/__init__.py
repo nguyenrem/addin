@@ -11,6 +11,8 @@ Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 from aqt import gui_hooks, mw
 from aqt.qt import QAction, QMenu, qconnect
 
+_KHONG_TAG_CAP = '-"tag:N2" -"tag:N3" -"tag:N4" -"tag:N5"'
+
 _MAC_DINH = {
     "tag_jp_vn": "JP_VN",
     "tag_vn_jp": "VN_JP",
@@ -28,8 +30,17 @@ _MAC_DINH = {
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
-    "moi_so_luong": {t: {"JP_VN": 0, "VN_JP": 0} for t in ("N2", "N3", "N4", "N5")},
-    "moi_so_luong_suspend": {t: {"JP_VN": 0, "VN_JP": 0} for t in ("N2", "N3", "N4", "N5")},
+    # [khoá, câu tìm]: mỗi dòng của tab Thẻ Mới (luôn kèm thêm điều kiện JP_VN hoặc VN_JP)
+    "moi_dong": [
+        ["N2", '"tag:N2"'],
+        ["N3", '"tag:N3"'],
+        ["N2-N3 không tag cấp", '"deck:Daily_JP::復習::漢字::N2-N3" ' + _KHONG_TAG_CAP],
+        ["N4", '"tag:N4"'],
+        ["N5", '"tag:N5"'],
+        ["N4-N5 không tag cấp", '"deck:Daily_JP::復習::漢字::N4-N5" ' + _KHONG_TAG_CAP],
+    ],
+    "moi_so_luong": {},  # khoá dòng -> {"JP_VN": n, "VN_JP": n}
+    "moi_so_luong_suspend": {},
 }
 
 

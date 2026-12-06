@@ -13,8 +13,12 @@ Trường có `[sound:...]` được so theo tên file.
 
 **moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
 
-**moi_so_luong**: số thẻ lấy theo từng tag cấp độ và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10}}`.
-Thêm tag khác (vd `"N1"`) vào đây để có thêm dòng. Thẻ lấy ở mọi deck, gom vào một bộ thẻ lọc.
+**moi_dong**: các dòng của tab "Thẻ Mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
+(theo tag, mọi deck) và "N2-N3 không tag cấp" / "N4-N5 không tag cấp" (thẻ trong deck đó không có
+tag N2..N5). Mỗi dòng luôn được tách thành 2 cột JP_VN và VN_JP. Thêm dòng (vd `["N1", "\"tag:N1\""]`) tuỳ ý.
+
+**moi_so_luong**: số thẻ lấy theo khoá dòng và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10}}`; add-on tự lưu.
+Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả gom vào một bộ thẻ lọc.
 
 **moi_so_luong_suspend**: như trên nhưng cho bảng thẻ suspend (ưu tiên): các thẻ được chọn
 được bỏ suspend rồi gom vào một bộ thẻ lọc riêng (tên bắt đầu bằng "Suspend").
