@@ -48,6 +48,7 @@ _MAC_DINH = {
         ["N4-N5 khác", '"deck:Daily_JP::復習::漢字::N4-N5" ' + _KHONG_TAG_CAP],
     ],
     "moi_so_luong": {},  # khoá dòng -> {"JP_VN": n, "VN_JP": n}
+    "moi_lay_het": {},  # khoá dòng -> [loại tích "Hết": lấy mọi thẻ, bỏ qua số]
     # tab "Theo điểm": cùng các dòng moi_dong, thẻ đã ôn trong diem_ngay ngày, điểm trong [diem_tu, diem_den]
     "diem_ngay": 1,
     "diem_dieu_kien": "",
@@ -56,6 +57,7 @@ _MAC_DINH = {
     "diem_thu_tu": "diem",
     "diem_loai": "",
     "diem_so_luong": {},
+    "diem_lay_het": {},
 }
 
 

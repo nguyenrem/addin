@@ -116,7 +116,7 @@ class TabTheoDiem(QWidget):
 
         self.bang = BangChon(
             c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, self._ten_bo,
-            khoa_cot="theo_diem", lay_het=True, mo_theo_cid=True,
+            lay_het=c.get("diem_lay_het"), khoa_cot="theo_diem", mo_theo_cid=True,
         )
         self.bang.dat_loai(self._loai_hien())
 
@@ -230,4 +230,5 @@ class TabTheoDiem(QWidget):
         i = self.chon_loai.currentIndex()
         c["diem_loai"] = "" if i == 0 else self.loai[i - 1]
         c["diem_so_luong"] = self.bang.so_luong()
+        c["diem_lay_het"] = self.bang.lay_het_luu()
         self.luu_cau_hinh(c)

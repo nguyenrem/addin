@@ -23,11 +23,14 @@ tag N2..N5). Mỗi dòng luôn được tách thành 2 cột JP_VN và VN_JP. Th
 **moi_so_luong**: số thẻ lấy theo khoá dòng và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10}}`; add-on tự lưu.
 Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả gom vào một bộ thẻ lọc.
 
+**moi_lay_het**: các ô đang tích "Hết" (lấy mọi thẻ của ô, bỏ qua số), vd `{"N5": ["JP_VN", "VN_JP"]}`;
+add-on tự lưu. Ô tích "Lấy toàn bộ" dưới bảng = tích "Hết" mọi ô đang hiện.
+
 **diem_…**: tab "Theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
 `diem_ngay` = lấy thẻ đã ôn trong chừng ấy ngày (1 = hôm nay, như `rated:1`), điểm cũng tính trong chừng ấy ngày;
 `diem_dieu_kien` = điều kiện thêm (không bắt buộc); `diem_tu` / `diem_den` = khoảng điểm (`null` = 0 / không giới hạn),
 điểm tính riêng từng thẻ theo công thức ở **nhom_xuat**; `diem_thu_tu`: `diem` (điểm cao trước) hoặc như `moi_thu_tu`;
-`diem_loai`, `diem_so_luong`: như `moi_loai`, `moi_so_luong`. Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
+`diem_loai`, `diem_so_luong`, `diem_lay_het`: như `moi_loai`, `moi_so_luong`, `moi_lay_het`. Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
 
 **on_dieu_kien**: điều kiện của tab "Nghe", mặc định `rated:1`.
 

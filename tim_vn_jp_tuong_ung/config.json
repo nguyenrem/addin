@@ -74,11 +74,13 @@
         ]
     ],
     "moi_so_luong": {},
+    "moi_lay_het": {},
     "diem_ngay": 1,
     "diem_dieu_kien": "",
     "diem_tu": null,
     "diem_den": null,
     "diem_thu_tu": "diem",
     "diem_loai": "",
-    "diem_so_luong": {}
+    "diem_so_luong": {},
+    "diem_lay_het": {}
 }
