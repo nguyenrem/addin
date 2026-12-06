@@ -54,9 +54,10 @@ class Diem(NamedTuple):
         return " + ".join(phan) + f" = {self.diem:g}"
 
 
-def tinh_diem(tu_luc, cids=None, nids=None):
+def tinh_diem(tu_luc, cids=None, nids=None, theo_the=False):
     """{nid: Diem} từ các lần bấm (revlog) kể từ tu_luc (ms), của các thẻ `cids`
-    hoặc mọi thẻ của các note `nids`. Note có nhiều thẻ thì cộng các thẻ."""
+    hoặc mọi thẻ của các note `nids`. Note có nhiều thẻ thì cộng các thẻ.
+    theo_the=True: trả {cid: Diem}, điểm riêng từng thẻ."""
     loc = f"r.cid in {ids2str(cids)}" if cids is not None else f"c.nid in {ids2str(nids)}"
     the = {}  # cid -> [nid, again, hard, nút bấm cuối]
     for nid, cid, ease in mw.col.db.all(
@@ -71,9 +72,10 @@ def tinh_diem(tu_luc, cids=None, nids=None):
             t[2] += 1
         t[3] = ease
     kq = {}
-    for nid, again, hard, cuoi in the.values():
-        d = kq.get(nid, Diem())
-        kq[nid] = Diem(d.again + again, d.hard + hard, d.chua_nho + (1 if cuoi == 1 else 0))
+    for cid, (nid, again, hard, cuoi) in the.items():
+        khoa = cid if theo_the else nid
+        d = kq.get(khoa, Diem())
+        kq[khoa] = Diem(d.again + again, d.hard + hard, d.chua_nho + (1 if cuoi == 1 else 0))
     return kq
 
 

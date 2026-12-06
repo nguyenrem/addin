@@ -1,7 +1,8 @@
 """Add-on: tìm thẻ tương ứng giữa JP_VN và VN_JP.
 
-Menu JP_VN (thanh menu chính) mở cửa sổ 3 tab:
+Menu JP_VN (thanh menu chính) mở cửa sổ 4 tab:
 - Thẻ Mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP (mọi deck), gom vào một bộ thẻ lọc.
+- Theo điểm: như Thẻ Mới, nhưng lấy thẻ đã ôn N ngày qua có điểm quên trong một khoảng.
 - Nghe: lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
 - Tìm thẻ tương ứng: chọn chiều (JP_VN → VN_JP hoặc ngược lại) và điều kiện
   (mặc định Again/Hard hôm nay), bấm Tìm để xem từng cặp, mở kết quả trong Browser.
@@ -47,6 +48,14 @@ _MAC_DINH = {
         ["N4-N5 khác", '"deck:Daily_JP::復習::漢字::N4-N5" ' + _KHONG_TAG_CAP],
     ],
     "moi_so_luong": {},  # khoá dòng -> {"JP_VN": n, "VN_JP": n}
+    # tab "Theo điểm": cùng các dòng moi_dong, thẻ đã ôn trong diem_ngay ngày, điểm trong [diem_tu, diem_den]
+    "diem_ngay": 1,
+    "diem_dieu_kien": "",
+    "diem_tu": None,
+    "diem_den": None,  # None = không giới hạn
+    "diem_thu_tu": "diem",
+    "diem_loai": "",
+    "diem_so_luong": {},
 }
 
 
@@ -108,7 +117,7 @@ def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    action = QAction("Thẻ mới / Nghe / Tìm thẻ tương ứng...", mw)
+    action = QAction("Thẻ mới / Theo điểm / Nghe / Tìm thẻ tương ứng...", mw)
     qconnect(action.triggered, _mo)
     menu.addAction(action)
 

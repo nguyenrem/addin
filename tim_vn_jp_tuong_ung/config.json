@@ -73,5 +73,12 @@
             "\"deck:Daily_JP::復習::漢字::N4-N5\" -\"tag:N2\" -\"tag:N3\" -\"tag:N4\" -\"tag:N5\""
         ]
     ],
-    "moi_so_luong": {}
+    "moi_so_luong": {},
+    "diem_ngay": 1,
+    "diem_dieu_kien": "",
+    "diem_tu": null,
+    "diem_den": null,
+    "diem_thu_tu": "diem",
+    "diem_loai": "",
+    "diem_so_luong": {}
 }

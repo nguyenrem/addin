@@ -1,5 +1,6 @@
-"""Cửa sổ JP_VN ↔ VN_JP, 3 tab:
+"""Cửa sổ JP_VN ↔ VN_JP, 4 tab:
 - "Thẻ Mới": chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP, gom vào một bộ thẻ lọc.
+- "Theo điểm": như Thẻ Mới nhưng lấy thẻ đã ôn có điểm quên trong một khoảng.
 - "Nghe": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên.
 - "Tìm thẻ tương ứng": chọn chiều + điều kiện, bấm Tìm, xem từng cặp, mở trong Browser."""
 
@@ -38,6 +39,7 @@ from .hop_thoai_chung import mo_tao_bo_loc
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
 from .tab_the_moi import TabTheMoi
+from .tab_theo_diem import TabTheoDiem
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
 DIEU_KIEN_SAN = [
@@ -55,7 +57,7 @@ _VAI_TRO_NID = Qt.ItemDataRole.UserRole
 _dang_mo = None
 
 
-TAB_MOI, TAB_ON, TAB_TIM = 0, 1, 2
+TAB_MOI, TAB_DIEM, TAB_ON, TAB_TIM = 0, 1, 2, 3
 
 
 def mo(cau_hinh, luu_cau_hinh, tab=None):
@@ -168,12 +170,14 @@ class HopThoaiTimThe(QDialog):
         bo_cuc.addLayout(hang_nut)
 
         self.tab_moi = TabTheMoi(c, self.luu_cau_hinh)
+        self.tab_diem = TabTheoDiem(c, self.luu_cau_hinh)
         self.tab_on = TabOnHomNay(c, self.luu_cau_hinh)
         self.tabs = QTabWidget()
         self.tabs.addTab(self.tab_moi, "Thẻ Mới")
+        self.tabs.addTab(self.tab_diem, "Theo điểm")
         self.tabs.addTab(self.tab_on, "Nghe")
         self.tabs.addTab(trang_tim, "Tìm thẻ tương ứng")
-        self.da_loc_on = False
+        self.da_dem_diem = self.da_loc_on = False
         qconnect(self.tabs.currentChanged, self._doi_tab)
         self.tab_moi.dem()  # tab đầu tiên: đếm luôn
 
@@ -358,14 +362,17 @@ class HopThoaiTimThe(QDialog):
             _mo_browser([nid, *self.kq.cap.get(nid, [])])
 
     def _doi_tab(self, i):
-        # lần đầu mở tab "Nghe" thì tự lọc luôn
-        if i == TAB_ON and not self.da_loc_on:
+        # lần đầu mở tab "Theo điểm" / "Nghe" thì tự đếm / lọc luôn
+        if i == TAB_DIEM and not self.da_dem_diem:
+            self.da_dem_diem = True
+            self.tab_diem.dem()
+        elif i == TAB_ON and not self.da_loc_on:
             self.da_loc_on = True
             self.tab_on.loc()
 
     def done(self, r):
         luu_cot(self.bang, "tim")
-        self.tab_moi.bang_thuong.luu_cot()
-        self.tab_on.luu_cot()
+        for tab in (self.tab_moi, self.tab_diem, self.tab_on):
+            tab.luu_cot()
         saveGeom(self, _TEN_KICH_THUOC)
         super().done(r)

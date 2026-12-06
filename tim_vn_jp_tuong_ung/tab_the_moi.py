@@ -27,7 +27,7 @@ from aqt.qt import (
     Qt,
     qconnect,
 )
-from aqt.utils import showWarning
+from aqt.utils import showWarning, tooltip
 
 from .hop_thoai_chung import cot_keo_duoc, luu_cot, mo_tao_bo_loc
 
@@ -66,12 +66,33 @@ def _nut(chu, ham):
     return nut
 
 
+def loc_loai(loai, cac_loai):
+    """Điều kiện tag của một loại; loai=None: một trong các loại."""
+    return f'"tag:{loai}"' if loai else "(" + " or ".join(f'"tag:{l}"' for l in cac_loai) + ")"
+
+
+def xep_the(cids, thu_tu):
+    """Xếp cids theo khoá của THU_TU."""
+    if thu_tu == "ngau_nhien":
+        cids = list(cids)
+        random.shuffle(cids)
+        return cids
+    if thu_tu == "cu":
+        return sorted(cids)
+    # thứ tự trong deck: thẻ mới theo vị trí, thẻ ôn theo hạn
+    return mw.col.db.list(f"select id from cards where id in {ids2str(cids)} order by type, due, ord, id")
+
+
 class BangChon(QWidget):
-    """Bảng tag × loại với ô số lượng, dòng tổng và nút tạo bộ thẻ lọc.
+    """Bảng nhóm × loại với ô số lượng, dòng tổng và nút tạo bộ thẻ lọc.
 
-    tim(tag, loai) -> câu tìm kiếm; xep(cids) -> cids đã xếp; luu() lưu config; ten_bo: tiền tố tên bộ lọc."""
+    tim(câu tìm của dòng, loại) -> câu tìm của ô; xep(cids) -> cids đã xếp; luu() lưu config;
+    ten_bo: tiền tố tên bộ lọc (chuỗi hoặc hàm trả chuỗi); khoa_cot: khoá lưu độ rộng cột;
+    lay_het: thêm nút "Lấy hết"; mo_theo_cid: nháy đúp mở đúng các thẻ đã đếm (khi số đếm
+    đã qua lọc mà câu tìm không có, vd lọc theo điểm) thay vì câu tìm của ô."""
 
-    def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo):
+    def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo,
+                 khoa_cot="the_moi", lay_het=False, mo_theo_cid=False):
         super().__init__()
         self.luu = luu
         self.tags = [khoa for khoa, _ in dong]  # khoá dòng (vd N2), cũng là khoá config
@@ -79,6 +100,7 @@ class BangChon(QWidget):
         self.loai = loai
         self.hien = list(loai)  # loại đang hiện; chỉ lấy thẻ của các loại này
         self.tim, self.xep, self.ten_bo = tim, xep, ten_bo
+        self.khoa_cot, self.mo_theo_cid = khoa_cot, mo_theo_cid
         self.cids = {}  # (tag, loại) -> [cid], đã xếp theo thứ tự chọn
         self.o_so = {}  # (tag, loại) -> QSpinBox
 
@@ -92,7 +114,7 @@ class BangChon(QWidget):
             [self.bang.horizontalHeader().fontMetrics().horizontalAdvance("Nhóm")]
             + [self.bang.fontMetrics().horizontalAdvance(t) for t in self.tags]
         )
-        cot_keo_duoc(self.bang, "the_moi", [chu + 24] + [75, 90] * len(loai))
+        cot_keo_duoc(self.bang, khoa_cot, [chu + 24] + [75, 90] * len(loai))
         qconnect(self.bang.cellDoubleClicked, self._mo_o)
         for hang, tag in enumerate(self.tags):
             o_ten = QTableWidgetItem(tag)
@@ -117,6 +139,8 @@ class BangChon(QWidget):
         hang_nut = QHBoxLayout()
         hang_nut.addWidget(self.nut_tao)
         hang_nut.addWidget(_nut("Xem trong Browser", self._xem))
+        if lay_het:
+            hang_nut.addWidget(_nut("Lấy hết", self._lay_het))
         hang_nut.addWidget(_nut("Đặt tất cả về 0", lambda: [o.setValue(0) for o in self.o_so.values()]))
         hang_nut.addStretch()
 
@@ -126,25 +150,48 @@ class BangChon(QWidget):
         bo_cuc.addLayout(hang_nut)
         self._cap_nhat_tong()
 
-    def dem(self):
-        """False nếu điều kiện lỗi."""
-        self.cids = {}
-        for hang, tag in enumerate(self.tags):
-            for j, l in enumerate(self.loai):
+    def tim_tho(self):
+        """{(tag, loại): [cid]} theo câu tìm từng ô, chưa xếp; None nếu điều kiện lỗi (đã báo)."""
+        tho = {}
+        for tag in self.tags:
+            for l in self.loai:
                 try:
-                    cids = mw.col.find_cards(self.tim(self.tim_dong[tag], l))
+                    tho[(tag, l)] = list(mw.col.find_cards(self.tim(self.tim_dong[tag], l)))
                 except SearchError as e:
                     showWarning(f"Điều kiện không hợp lệ:\n{e}", parent=self)
-                    self.cids = {}
-                    self._cap_nhat_tong()
-                    return False
-                self.cids[(tag, l)] = self.xep(cids) if cids else []
-                self.bang.item(hang, _cot_co(j)).setText(str(len(cids)))
+                    self.dat({})
+                    return None
+        return tho
+
+    def dat(self, cids):
+        """cids: {(tag, loại): [cid đã xếp]}, {} = chưa đếm. Hiện số thẻ có sẵn và dòng tổng."""
+        self.cids = cids
+        for hang, tag in enumerate(self.tags):
+            for j, l in enumerate(self.loai):
+                ds = cids.get((tag, l))
+                self.bang.item(hang, _cot_co(j)).setText("…" if ds is None else str(len(ds)))
         self._cap_nhat_tong()
+
+    def dem(self):
+        """Tìm rồi xếp từng ô. False nếu điều kiện lỗi."""
+        tho = self.tim_tho()
+        if tho is None:
+            return False
+        self.dat({khoa: self.xep(ds) if ds else [] for khoa, ds in tho.items()})
         return True
 
     def luu_cot(self):
-        luu_cot(self.bang, "the_moi")
+        luu_cot(self.bang, self.khoa_cot)
+
+    def _lay_het(self):
+        """Ô "Lấy" = mọi thẻ có sẵn (trừ thẻ dòng trên đã lấy), chỉ các loại đang hiện."""
+        da_lay = set()
+        for khoa, o in self.o_so.items():
+            if khoa[1] not in self.hien:
+                continue
+            ds = [cid for cid in self.cids.get(khoa, []) if cid not in da_lay]
+            da_lay.update(ds)
+            o.setValue(len(ds))
 
     def dat_loai(self, hien):
         """Chỉ hiện (và chỉ lấy thẻ) các loại trong `hien`; cột loại khác bị ẩn."""
@@ -200,7 +247,8 @@ class BangChon(QWidget):
         if not cids:
             return
         self.luu()
-        dau = self.ten_bo + (f" {self.hien[0]}" if len(self.hien) == 1 else "")
+        ten_bo = self.ten_bo() if callable(self.ten_bo) else self.ten_bo
+        dau = ten_bo + (f" {self.hien[0]}" if len(self.hien) == 1 else "")
         ten = dau + " " + " ".join(
             f"{tag if len(self.hien) == 1 else f'{tag}·{l}'}-{len(ds)}" for (tag, l), ds in self._chon() if ds
         )
@@ -214,11 +262,19 @@ class BangChon(QWidget):
             _browser(f"cid:{','.join(map(str, cids))}")
 
     def _mo_o(self, hang, cot):
+        tag = self.tags[hang]
         if cot == _COT_TAG:  # cột Nhóm: mọi loại đang hiện
             l = self.hien[0] if len(self.hien) == 1 else None
         else:
             l = self.loai[(cot - 1) // 2]
-        _browser(self.tim(self.tim_dong[self.tags[hang]], l))
+        if not (self.mo_theo_cid and self.cids):
+            _browser(self.tim(self.tim_dong[tag], l))
+            return
+        cids = list(dict.fromkeys(cid for x in ([l] if l else self.hien) for cid in self.cids.get((tag, x), [])))
+        if cids:
+            _browser(f"cid:{','.join(map(str, cids))}")
+        else:
+            tooltip("Không có thẻ nào.", parent=self)
 
 
 class TabTheMoi(QWidget):
@@ -302,24 +358,15 @@ class TabTheMoi(QWidget):
 
     # ---------- xử lý ----------
 
-    def _loc_loai(self, loai):
-        """loai=None: cả hai loại."""
-        return f'"tag:{loai}"' if loai else "(" + " or ".join(f'"tag:{l}"' for l in self.loai) + ")"
-
     def _tim_thuong(self, tim_dong, loai=None):
         dk = self.o_dk.text().strip()
-        return f"({tim_dong}) {self._loc_loai(loai)} -is:suspended -is:buried" + (f" ({dk})" if dk else "")
+        return f"({tim_dong}) {loc_loai(loai, self.loai)} -is:suspended -is:buried" + (f" ({dk})" if dk else "")
 
     def _xep(self, cids):
-        thu_tu = THU_TU[self.chon_thu_tu.currentIndex()][1]
-        if thu_tu == "ngau_nhien":
-            cids = list(cids)
-            random.shuffle(cids)
-            return cids
-        if thu_tu == "cu":
-            return sorted(cids)
-        # thứ tự trong deck: thẻ mới theo vị trí, thẻ ôn theo hạn
-        return mw.col.db.list(f"select id from cards where id in {ids2str(cids)} order by type, due, ord, id")
+        return xep_the(cids, THU_TU[self.chon_thu_tu.currentIndex()][1])
+
+    def luu_cot(self):
+        self.bang_thuong.luu_cot()
 
     def dem(self):
         if mw.col is None:
