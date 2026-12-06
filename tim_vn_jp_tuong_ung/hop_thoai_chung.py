@@ -9,15 +9,37 @@ from anki.decks import DeckId
 from anki.utils import ids2str
 from aqt import mw
 from aqt.operations import CollectionOp
+from aqt.qt import QHeaderView
 from aqt.utils import tooltip
 
 _RE_THE = re.compile(r"<[^>]*>")
+_KHOA_COT = "jp_vn_cot_{}"  # khoá lưu độ rộng cột trong profile
 _RE_KHOANG_TRANG = re.compile(r"\s+")
 
 
 def chu_thuan(noi_dung):
     text = html.unescape(_RE_THE.sub(" ", noi_dung or "").replace("&nbsp;", " "))
     return _RE_KHOANG_TRANG.sub(" ", text).strip()
+
+
+def cot_keo_duoc(bang, khoa, rong, gian_cot_cuoi=False):
+    """Mọi cột của bảng kéo giãn được. rong: độ rộng mặc định từng cột; độ rộng đã kéo lần
+    trước (lưu bằng luu_cot) được nạp lại. gian_cot_cuoi: cột cuối tự lấp chỗ trống."""
+    dau = bang.horizontalHeader()
+    dau.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+    dau.setMinimumSectionSize(30)
+    for cot, w in enumerate(rong):
+        bang.setColumnWidth(cot, w)
+    trang_thai = mw.pm.profile.get(_KHOA_COT.format(khoa))
+    if trang_thai:
+        dau.restoreState(trang_thai)
+        dau.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+    dau.setStretchLastSection(gian_cot_cuoi)
+
+
+def luu_cot(bang, khoa):
+    """Lưu độ rộng cột (và cột đang sắp xếp) vào profile; gọi khi đóng cửa sổ."""
+    mw.pm.profile[_KHOA_COT.format(khoa)] = bang.horizontalHeader().saveState()
 
 
 def mo_browser(nids):

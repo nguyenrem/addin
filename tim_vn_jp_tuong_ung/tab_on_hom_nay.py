@@ -20,7 +20,6 @@ from aqt.qt import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
-    QHeaderView,
     QRegularExpression,
     QRegularExpressionValidator,
     QLabel,
@@ -35,7 +34,7 @@ from aqt.qt import (
 )
 from aqt.utils import showWarning, tooltip
 
-from .hop_thoai_chung import chu_thuan, mo_browser, mo_tao_bo_loc
+from .hop_thoai_chung import chu_thuan, cot_keo_duoc, luu_cot, mo_browser, mo_tao_bo_loc
 
 # (khoá config, chữ hiện, mặc định) — giống hộp Export của Anki
 TUY_CHON_XUAT = [
@@ -113,6 +112,10 @@ class TabOnHomNay(QWidget):
         self.theo_nid = {}
         self._dung_giao_dien()
 
+    def luu_cot(self):
+        luu_cot(self.bang, "nghe")
+        luu_cot(self.bang_nhom, "nhom_xuat")
+
     # ---------- giao diện ----------
 
     def _dung_giao_dien(self):
@@ -139,11 +142,8 @@ class TabOnHomNay(QWidget):
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.bang.verticalHeader().hide()
-        dau = self.bang.horizontalHeader()
-        dau.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for cot in range(1, 6):  # không dùng ResizeToContents: đo lại cả bảng mỗi lần đổi chữ, rất giật
-            dau.setSectionResizeMode(cot, QHeaderView.ResizeMode.Interactive)
-        self.bang.setColumnWidth(_COT_FILE, 110)
+        # mọi cột kéo giãn được, lần sau nhớ độ rộng (không dùng ResizeToContents: rất giật)
+        cot_keo_duoc(self.bang, "nghe", [280, 200, 75, 75, 75, 110])
         qconnect(self.bang.cellDoubleClicked, self._mo_dong)
 
         self.nut_browser = QPushButton("Mở trong Browser")
@@ -186,12 +186,7 @@ class TabOnHomNay(QWidget):
         self.bang_nhom = QTableWidget(0, 4)
         self.bang_nhom.setHorizontalHeaderLabels(["Từ", "đến (để trống = ∞)", "Tên file", "Ý nghĩa"])
         self.bang_nhom.verticalHeader().hide()
-        dau = self.bang_nhom.horizontalHeader()
-        dau.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        dau.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        dau.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
-        self.bang_nhom.setColumnWidth(2, 160)
-        dau.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        cot_keo_duoc(self.bang_nhom, "nhom_xuat", [60, 130, 160, 300], gian_cot_cuoi=True)
         self.bang_nhom.setMinimumHeight(140)
         for dong in c["nhom_xuat"]:
             self._them_nhom(*dong)
@@ -384,10 +379,6 @@ class TabOnHomNay(QWidget):
                 so.append(o)
             for cot, o in enumerate((o_ten, QTableWidgetItem(d.deck), *so, QTableWidgetItem())):
                 self.bang.setItem(hang, cot, o)
-        for cot in range(1, 5):
-            self.bang.resizeColumnToContents(cot)
-            if cot > 1:  # chừa chỗ cho mũi tên sắp xếp
-                self.bang.setColumnWidth(cot, max(self.bang.columnWidth(cot), 75))
         self.bang.setUpdatesEnabled(True)
         self._cap_nhat_file()  # bật lại sắp xếp trong đó
 

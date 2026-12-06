@@ -60,6 +60,8 @@ HUONG_DAN_KEY = (
 _RE_THE_TRU_ANH = re.compile(r"<(?!img\b)[^>]*>", re.IGNORECASE)
 _RE_KHOANG_TRANG = re.compile(r"\s+")
 _COT_CHON, _COT_THE, _COT_TRANG_THAI = 0, 1, 2
+_KHOA_COT = "claude_dien_the_cot"  # {tên cột: độ rộng} trong profile, nhớ độ rộng đã kéo
+_RONG_MAC_DINH = {"": 28, "Thẻ": 200, "Trạng thái": 150}  # cột trường: 180
 _MAU_LOI = "#e53935"
 _MAU_MOI = "#43a047"
 _MAU_CHO = "#fb8c00"
@@ -389,14 +391,23 @@ class HopThoaiClaude(QDialog):
             )
         }
 
+    def _nho_cot(self):
+        """Ghi độ rộng các cột đang có (theo tên cột) vào profile."""
+        rong = dict(mw.pm.profile.get(_KHOA_COT) or {})
+        for cot in range(self.bang.columnCount()):
+            o = self.bang.horizontalHeaderItem(cot)
+            if o is not None:
+                rong[o.text()] = self.bang.columnWidth(cot)
+        mw.pm.profile[_KHOA_COT] = rong
+
     def _dat_cot(self):
-        self.bang.setColumnCount(3 + len(self.cot_truong))
-        self.bang.setHorizontalHeaderLabels(["", "Thẻ", "Trạng thái", *self.cot_truong])
-        self.bang.setColumnWidth(_COT_CHON, 28)
-        self.bang.setColumnWidth(_COT_THE, 200)
-        self.bang.setColumnWidth(_COT_TRANG_THAI, 150)
-        for j in range(len(self.cot_truong)):
-            self.bang.setColumnWidth(3 + j, 180)
+        self._nho_cot()  # giữ độ rộng vừa kéo trước khi dựng lại cột
+        ten_cot = ["", "Thẻ", "Trạng thái", *self.cot_truong]
+        self.bang.setColumnCount(len(ten_cot))
+        self.bang.setHorizontalHeaderLabels(ten_cot)
+        rong = mw.pm.profile.get(_KHOA_COT) or {}
+        for cot, ten in enumerate(ten_cot):  # mọi cột kéo giãn được (Interactive mặc định)
+            self.bang.setColumnWidth(cot, rong.get(ten, _RONG_MAC_DINH.get(ten, 180)))
 
     # ---------- chạy ----------
 
@@ -933,6 +944,7 @@ class HopThoaiClaude(QDialog):
 
     def done(self, r):
         self.tt.dong()
+        self._nho_cot()
         saveGeom(self, _TEN_KICH_THUOC)
         saveSplitter(self.chia, _TEN_KICH_THUOC)
         super().done(r)

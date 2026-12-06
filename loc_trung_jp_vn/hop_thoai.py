@@ -22,6 +22,7 @@ from .core import doi_chieu
 _NID = Qt.ItemDataRole.UserRole
 _TEN_KICH_THUOC = "loc_trung_jp_vn"
 _RONG_TOI_DA = 320
+_KHOA_COT = "loc_trung_jp_vn_cot"  # {số tab: {tên cột: độ rộng}} trong profile
 
 _dang_mo = None
 
@@ -60,7 +61,10 @@ class HopThoaiLocTrung(QDialog):
 
         self.tong_ket = QLabel()
         self.tabs = QTabWidget()
-        self.cac_cay = [self._tao_cay() for _ in range(4)]
+        # True khi độ rộng cột của tab do người dùng (kéo, hoặc đã lưu lần trước): làm mới không đổi
+        self.tu_chinh = [False] * 4
+        self._dang_can = False
+        self.cac_cay = [self._tao_cay(so) for so in range(4)]
         for cay in self.cac_cay:
             self.tabs.addTab(cay, "")
 
@@ -89,6 +93,7 @@ class HopThoaiLocTrung(QDialog):
         self.lam_moi()
 
     def done(self, r):
+        self._luu_cot()
         saveGeom(self, _TEN_KICH_THUOC)
         super().done(r)
 
@@ -118,12 +123,18 @@ class HopThoaiLocTrung(QDialog):
         self._dien_nhom(2, f"{jp} trùng ({len(kq.trung_jp_vn)} nhóm)", kq.trung_jp_vn)
         self._dien_nhom(3, f"{vn} trùng ({len(kq.trung_vn_jp)} nhóm)", kq.trung_vn_jp)
 
-    def _tao_cay(self):
+    def _tao_cay(self, so):
         cay = QTreeWidget()
         cay.setHeaderLabels([*self.c["truong_hien_thi"], "Trường ghép"])
         cay.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         qconnect(cay.itemDoubleClicked, lambda item, _cot: self._mo([item]))
+        qconnect(cay.header().sectionResized, lambda cot, _cu, _moi: self._da_keo(so, cay, cot))
         return cay
+
+    def _da_keo(self, so, cay, cot):
+        # cột cuối tự giãn theo cửa sổ, không tính là người dùng kéo
+        if not self._dang_can and cot < cay.columnCount() - 1:
+            self.tu_chinh[so] = True
 
     def _dong(self, g):
         ghep = next(
@@ -139,7 +150,7 @@ class HopThoaiLocTrung(QDialog):
         cay.clear()
         cay.setRootIsDecorated(False)
         cay.addTopLevelItems([self._dong(g) for g in ds])
-        self._can_cot(cay)
+        self._can_cot(so)
         self.tabs.setTabText(so, ten)
 
     def _dien_nhom(self, so, ten, cac_nhom):
@@ -151,14 +162,37 @@ class HopThoaiLocTrung(QDialog):
             cay.addTopLevelItem(cha)
             cha.setFirstColumnSpanned(True)
         cay.expandAll()
-        self._can_cot(cay)
+        self._can_cot(so)
         self.tabs.setTabText(so, ten)
 
-    @staticmethod
-    def _can_cot(cay):
-        for i in range(cay.columnCount()):
-            cay.resizeColumnToContents(i)
-            cay.setColumnWidth(i, min(cay.columnWidth(i), _RONG_TOI_DA))
+    def _can_cot(self, so):
+        """Mọi cột kéo giãn được. Độ rộng đã kéo (lần này hoặc lưu lần trước) được giữ;
+        chưa kéo thì tự vừa chữ (tối đa _RONG_TOI_DA)."""
+        if self.tu_chinh[so]:
+            return
+        cay = self.cac_cay[so]
+        da_luu = (mw.pm.profile.get(_KHOA_COT) or {}).get(str(so)) or {}
+        dau = cay.headerItem()
+        self._dang_can = True
+        try:
+            for i in range(cay.columnCount()):
+                if dau.text(i) in da_luu:
+                    cay.setColumnWidth(i, da_luu[dau.text(i)])
+                else:
+                    cay.resizeColumnToContents(i)
+                    cay.setColumnWidth(i, min(cay.columnWidth(i), _RONG_TOI_DA))
+        finally:
+            self._dang_can = False
+        self.tu_chinh[so] = bool(da_luu)
+
+    def _luu_cot(self):
+        """Lưu độ rộng cột của các tab người dùng đã kéo."""
+        tat_ca = dict(mw.pm.profile.get(_KHOA_COT) or {})
+        for so, cay in enumerate(self.cac_cay):
+            if self.tu_chinh[so]:
+                dau = cay.headerItem()
+                tat_ca[str(so)] = {dau.text(i): cay.columnWidth(i) for i in range(cay.columnCount())}
+        mw.pm.profile[_KHOA_COT] = tat_ca
 
     @staticmethod
     def _nids(cac_dong):

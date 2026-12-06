@@ -15,7 +15,6 @@ from aqt.qt import (
     QComboBox,
     QDialog,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QLineEdit,
     QMenu,
@@ -33,6 +32,7 @@ from aqt.utils import restoreGeom, saveGeom, tooltip
 
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import chu_thuan as _chu_thuan
+from .hop_thoai_chung import cot_keo_duoc, luu_cot
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import mo_tao_bo_loc
 from .loc_theo_diem import HopThoaiLocTheoDiem
@@ -137,14 +137,9 @@ class HopThoaiTimThe(QDialog):
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.bang.verticalHeader().hide()
-        dau = self.bang.horizontalHeader()
-        dau.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        dau.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for cot in (2, 3, 4):
-            dau.setSectionResizeMode(cot, QHeaderView.ResizeMode.Interactive)
-            self.bang.setColumnWidth(cot, 95)
         self.bang.setSortingEnabled(True)  # bấm tiêu đề cột để sắp xếp
         self.bang.sortByColumn(4, Qt.SortOrder.DescendingOrder)
+        cot_keo_duoc(self.bang, "tim", [280, 280, 95, 95, 95])
         qconnect(self.bang.cellDoubleClicked, self._mo_dong)
 
         self.nut_mo_dich = QPushButton("Mở thẻ tương ứng trong Browser")
@@ -382,6 +377,8 @@ class HopThoaiTimThe(QDialog):
             self.tab_on.loc()
 
     def done(self, r):
+        luu_cot(self.bang, "tim")
         self.tab_moi.bang_thuong.luu_cot()
+        self.tab_on.luu_cot()
         saveGeom(self, _TEN_KICH_THUOC)
         super().done(r)

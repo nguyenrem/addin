@@ -16,7 +16,6 @@ from aqt.qt import (
     QAbstractItemView,
     QComboBox,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -28,9 +27,9 @@ from aqt.qt import (
     Qt,
     qconnect,
 )
-from aqt.utils import restoreHeader, saveHeader, showWarning
+from aqt.utils import showWarning
 
-from .hop_thoai_chung import mo_tao_bo_loc
+from .hop_thoai_chung import cot_keo_duoc, luu_cot, mo_tao_bo_loc
 
 # (chữ hiện, điều kiện)
 DIEU_KIEN_SAN = [
@@ -49,7 +48,6 @@ THU_TU = [
 ]
 
 _COT_TAG = 0
-_KHOA_COT = "jp_vn_the_moi"  # khoá lưu độ rộng cột trong profile
 
 
 def _cot_co(j):
@@ -90,20 +88,11 @@ class BangChon(QWidget):
         self.bang.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.bang.verticalHeader().hide()
         # mọi cột kéo giãn được; cột Nhóm vừa đủ chữ, cột số hẹp
-        dau = self.bang.horizontalHeader()
-        dau.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        dau.setStretchLastSection(False)
-        dau.setMinimumSectionSize(30)
         chu = max(
-            [dau.fontMetrics().horizontalAdvance("Nhóm")]
+            [self.bang.horizontalHeader().fontMetrics().horizontalAdvance("Nhóm")]
             + [self.bang.fontMetrics().horizontalAdvance(t) for t in self.tags]
         )
-        self.bang.setColumnWidth(_COT_TAG, chu + 24)
-        for j in range(len(loai)):
-            self.bang.setColumnWidth(_cot_co(j), 75)
-            self.bang.setColumnWidth(_cot_co(j) + 1, 90)
-        restoreHeader(dau, _KHOA_COT)  # độ rộng đã kéo lần trước
-        dau.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        cot_keo_duoc(self.bang, "the_moi", [chu + 24] + [75, 90] * len(loai))
         qconnect(self.bang.cellDoubleClicked, self._mo_o)
         for hang, tag in enumerate(self.tags):
             o_ten = QTableWidgetItem(tag)
@@ -155,7 +144,7 @@ class BangChon(QWidget):
         return True
 
     def luu_cot(self):
-        saveHeader(self.bang.horizontalHeader(), _KHOA_COT)
+        luu_cot(self.bang, "the_moi")
 
     def dat_loai(self, hien):
         """Chỉ hiện (và chỉ lấy thẻ) các loại trong `hien`; cột loại khác bị ẩn."""
