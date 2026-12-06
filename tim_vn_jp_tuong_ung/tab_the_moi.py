@@ -190,13 +190,11 @@ class BangChon(QWidget):
             het_cua = lay_het.get(tag) if isinstance(lay_het.get(tag), list) else []
             for j, l in enumerate(loai):
                 khoa = (tag, l)
-                co = QTableWidgetItem("…")
-                co.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                self.bang.setItem(hang, _cot_co(j), co)
+                self.bang.setItem(hang, _cot_co(j), QTableWidgetItem("…"))
                 o = QSpinBox()
                 o.setRange(0, 99999)
                 o.setValue(int(theo_loai.get(l) or 0))
-                o.setAlignment(Qt.AlignmentFlag.AlignRight)
+                o.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 het = QCheckBox()
                 het.setToolTip("Lấy hết thẻ của ô này (bỏ qua số)")
                 if l in het_cua:
@@ -374,11 +372,13 @@ class BangChon(QWidget):
         if not chon:
             return
         self.luu()
-        # tên: tác vụ + loại có lấy (JP / VN / JP+VN) + cấp các nhóm có lấy + giờ, vd "Mới JP N2-3 08:30"
+        # tên: tác vụ + loại có lấy (JP / VN / JP+VN) + cấp các nhóm có lấy (+ "hết" khi mọi ô có lấy
+        # đều tích lấy hết) + giờ, vd "Mới JP N2-3 08:30", "Mới JP N2-5 hết 08:31"
         ten = ten_bo_loc(
             self.ten_bo() if callable(self.ten_bo) else self.ten_bo,
             ten_loai({l for (_, l), _ in chon}, self.loai),
             ten_cap(dict.fromkeys(tag for (tag, _), _ in chon)),
+            "hết" if all(self.o_het[khoa].isChecked() for khoa, _ in chon) else "",
         )
         cids = [cid for _, ds in chon for cid in ds]
         mo_tao_bo_loc(f"cid:{','.join(map(str, cids))}", ten, parent=self.window())

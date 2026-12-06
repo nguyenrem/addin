@@ -15,9 +15,11 @@ from aqt import mw
 from aqt.operations.note import update_notes
 from aqt.qt import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
+    QEvent,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -29,6 +31,9 @@ from aqt.qt import (
     QPushButton,
     QSpinBox,
     QSplitter,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -121,6 +126,61 @@ def _chu_thuan(noi_dung):
     """Một dòng chữ để hiện trong bảng."""
     text = _RE_THE_TRU_ANH.sub(" ", noi_dung).replace("&nbsp;", " ")
     return _RE_KHOANG_TRANG.sub(" ", html.unescape(text)).strip()
+
+
+_CHUOT = (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick)
+
+
+class _CanGiua(QStyledItemDelegate):
+    """Căn giữa nội dung mọi ô của bảng. Qt luôn vẽ ô vuông tích sát trái, nên ô chỉ có ô tích
+    (cột chọn) được vẽ và bấm ở giữa ô."""
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        option.displayAlignment = Qt.AlignmentFlag.AlignCenter
+
+    def _o_tich(self, option, index):
+        """(option đã nạp, khung ô tích giữa ô); khung None nếu ô có chữ hoặc không có ô tích."""
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        if opt.text or not opt.features & QStyleOptionViewItem.ViewItemFeature.HasCheckIndicator:
+            return opt, None
+        kieu = opt.widget.style() if opt.widget else QApplication.style()
+        khung = kieu.subElementRect(QStyle.SubElement.SE_ItemViewItemCheckIndicator, opt, opt.widget)
+        khung.moveCenter(opt.rect.center())
+        return opt, khung
+
+    def paint(self, painter, option, index):
+        opt, khung = self._o_tich(option, index)
+        if khung is None:
+            super().paint(painter, option, index)
+            return
+        kieu = opt.widget.style() if opt.widget else QApplication.style()
+        # nền, màu chọn, khung focus như thường, chỉ bỏ ô tích sát trái
+        opt.features &= ~QStyleOptionViewItem.ViewItemFeature.HasCheckIndicator
+        kieu.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
+        # rồi vẽ ô tích giữa ô, như Qt vẽ trong CE_ItemViewItem
+        opt.rect = khung
+        opt.state &= ~QStyle.StateFlag.State_HasFocus
+        opt.state |= {
+            Qt.CheckState.Checked: QStyle.StateFlag.State_On,
+            Qt.CheckState.PartiallyChecked: QStyle.StateFlag.State_NoChange,
+        }.get(opt.checkState, QStyle.StateFlag.State_Off)
+        kieu.drawPrimitive(QStyle.PrimitiveElement.PE_IndicatorItemViewItemCheck, opt, painter, opt.widget)
+
+    def editorEvent(self, event, model, option, index):
+        opt, khung = self._o_tich(option, index)
+        if khung is None or event.type() not in _CHUOT:
+            return super().editorEvent(event, model, option, index)  # cả phím Space
+        co = model.flags(index)
+        if not (co & Qt.ItemFlag.ItemIsUserCheckable and co & Qt.ItemFlag.ItemIsEnabled):
+            return False
+        if event.button() != Qt.MouseButton.LeftButton or not khung.contains(event.position().toPoint()):
+            return False
+        if event.type() != QEvent.Type.MouseButtonRelease:
+            return True
+        moi = Qt.CheckState.Unchecked if opt.checkState == Qt.CheckState.Checked else Qt.CheckState.Checked
+        return model.setData(index, moi.value, Qt.ItemDataRole.CheckStateRole)
 
 
 class _TrangThai:
@@ -294,6 +354,7 @@ class HopThoaiClaude(QDialog):
         )
 
         self.bang = QTableWidget()
+        self.bang.setItemDelegate(_CanGiua(self.bang))
         self.bang.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.bang.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)

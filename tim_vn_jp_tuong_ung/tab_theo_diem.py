@@ -213,9 +213,10 @@ class TabTheoDiem(QWidget):
             nut.setText(chu if self.tho is None else f"{chu} ({sum(_trong(d, tu or 0, den) for d in diem)})")
 
     def _ten_bo(self):
-        """Đầu tên bộ lọc, vd "Điểm ≥2.5", "Điểm 0-1 7 ngày"."""
+        """Đầu tên bộ lọc, vd "Điểm 2.txt 2.5-4" (khoảng trùng nút chọn nhanh), "Điểm ≥3", "Điểm 0-1 7 ngày"."""
         n = self.o_ngay.value()
-        return " ".join(p for p in ("Điểm", ten_khoang(*self._khoang()), f"{n} ngày" if n > 1 else "") if p)
+        khoang = ten_khoang(*self._khoang(), self.c.get("nhom_xuat"))
+        return " ".join(p for p in ("Điểm", khoang, f"{n} ngày" if n > 1 else "") if p)
 
     def luu_cot(self):
         self.bang.luu_cot()

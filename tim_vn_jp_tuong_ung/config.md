@@ -49,6 +49,8 @@ Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
 
 Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP) + cấp / khoảng điểm + giờ tạo, vd
-`Mới JP N2-3 08:30`, `Điểm ≥2.5 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm JP gốc ≥2.5 22:06`.
+`Mới JP N2-3 08:30`, `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm JP gốc 0-2 22:06`.
+Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
+mọi điểm: `Điểm tất cả …`. Mọi ô có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
 
 Dùng: menu **JP_VN** > "Thẻ mới / Theo điểm / Nghe / Tìm thẻ tương ứng..." (4 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

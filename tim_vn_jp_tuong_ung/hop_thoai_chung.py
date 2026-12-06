@@ -11,7 +11,7 @@ from anki.decks import DeckId
 from anki.utils import ids2str
 from aqt import mw
 from aqt.operations import CollectionOp
-from aqt.qt import QHeaderView
+from aqt.qt import QHeaderView, QLineEdit, QStyledItemDelegate, Qt
 from aqt.utils import tooltip
 
 _RE_THE = re.compile(r"<[^>]*>")
@@ -80,9 +80,25 @@ def tinh_diem(tu_luc, cids=None, nids=None, theo_the=False):
     return kq
 
 
+class CanGiua(QStyledItemDelegate):
+    """Căn giữa chữ trong mọi ô, cả lúc đang sửa."""
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        option.displayAlignment = Qt.AlignmentFlag.AlignCenter
+
+    def createEditor(self, parent, option, index):
+        o = super().createEditor(parent, option, index)
+        if isinstance(o, QLineEdit):
+            o.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        return o
+
+
 def cot_keo_duoc(bang, khoa, rong, gian_cot_cuoi=False):
-    """Mọi cột của bảng kéo giãn được. rong: độ rộng mặc định từng cột; độ rộng đã kéo lần
-    trước (lưu bằng luu_cot) được nạp lại. gian_cot_cuoi: cột cuối tự lấp chỗ trống."""
+    """Chuẩn chung của mọi bảng: nội dung căn giữa, mọi cột kéo giãn được. rong: độ rộng mặc định
+    từng cột; độ rộng đã kéo lần trước (lưu bằng luu_cot) được nạp lại. gian_cot_cuoi: cột cuối tự
+    lấp chỗ trống."""
+    bang.setItemDelegate(CanGiua(bang))
     dau = bang.horizontalHeader()
     dau.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
     dau.setMinimumSectionSize(30)
@@ -134,12 +150,17 @@ def ten_cap(dong):
     return " ".join(([f"N{','.join(doan)}"] if doan else []) + khac)
 
 
-def ten_khoang(tu, den):
-    """Khoảng điểm cho tên bộ lọc: "0-1", "≥2.5"; mọi điểm -> ""."""
+def ten_khoang(tu, den, khoang=None):
+    """Khoảng điểm cho tên bộ lọc: "0-1", "≥2.5", mọi điểm -> "tất cả". Trùng đúng một khoảng chia
+    file trong `khoang` ([từ, đến, tên file, ý nghĩa], tức nút chọn nhanh) thì thêm tên đó ở trước:
+    "2.txt 2.5-4"."""
     tu = tu or 0
+    ten = next((str(d[2]) for d in khoang or [] if len(d) > 2 and d[2] and (d[0] or 0) == tu and d[1] == den), "")
     if den is None:
-        return f"≥{tu:g}" if tu else ""
-    return f"{tu:g}-{den:g}"
+        so = f"≥{tu:g}" if tu else "tất cả"
+    else:
+        so = f"{tu:g}-{den:g}"
+    return " ".join(p for p in (ten, so) if p)
 
 
 def mo_browser(nids):

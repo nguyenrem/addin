@@ -8,6 +8,7 @@ from aqt.qt import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QStyledItemDelegate,
     QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
@@ -25,6 +26,14 @@ _RONG_TOI_DA = 320
 _KHOA_COT = "loc_trung_jp_vn_cot"  # {số tab: {tên cột: độ rộng}} trong profile
 
 _dang_mo = None
+
+
+class _CanGiua(QStyledItemDelegate):
+    """Căn giữa chữ trong mọi ô."""
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        option.displayAlignment = Qt.AlignmentFlag.AlignCenter
 
 
 def mo(cau_hinh):
@@ -126,6 +135,8 @@ class HopThoaiLocTrung(QDialog):
     def _tao_cay(self, so):
         cay = QTreeWidget()
         cay.setHeaderLabels([*self.c["truong_hien_thi"], "Trường ghép"])
+        cay.setItemDelegate(_CanGiua(cay))
+        cay.header().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
         cay.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         qconnect(cay.itemDoubleClicked, lambda item, _cot: self._mo([item]))
         qconnect(cay.header().sectionResized, lambda cot, _cu, _moi: self._da_keo(so, cay, cot))

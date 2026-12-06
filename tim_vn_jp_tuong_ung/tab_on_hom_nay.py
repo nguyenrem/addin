@@ -263,6 +263,7 @@ class TabOnHomNay(QWidget):
         for cot, o in enumerate((o_tu, o_den)):
             o.setValidator(QRegularExpressionValidator(QRegularExpression(r"\d{0,4}([.,]\d{0,2})?"), o))
             o.setFrame(False)
+            o.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.bang_nhom.setCellWidget(hang, cot, o)
         self.bang_nhom.setItem(hang, 2, QTableWidgetItem(ten))
         self.bang_nhom.setItem(hang, 3, QTableWidgetItem(y_nghia or ""))
