@@ -10,7 +10,7 @@ import random
 import aqt
 from anki.errors import SearchError
 from anki.utils import ids2str
-from aqt import mw
+from aqt import colors, gui_hooks, mw
 from aqt.qt import (
     QAbstractItemView,
     QCheckBox,
@@ -34,6 +34,7 @@ from aqt.qt import (
     pyqtSignal,
     qconnect,
 )
+from aqt.theme import theme_manager
 from aqt.utils import showWarning, tooltip
 
 from .hop_thoai_chung import cot_keo_duoc, luu_cot, mo_tao_bo_loc, ten_bo_loc, ten_cap, ten_loai
@@ -124,6 +125,7 @@ class _DauCot(QHeaderView):
     def __init__(self, bang):
         super().__init__(Qt.Orientation.Horizontal, bang)
         self.tich = {}  # cột -> Qt.CheckState
+        self._bang = bang
         self._dang_bam = None  # cột ô tích đang được giữ chuột
         self._mau = QCheckBox(self)  # chỉ để vẽ ô tích giống hệt QCheckBox (theo stylesheet của Anki)
         self._mau.hide()
@@ -178,7 +180,10 @@ class _DauCot(QHeaderView):
         opt.initFrom(self._mau)
         rong = kieu.pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth, opt, self._mau)
         cao = kieu.pixelMetric(QStyle.PixelMetric.PM_IndicatorHeight, opt, self._mau)
-        opt.rect = QRect(rect.x() + (rect.width() - rong) // 2, rect.y() + (rect.height() - cao) // 2, rong, cao)
+        # căn như ô tích trong bảng: ô bảng chừa 1px bên phải cho đường lưới, nên tính trên bề rộng đó
+        # (tính trên cả mục tiêu đề thì lệch 1px so với các dòng)
+        luoi = 1 if self._bang.showGrid() else 0
+        opt.rect = QRect(rect.x() + (rect.width() - luoi - rong) // 2, rect.y() + (rect.height() - cao) // 2, rong, cao)
         dau = QStyleOptionHeader()
         self.initStyleOptionForIndex(dau, cot)
         if dau.state & QStyle.StateFlag.State_MouseOver:  # rê chuột lên cột: viền đậm như QCheckBox
@@ -263,6 +268,10 @@ class BangChon(QWidget):
                 cot = _cot_co(j) + 1
                 self.bang.setColumnWidth(cot, max(self.bang.columnWidth(cot), can))
 
+        self._vien_o_tich()
+        gui_hooks.theme_did_change.append(self._vien_o_tich)
+        qconnect(self.destroyed, lambda *_: gui_hooks.theme_did_change.remove(self._vien_o_tich))
+
         self.tong = QLabel()
         self.tong.setWordWrap(True)
         self.nut_tao = _nut("Tạo bộ thẻ lọc…", self._tao)
@@ -277,6 +286,16 @@ class BangChon(QWidget):
         bo_cuc.addWidget(self.tong)
         bo_cuc.addLayout(hang_nut)
         self._cap_nhat_tong()
+
+    def _vien_o_tich(self):
+        """Nền tối: viền ô tích của Anki (BORDER, #202020) gần trùng nền bảng (#252525), nên ô tích trong
+        bảng chỉ lộ phần ruột, trông nhỏ hơn và lệch so với ô trên tiêu đề (nền sáng hơn, lộ rõ viền).
+        Mọi ô tích của bảng, kể cả ô trên tiêu đề, dùng viền đậm của Anki (BORDER_STRONG) thì cùng một
+        cỡ. Nền sáng viền đã rõ trên cả hai nền: để nguyên."""
+        vien = theme_manager.var(colors.BORDER_STRONG)
+        self.bang.setStyleSheet(
+            f"QCheckBox::indicator {{ border-color: {vien}; }}" if theme_manager.night_mode else ""
+        )
 
     def _doi_het(self, khoa, bat):
         o = self.o_so[khoa]
