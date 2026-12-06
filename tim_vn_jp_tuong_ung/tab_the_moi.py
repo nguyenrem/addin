@@ -78,6 +78,7 @@ class BangChon(QWidget):
         self.tags = [khoa for khoa, _ in dong]  # khoá dòng (vd N2), cũng là khoá config
         self.tim_dong = dict(dong)  # khoá -> câu tìm của dòng
         self.loai = loai
+        self.hien = list(loai)  # loại đang hiện; chỉ lấy thẻ của các loại này
         self.tim, self.xep, self.ten_bo = tim, xep, ten_bo
         self.cids = {}  # (tag, loại) -> [cid], đã xếp theo thứ tự chọn
         self.o_so = {}  # (tag, loại) -> QSpinBox
@@ -142,6 +143,19 @@ class BangChon(QWidget):
         self._cap_nhat_tong()
         return True
 
+    def dat_loai(self, hien):
+        """Chỉ hiện (và chỉ lấy thẻ) các loại trong `hien`; cột loại khác bị ẩn."""
+        self.hien = [l for l in self.loai if l in hien]
+        for j, l in enumerate(self.loai):
+            an = l not in self.hien
+            self.bang.setColumnHidden(_cot_co(j), an)
+            self.bang.setColumnHidden(_cot_co(j) + 1, an)
+        self._cap_nhat_tong()
+
+    def _ten(self, tag, l):
+        """Tên ngắn của một ô: bỏ loại khi chỉ hiện một loại."""
+        return tag if len(self.hien) == 1 else f"{tag} {l}"
+
     def so_luong(self):
         return {tag: {l: self.o_so[(tag, l)].value() for l in self.loai} for tag in self.tags}
 
@@ -149,6 +163,8 @@ class BangChon(QWidget):
         """[((tag, loại), [cid đã chọn])], thẻ đã thuộc dòng trước thì không lấy lại."""
         da_lay, kq = set(), []
         for khoa, o in self.o_so.items():
+            if khoa[1] not in self.hien:
+                continue
             ds = [cid for cid in self.cids.get(khoa, []) if cid not in da_lay][: o.value()]
             da_lay.update(ds)
             kq.append((khoa, ds))
@@ -169,7 +185,7 @@ class BangChon(QWidget):
             muon = self.o_so[(tag, l)].value()
             if not muon:
                 continue
-            chu = f"{html.escape(tag)} {html.escape(l)}: {len(ds)}"
+            chu = f"{html.escape(self._ten(tag, l))}: {len(ds)}"
             if muon > len(ds):
                 chu += f" <span style='color:red'>(thiếu {muon - len(ds)})</span>"
             phan.append(chu)
@@ -181,7 +197,10 @@ class BangChon(QWidget):
         if not cids:
             return
         self.luu()
-        ten = self.ten_bo + " " + " ".join(f"{tag}·{l}-{len(ds)}" for (tag, l), ds in self._chon() if ds)
+        dau = self.ten_bo + (f" {self.hien[0]}" if len(self.hien) == 1 else "")
+        ten = dau + " " + " ".join(
+            f"{tag if len(self.hien) == 1 else f'{tag}·{l}'}-{len(ds)}" for (tag, l), ds in self._chon() if ds
+        )
         ten = f"{ten} {time.strftime('%d-%m %H:%M')}"
         tim = f"cid:{','.join(map(str, cids))}"
         mo_tao_bo_loc(tim, ten, parent=self.window())
@@ -192,7 +211,10 @@ class BangChon(QWidget):
             _browser(f"cid:{','.join(map(str, cids))}")
 
     def _mo_o(self, hang, cot):
-        l = None if cot == _COT_TAG else self.loai[(cot - 1) // 2]
+        if cot == _COT_TAG:  # cột Nhóm: mọi loại đang hiện
+            l = self.hien[0] if len(self.hien) == 1 else None
+        else:
+            l = self.loai[(cot - 1) // 2]
         _browser(self.tim(self.tim_dong[self.tags[hang]], l))
 
 
@@ -226,6 +248,12 @@ class TabTheMoi(QWidget):
         self.chon_thu_tu.setCurrentIndex(khoa.index(c["moi_thu_tu"]) if c["moi_thu_tu"] in khoa else 0)
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
 
+        self.chon_loai = QComboBox()
+        self.chon_loai.addItems([" + ".join(self.loai), *self.loai])
+        loai = c.get("moi_loai") or ""
+        self.chon_loai.setCurrentIndex(1 + self.loai.index(loai) if loai in self.loai else 0)
+        qconnect(self.chon_loai.activated, self._doi_loai)
+
         hang_dk = QHBoxLayout()
         hang_dk.addWidget(QLabel("Điều kiện:"))
         hang_dk.addWidget(self.chon_dk)
@@ -233,6 +261,9 @@ class TabTheMoi(QWidget):
         hang_dk.addWidget(_nut("Đếm lại", self.dem))
 
         hang_thu_tu = QHBoxLayout()
+        hang_thu_tu.addWidget(QLabel("Loại:"))
+        hang_thu_tu.addWidget(self.chon_loai)
+        hang_thu_tu.addSpacing(20)
         hang_thu_tu.addWidget(QLabel("Chọn thẻ nào trước:"))
         hang_thu_tu.addWidget(self.chon_thu_tu)
         hang_thu_tu.addStretch()
@@ -240,6 +271,7 @@ class TabTheMoi(QWidget):
         self.bang_thuong = BangChon(
             c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Thẻ mới"
         )
+        self.bang_thuong.dat_loai(self._loai_hien())
 
         bo_cuc = QVBoxLayout(self)
         bo_cuc.addLayout(hang_dk)
@@ -252,6 +284,14 @@ class TabTheMoi(QWidget):
             self.dem()
         else:
             self.o_dk.setFocus()
+
+    def _loai_hien(self):
+        i = self.chon_loai.currentIndex()
+        return list(self.loai) if i == 0 else [self.loai[i - 1]]
+
+    def _doi_loai(self, _i):
+        self.bang_thuong.dat_loai(self._loai_hien())
+        self.luu()
 
     def _go_dieu_kien(self, chu):
         san = [d for _, d in DIEU_KIEN_SAN]
@@ -287,5 +327,7 @@ class TabTheMoi(QWidget):
     def luu(self):
         self.c["moi_dieu_kien"] = self.o_dk.text().strip()
         self.c["moi_thu_tu"] = THU_TU[self.chon_thu_tu.currentIndex()][1]
+        i = self.chon_loai.currentIndex()
+        self.c["moi_loai"] = "" if i == 0 else self.loai[i - 1]
         self.c["moi_so_luong"] = self.bang_thuong.so_luong()
         self.luu_cau_hinh(self.c)

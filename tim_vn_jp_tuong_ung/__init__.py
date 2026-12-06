@@ -30,6 +30,7 @@ _MAC_DINH = {
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
+    "moi_loai": "",  # "" = cả JP_VN và VN_JP; hoặc "JP_VN" / "VN_JP" (ẩn cột loại kia)
     # [khoá, câu tìm]: mỗi dòng của tab Thẻ Mới (luôn kèm thêm điều kiện JP_VN hoặc VN_JP)
     "moi_dong": [
         ["N2", '"tag:N2"'],
