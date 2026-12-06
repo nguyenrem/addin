@@ -14,7 +14,7 @@ Trường có `[sound:...]` được so theo tên file.
 **moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
 
 **moi_dong**: các dòng của tab "Thẻ Mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
-(theo tag, mọi deck) và "N2-N3 không tag cấp" / "N4-N5 không tag cấp" (thẻ trong deck đó không có
+(theo tag, mọi deck) và "N2-N3 khác" / "N4-N5 khác" (thẻ trong deck đó không có
 tag N2..N5). Mỗi dòng luôn được tách thành 2 cột JP_VN và VN_JP. Thêm dòng (vd `["N1", "\"tag:N1\""]`) tuỳ ý.
 
 **moi_so_luong**: số thẻ lấy theo khoá dòng và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10}}`; add-on tự lưu.

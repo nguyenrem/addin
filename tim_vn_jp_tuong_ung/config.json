@@ -56,7 +56,7 @@
             "\"tag:N3\""
         ],
         [
-            "N2-N3 không tag cấp",
+            "N2-N3 khác",
             "\"deck:Daily_JP::復習::漢字::N2-N3\" -\"tag:N2\" -\"tag:N3\" -\"tag:N4\" -\"tag:N5\""
         ],
         [
@@ -68,7 +68,7 @@
             "\"tag:N5\""
         ],
         [
-            "N4-N5 không tag cấp",
+            "N4-N5 khác",
             "\"deck:Daily_JP::復習::漢字::N4-N5\" -\"tag:N2\" -\"tag:N3\" -\"tag:N4\" -\"tag:N5\""
         ]
     ],

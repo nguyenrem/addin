@@ -34,10 +34,10 @@ _MAC_DINH = {
     "moi_dong": [
         ["N2", '"tag:N2"'],
         ["N3", '"tag:N3"'],
-        ["N2-N3 không tag cấp", '"deck:Daily_JP::復習::漢字::N2-N3" ' + _KHONG_TAG_CAP],
+        ["N2-N3 khác", '"deck:Daily_JP::復習::漢字::N2-N3" ' + _KHONG_TAG_CAP],
         ["N4", '"tag:N4"'],
         ["N5", '"tag:N5"'],
-        ["N4-N5 không tag cấp", '"deck:Daily_JP::復習::漢字::N4-N5" ' + _KHONG_TAG_CAP],
+        ["N4-N5 khác", '"deck:Daily_JP::復習::漢字::N4-N5" ' + _KHONG_TAG_CAP],
     ],
     "moi_so_luong": {},  # khoá dòng -> {"JP_VN": n, "VN_JP": n}
 }
@@ -46,9 +46,18 @@ _MAC_DINH = {
 def _cau_hinh():
     conf = dict(_MAC_DINH)
     conf.update(mw.addonManager.getConfig(__name__) or {})
+    _doi_ten_cu(conf)
     if isinstance(conf["truong_ghep"], str):
         conf["truong_ghep"] = [conf["truong_ghep"]]
     return conf
+
+
+def _doi_ten_cu(conf):
+    """Config cũ: dòng "… không tag cấp" giờ tên "… khác"; bảng suspend đã bỏ."""
+    conf.pop("moi_so_luong_suspend", None)
+    doi = lambda k: k.replace(" không tag cấp", " khác")
+    conf["moi_dong"] = [[doi(k), tim] for k, tim in conf["moi_dong"]]
+    conf["moi_so_luong"] = {doi(k): v for k, v in conf["moi_so_luong"].items()}
 
 
 def _menu_rieng():

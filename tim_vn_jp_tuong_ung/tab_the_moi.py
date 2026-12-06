@@ -83,7 +83,7 @@ class BangChon(QWidget):
         self.o_so = {}  # (tag, loại) -> QSpinBox
 
         self.bang = QTableWidget(len(dong), 1 + 2 * len(loai))
-        self.bang.setHorizontalHeaderLabels(["Nhóm"] + [f"{l}: {x}" for l in loai for x in ("có sẵn", "lấy")])
+        self.bang.setHorizontalHeaderLabels(["Nhóm"] + [x for l in loai for x in (l, "Lấy")])
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.bang.verticalHeader().hide()
