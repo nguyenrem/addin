@@ -382,5 +382,6 @@ class HopThoaiTimThe(QDialog):
             self.tab_on.loc()
 
     def done(self, r):
+        self.tab_moi.bang_thuong.luu_cot()
         saveGeom(self, _TEN_KICH_THUOC)
         super().done(r)
