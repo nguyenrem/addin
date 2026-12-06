@@ -1,6 +1,6 @@
 """Cửa sổ JP_VN ↔ VN_JP ↔ JP_LS, 4 tab:
 - "Thẻ Mới": chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS, gom vào một bộ thẻ lọc.
-- "Tìm + Tạo": chọn loại gốc (hoặc "Mọi loại": mỗi loại tìm ở các loại còn lại, gộp chung), các loại
+- "Tìm tương ứng": chọn loại gốc (hoặc "Mọi loại": mỗi loại tìm ở các loại còn lại, gộp chung), các loại
   cần tìm (mặc định mọi loại khác) + các điều kiện; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - "Theo điểm": như Thẻ Mới nhưng lấy thẻ đã ôn có điểm quên trong một khoảng.
 - "Nghe": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên."""
@@ -222,7 +222,7 @@ class HopThoaiTimThe(QDialog):
         self.tab_on = TabOnHomNay(c, self.luu_cau_hinh)
         self.tabs = QTabWidget()
         self.tabs.addTab(self.tab_moi, "Thẻ Mới")
-        self.tabs.addTab(trang_tim, "Tìm + Tạo")
+        self.tabs.addTab(trang_tim, "Tìm tương ứng")
         self.tabs.addTab(self.tab_diem, "Theo điểm")
         self.tabs.addTab(self.tab_on, "Nghe")
         self.da_dem_diem = self.da_loc_on = self.da_tim = False
@@ -651,7 +651,7 @@ class HopThoaiTimThe(QDialog):
             _mo_browser(list(dict.fromkeys([nid, *self._cap().get(nid, [])])))
 
     def _doi_tab(self, i):
-        # lần đầu mở tab "Tìm + Tạo" / "Theo điểm" / "Nghe" thì tự tìm / đếm / lọc luôn
+        # lần đầu mở tab "Tìm tương ứng" / "Theo điểm" / "Nghe" thì tự tìm / đếm / lọc luôn
         if i == TAB_TIM and not self.da_tim:
             self.da_tim = True
             if self.kq is None:

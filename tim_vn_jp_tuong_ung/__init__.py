@@ -2,7 +2,7 @@
 
 Menu JP_VN (thanh menu chính) mở cửa sổ 4 tab:
 - Thẻ Mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc.
-- Tìm + Tạo: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
+- Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
   các ô điều kiện (mặc định Again/Hard hôm nay); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - Theo điểm: như Thẻ Mới, nhưng lấy thẻ đã ôn N ngày qua có điểm quên trong một khoảng.
 - Nghe: lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
@@ -30,9 +30,9 @@ _MAC_DINH = {
     "tag_vn_jp": "VN_JP",
     "tag_jp_ls": "JP_LS",  # để trống = bỏ loại này
     "dieu_kien": "(rated:1:1 or rated:1:2)",
-    "dieu_kien_them": [],  # tab Tìm + Tạo: các ô điều kiện thêm, [["and" / "or", điều kiện]]
+    "dieu_kien_them": [],  # tab Tìm tương ứng: các ô điều kiện thêm, [["and" / "or", điều kiện]]
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
-    # tab Tìm + Tạo: loại gốc ("*" = Mọi loại); trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
+    # tab Tìm tương ứng: loại gốc ("*" = Mọi loại); trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
     "tim_goc": "",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
@@ -50,8 +50,9 @@ _MAC_DINH = {
         ["N5", '"tag:N5"'],
         ["N4-N5 khác", '"deck:Daily_JP::復習::漢字::N4-N5" ' + _KHONG_TAG_CAP],
     ],
-    "moi_so_luong": {},  # khoá dòng -> {"JP_VN": n, "VN_JP": n, "JP_LS": n}
-    "moi_lay_het": {},  # khoá dòng -> [loại đang tích lấy hết: mọi thẻ, bỏ qua số]
+    # khoá dòng -> số thẻ lấy, chọn chung trong các loại đang tích (config cũ {loại: số} được cộng lại)
+    "moi_so_luong": {},
+    "moi_lay_het": [],  # các dòng đang tích lấy hết: mọi thẻ của dòng, bỏ qua số
     # tab "Theo điểm": cùng các dòng moi_dong, thẻ đã ôn trong diem_ngay ngày, điểm trong [diem_tu, diem_den]
     "diem_ngay": 1,
     "diem_dieu_kien": "",
@@ -60,7 +61,7 @@ _MAC_DINH = {
     "diem_thu_tu": "diem",
     "diem_loai": [],
     "diem_so_luong": {},
-    "diem_lay_het": {},
+    "diem_lay_het": [],
 }
 
 
@@ -122,7 +123,7 @@ def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    action = QAction("Thẻ mới / Tìm + Tạo / Theo điểm / Nghe...", mw)
+    action = QAction("Thẻ mới / Tìm tương ứng / Theo điểm / Nghe...", mw)
     qconnect(action.triggered, _mo)
     menu.addAction(action)
 

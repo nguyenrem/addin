@@ -1,5 +1,6 @@
 """Tab "Theo điểm": thẻ đã ôn trong N ngày qua có điểm (hop_thoai_chung.Diem, tính riêng từng thẻ)
-trong một khoảng; chọn số thẻ theo nhóm × loại như tab Thẻ Mới, rồi gom vào MỘT bộ thẻ lọc mới.
+trong một khoảng; chọn số thẻ theo nhóm, lấy chung trong các loại đang tích như tab Thẻ Mới, rồi gom
+vào MỘT bộ thẻ lọc mới.
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
 from aqt import mw
@@ -37,7 +38,7 @@ class TabTheoDiem(QWidget):
         self.loai = cac_loai(cau_hinh)
         self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
         self.nhom = NhomTheoCap(cau_hinh)
-        self.tho = None  # {(nhóm, loại): [cid đã xếp]} trước khi lọc điểm; None = chưa đếm
+        self.tho = None  # {(nhóm, loại): [cid]} trước khi lọc điểm; None = chưa đếm
         self.diem = {}  # cid -> Diem
         self._dung_giao_dien()
 
@@ -114,7 +115,7 @@ class TabTheoDiem(QWidget):
 
         self.bang = BangChon(
             c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, self._ten_bo,
-            lay_het=c.get("diem_lay_het"), khoa_cot="chon_diem", mo_theo_cid=True,
+            lay_het=c.get("diem_lay_het"), khoa_cot="chon_diem_gop", mo_theo_cid=True,
         )
         self.bang.dat_loai(self._loai_hien())
 
@@ -154,9 +155,7 @@ class TabTheoDiem(QWidget):
         self.luu()
 
     def _doi_thu_tu(self, _i):
-        if self.tho is not None:
-            self.tho = {khoa: self._xep(ds) if ds else [] for khoa, ds in self.tho.items()}
-            self._loc()
+        self._loc()  # bảng xếp lại thứ tự chọn theo cách mới
         self.luu()
 
     # ---------- xử lý ----------
@@ -189,13 +188,13 @@ class TabTheoDiem(QWidget):
         tat_ca = {cid for ds in tho.values() for cid in ds}
         tu_luc = (mw.col.sched.day_cutoff - 86400 * self.o_ngay.value()) * 1000
         self.diem = tinh_diem(tu_luc, cids=tat_ca, theo_the=True) if tat_ca else {}
-        self.tho = {khoa: self._xep(ds) if ds else [] for khoa, ds in tho.items()}
+        self.tho = tho
         self._loc()
         self._cap_nhat_nut_nhanh()
         self.luu()
 
     def _loc(self, *_):
-        """Lọc lại theo khoảng điểm, không tìm lại."""
+        """Lọc lại theo khoảng điểm (bảng xếp thứ tự chọn theo _xep), không tìm lại."""
         if self.tho is None:
             return
         tu, den = self._khoang()

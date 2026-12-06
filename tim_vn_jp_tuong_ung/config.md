@@ -1,7 +1,7 @@
 **tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tag của 3 loại thẻ (mặc định `JP_VN`, `VN_JP`, `JP_LS`).
 Để trống `tag_jp_ls` thì bỏ loại JP_LS ở mọi tab.
 
-**dieu_kien**: ô điều kiện đầu của tab "Tìm + Tạo" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
+**dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "Tất cả thẻ" = để trống = mọi thẻ của
 loại gốc, không lọc gì.
 
@@ -13,7 +13,7 @@ loại gốc, không lọc gì.
 một trường trùng nhau, và không trường nào cả hai cùng có dữ liệu mà lại khác nhau.
 Trường có `[sound:...]` được so theo tên file.
 
-**tim_goc**: tab "Tìm + Tạo": loại gốc lần trước, vd `"JP_VN"`, hoặc `"*"` = **Mọi loại**; add-on tự lưu
+**tim_goc**: tab "Tìm tương ứng": loại gốc lần trước, vd `"JP_VN"`, hoặc `"*"` = **Mọi loại**; add-on tự lưu
 (thay khoá cũ `chieu`). Các loại cần tìm mặc định là mọi loại còn lại (đổi loại gốc thì tích lại cả).
 Mọi loại: thẻ thoả điều kiện của mọi loại, mỗi thẻ tìm thẻ tương ứng ở các loại đang tích khác loại của nó, gộp
 chung (JP_VN → VN_JP + JP_LS, VN_JP → JP_VN + JP_LS, JP_LS → JP_VN + VN_JP); vd điều kiện "Đã ôn hôm nay" rồi
@@ -24,21 +24,25 @@ thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm
 **moi_dieu_kien**: điều kiện của tab "Thẻ Mới", mặc định `is:new`.
 
 **moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
+Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS của nhóm).
 
 **moi_loai**: các ô tích "Loại" của tab "Thẻ Mới": `[]` = mọi loại, hoặc vd `["JP_VN", "JP_LS"]`
 (chỉ lấy các loại đó, cột loại khác bị ẩn).
 
-**moi_dong**: các dòng của tab "Thẻ Mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
+**moi_dong**: các dòng (nhóm) của tab "Thẻ Mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
 (theo tag, mọi deck) và "N2-N3 khác" / "N4-N5 khác" (thẻ trong deck đó không có
-tag N2..N5). Mỗi dòng luôn được tách thành các cột JP_VN, VN_JP, JP_LS. Thêm dòng (vd `["N1", "\"tag:N1\""]`) tuỳ ý.
+tag N2..N5). Các cột JP_VN, VN_JP, JP_LS ghi số thẻ có của từng loại, cột Tổng cộng các loại đang tích.
+Thêm dòng (vd `["N1", "\"tag:N1\""]`) tuỳ ý.
 Thẻ JP_LS nằm chung một deck nên không khớp các dòng theo deck: thẻ JP_LS thuộc một dòng khi chính nó khớp, hoặc
 thẻ JP_VN tương ứng của nó (ghép theo **truong_ghep**) khớp câu tìm của dòng.
 
-**moi_so_luong**: số thẻ lấy theo khoá dòng và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10, "JP_LS": 5}}`; add-on tự lưu.
+**moi_so_luong**: số thẻ lấy của mỗi dòng (cột Lấy, ngay cạnh cột Nhóm), vd `{"N2": 30}` = lấy 30 thẻ chọn chung
+trong các loại đang tích của nhóm N2 (theo **moi_thu_tu**, vd ngẫu nhiên); dòng tổng ghi số thẻ mỗi loại đã chọn.
+Add-on tự lưu; config cũ lưu theo từng loại (`{"N2": {"JP_VN": 10, "VN_JP": 5}}`) được cộng lại thành một số.
 Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả gom vào một bộ thẻ lọc.
 
-**moi_lay_het**: các ô đang tích lấy hết (cột ô tích cạnh cột Lấy: lấy mọi thẻ của ô, bỏ qua số),
-vd `{"N5": ["JP_VN", "VN_JP"]}`; add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ cả cột.
+**moi_lay_het**: các dòng đang tích lấy hết (ô tích cạnh cột Lấy: lấy mọi thẻ của nhóm, bỏ qua số), vd `["N5"]`;
+add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ mọi dòng.
 
 **diem_…**: tab "Theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
 `diem_ngay` = lấy thẻ đã ôn trong chừng ấy ngày (1 = hôm nay, như `rated:1`), điểm cũng tính trong chừng ấy ngày;
@@ -63,10 +67,10 @@ Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
 
 Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS = JP_LS) + cấp / khoảng điểm + giờ tạo, vd
-`Mới JP N2-3 08:30`, `Mới JP+LS N4-5 08:35`, `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm VN+LS 22:05`,
+`Mới JP N2-3 08:30`, `Mới JP+VN+LS N4-5 08:35`, `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm VN+LS 22:05`,
 `Tìm JP gốc 0-2 22:06`. Tìm từ Mọi loại thì có chữ `chéo`: `Tìm chéo JP+VN+LS 22:07` (thẻ tương ứng),
 `Tìm chéo JP+VN+LS kèm gốc 22:07`; chỉ thẻ gốc: `Tìm JP+VN+LS gốc 22:07`.
 Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
-mọi điểm: `Điểm tất cả …`. Mọi ô có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
+mọi điểm: `Điểm tất cả …`. Mọi nhóm có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
 
-Dùng: menu **JP_VN** > "Thẻ mới / Tìm + Tạo / Theo điểm / Nghe..." (4 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+Dùng: menu **JP_VN** > "Thẻ mới / Tìm tương ứng / Theo điểm / Nghe..." (4 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
