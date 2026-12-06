@@ -11,13 +11,27 @@ from anki.decks import DeckId
 from anki.utils import ids2str
 from aqt import mw
 from aqt.operations import CollectionOp
-from aqt.qt import QHeaderView, QLineEdit, QStyledItemDelegate, Qt
+from aqt.qt import QByteArray, QDataStream, QHeaderView, QLineEdit, QStyledItemDelegate, QTableWidget, Qt
 from aqt.utils import tooltip
 
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_RATED = re.compile(r"rated:(\d+)", re.I)
 _KHOA_COT = "jp_vn_cot_{}"  # khoá lưu độ rộng cột trong profile
 _RE_KHOANG_TRANG = re.compile(r"\s+")
+
+
+def cac_loai(c):
+    """Các loại thẻ (tag) theo thứ tự config: JP_VN, VN_JP, JP_LS; tag để trống thì bỏ loại đó."""
+    return list(dict.fromkeys(t for t in (c.get("tag_jp_vn"), c.get("tag_vn_jp"), c.get("tag_jp_ls")) if t))
+
+
+def loai_da_luu(gia_tri, cac):
+    """Các loại đang hiện, từ config (moi_loai / diem_loai): [] hoặc "" = mọi loại; list tag; một tag
+    (config cũ). Không còn loại nào hợp lệ thì hiện mọi loại."""
+    if isinstance(gia_tri, str):
+        gia_tri = [gia_tri] if gia_tri else []
+    chon = [l for l in cac if l in (gia_tri or [])]
+    return chon or list(cac)
 
 
 def chu_thuan(noi_dung):
@@ -106,9 +120,43 @@ def cot_keo_duoc(bang, khoa, rong, gian_cot_cuoi=False):
         bang.setColumnWidth(cot, w)
     trang_thai = mw.pm.profile.get(_KHOA_COT.format(khoa))
     if trang_thai:
-        dau.restoreState(trang_thai)
-        dau.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        so = _so_cot_da_luu(trang_thai)
+        if so is None or so == dau.count():
+            dau.restoreState(trang_thai)
+            dau.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        else:
+            # số cột khác lúc lưu (vd thêm loại JP_LS): restoreState của Qt thêm cột mới nhưng không cộng
+            # vào tổng độ dài tiêu đề, bảng không vẽ các cột đó. Chỉ lấy lại độ rộng các cột cũ, đọc qua
+            # một bảng tạm đúng số cột đã lưu; cột mới giữ độ rộng mặc định.
+            tam = QTableWidget(0, so)
+            tam.horizontalHeader().restoreState(trang_thai)
+            for cot in range(min(so, dau.count())):
+                tam.setColumnHidden(cot, False)  # cột đang ẩn: lấy độ rộng trước khi ẩn
+                bang.setColumnWidth(cot, tam.columnWidth(cot))
+            tam.deleteLater()
     dau.setStretchLastSection(gian_cot_cuoi)
+
+
+def _so_cot_da_luu(trang_thai):
+    """Số cột trong trạng thái tiêu đề đã lưu (QHeaderView.saveState); None nếu không đọc được.
+    Đọc theo đúng thứ tự QHeaderViewPrivate::write của Qt."""
+    try:
+        s = QDataStream(QByteArray(trang_thai))
+        s.setVersion(QDataStream.Version.Qt_5_0)
+        if s.readInt32() != 0xFF or s.readInt32() != 0:  # dấu phiên bản của saveState
+            return None
+        for _ in range(3):  # hướng, chiều sắp xếp, cột sắp xếp
+            s.readInt32()
+        s.readBool()  # có hiện mũi tên sắp xếp
+        for _ in range(2):  # visualIndices, logicalIndices: QList<int>
+            s.skipRawData(4 * s.readUInt32())
+        s.skipRawData((s.readUInt32() + 7) // 8)  # QBitArray các cột ẩn
+        s.skipRawData(8 * s.readUInt32())  # QHash<int, int> độ rộng cột ẩn
+        s.readInt32()  # tổng độ dài
+        so = s.readInt32()
+        return so if s.status() == QDataStream.Status.Ok and so >= 0 else None
+    except Exception:
+        return None
 
 
 def luu_cot(bang, khoa):
@@ -122,10 +170,13 @@ def ten_bo_loc(*phan):
 
 
 def ten_loai(loai, cac_loai):
-    """Tên ngắn các loại cho tên bộ lọc: JP_VN -> JP, VN_JP -> VN, cả hai -> JP+VN."""
-    ngan = {l: l.split("_")[0] or l for l in cac_loai}
-    if len(set(ngan.values())) < len(ngan):  # tag đặt kiểu khác, rút gọn bị trùng: giữ nguyên
-        ngan = {l: l for l in cac_loai}
+    """Tên ngắn các loại cho tên bộ lọc, nối bằng +: JP_VN -> JP, VN_JP -> VN, JP_LS -> LS.
+    Lấy phần đầu của tag; trùng tên của loại đứng trước thì lấy phần sau; vẫn trùng thì giữ cả tag.
+    cac_loai: mọi loại theo thứ tự config (cac_loai(c)), để tên ngắn của mỗi loại luôn như nhau."""
+    ngan, da_dung = {}, set()
+    for l in cac_loai:
+        ngan[l] = next((p for p in l.split("_") if p and p not in da_dung), l)
+        da_dung.add(ngan[l])
     return "+".join(ngan[l] for l in cac_loai if l in loai)
 
 

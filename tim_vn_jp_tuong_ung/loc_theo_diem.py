@@ -23,12 +23,14 @@ from .tab_on_hom_nay import _chu_so, _so
 
 
 class HopThoaiLocTheoDiem(QDialog):
-    """diem: {nid gốc: điểm}; cap: {nid gốc: [nid tương ứng]}; khoang: [[từ, đến, tên file, ý nghĩa]];
+    """diem: {nid gốc: điểm}; cap: {nid gốc: [nid tương ứng]}; goc: loại gốc; dich: [loại đã tìm];
+    cac_loai: mọi loại theo thứ tự config (đặt tên bộ lọc); khoang: [[từ, đến, tên file, ý nghĩa]];
     pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"."""
 
-    def __init__(self, parent, diem, cap, goc, dich, khoang, pham_vi):
+    def __init__(self, parent, diem, cap, goc, dich, cac_loai, khoang, pham_vi):
         super().__init__(parent)
         self.diem, self.cap, self.goc, self.dich, self.khoang = diem, cap, goc, dich, khoang
+        self.cac_loai = cac_loai
         self.ket_qua = None  # (nids, ten gợi ý) khi bấm Tạo
         self.setWindowTitle("Tạo bộ thẻ lọc theo điểm")
 
@@ -66,7 +68,7 @@ class HopThoaiLocTheoDiem(QDialog):
             qconnect(nut.clicked, lambda _c=False, a=tu, b=den: self._chon_khoang(a, b))
             luoi.addWidget(nut, i // 2, i % 2)
 
-        self.chon_dich = QRadioButton(f"Thẻ {dich} tương ứng")
+        self.chon_dich = QRadioButton(f"Thẻ {' + '.join(dich)} tương ứng")
         self.chon_goc = QRadioButton(f"Thẻ {goc} gốc")
         self.chon_ca_hai = QRadioButton("Cả hai")
         self.chon_dich.setChecked(True)
@@ -125,12 +127,12 @@ class HopThoaiLocTheoDiem(QDialog):
         if not lay:
             return
         # phần tên bộ lọc sau "Tìm", vd "VN 3.txt ≥4.5" (khoảng trùng nút chọn nhanh), "JP gốc 0-2"
-        cac = [self.goc, self.dich]
+        cac = self.cac_loai
         if self.chon_dich.isChecked():
-            loai = ten_loai([self.dich], cac)
+            loai = ten_loai(self.dich, cac)
         elif self.chon_goc.isChecked():
             loai = f"{ten_loai([self.goc], cac)} gốc"
         else:
-            loai = ten_loai(cac, cac)
+            loai = ten_loai([self.goc, *self.dich], cac)
         self.ket_qua = (lay, " ".join(p for p in (loai, ten_khoang(*self._khoang(), self.khoang)) if p))
         self.accept()

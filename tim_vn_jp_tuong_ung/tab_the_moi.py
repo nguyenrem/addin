@@ -1,6 +1,7 @@
 """Tab "Thẻ Mới": chọn số thẻ lấy theo nhóm (tag N2..N5, hoặc thẻ không tag cấp độ trong deck
-N2-N3 / N4-N5; xem config moi_dong) × loại (JP_VN / VN_JP), rồi gom vào MỘT bộ thẻ lọc mới.
-Thẻ suspend/bury không tính.
+N2-N3 / N4-N5; xem config moi_dong) × loại (JP_VN / VN_JP / JP_LS), rồi gom vào MỘT bộ thẻ lọc mới.
+Thẻ suspend/bury không tính. Thẻ JP_LS nằm chung một deck: nhóm của nó xét cả theo thẻ JP_VN tương ứng
+(NhomTheoCap).
 
 Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước (mo_tao_bo_loc), nên không sót."""
 
@@ -37,7 +38,17 @@ from aqt.qt import (
 from aqt.theme import theme_manager
 from aqt.utils import showWarning, tooltip
 
-from .hop_thoai_chung import cot_keo_duoc, luu_cot, mo_tao_bo_loc, ten_bo_loc, ten_cap, ten_loai
+from .core import tim_ghi_chu_doi
+from .hop_thoai_chung import (
+    cac_loai,
+    cot_keo_duoc,
+    loai_da_luu,
+    luu_cot,
+    mo_tao_bo_loc,
+    ten_bo_loc,
+    ten_cap,
+    ten_loai,
+)
 
 # (chữ hiện, điều kiện)
 DIEU_KIEN_SAN = [
@@ -59,8 +70,8 @@ _COT_TAG = 0
 
 
 def _cot_co(j):
-    """Cột "có sẵn" của loại thứ j (0 = JP_VN, 1 = VN_JP); sau nó là cột "Lấy" (ô số)
-    rồi cột ô tích lấy hết (_cot_het)."""
+    """Cột "có sẵn" của loại thứ j (theo cac_loai: 0 = JP_VN, 1 = VN_JP, 2 = JP_LS); sau nó là cột
+    "Lấy" (ô số) rồi cột ô tích lấy hết (_cot_het)."""
     return 1 + 3 * j
 
 
@@ -79,9 +90,85 @@ def _nut(chu, ham):
     return nut
 
 
-def loc_loai(loai, cac_loai):
-    """Điều kiện tag của một loại; loai=None: một trong các loại."""
-    return f'"tag:{loai}"' if loai else "(" + " or ".join(f'"tag:{l}"' for l in cac_loai) + ")"
+def _ds_loai(loai):
+    """Một loại (tag) hoặc list loại -> list loại."""
+    return [loai] if isinstance(loai, str) else list(loai)
+
+
+def loc_loai(loai):
+    """Điều kiện tag của một loại (tag), hoặc một trong các loại (list tag)."""
+    cac = _ds_loai(loai)
+    return f'"tag:{cac[0]}"' if len(cac) == 1 else "(" + " or ".join(f'"tag:{l}"' for l in cac) + ")"
+
+
+class ChonLoai(QWidget):
+    """Hàng ô tích chọn các loại hiện trong bảng; luôn chọn ít nhất một loại. Phát doi khi đổi."""
+
+    doi = pyqtSignal()
+
+    def __init__(self, cac, da_luu):
+        super().__init__()
+        self.cac = cac
+        dang_chon = loai_da_luu(da_luu, cac)
+        hang = QHBoxLayout(self)
+        hang.setContentsMargins(0, 0, 0, 0)
+        self.o = {}
+        for l in cac:
+            o = QCheckBox(l)
+            o.setChecked(l in dang_chon)
+            qconnect(o.toggled, lambda bat, l=l: self._doi(l, bat))
+            hang.addWidget(o)
+            self.o[l] = o
+
+    def _doi(self, l, bat):
+        if not bat and not self.chon():  # bỏ nốt loại cuối cùng: không cho, tích lại
+            self.o[l].blockSignals(True)
+            self.o[l].setChecked(True)
+            self.o[l].blockSignals(False)
+            return
+        self.doi.emit()
+
+    def chon(self):
+        return [l for l in self.cac if self.o[l].isChecked()]
+
+    def luu(self):
+        """Giá trị lưu config: [] = mọi loại (sau này thêm loại mới cũng hiện), hoặc list loại đang chọn."""
+        chon = self.chon()
+        return [] if len(chon) == len(self.cac) else chon
+
+
+class NhomTheoCap:
+    """Thẻ JP_LS nằm chung một deck, không chia deck theo cấp như JP_VN / VN_JP, nên dòng lọc theo deck
+    (vd "N4-N5 khác") không thấy chúng. Thẻ JP_LS thuộc một dòng khi chính nó khớp câu tìm của dòng, hoặc
+    ghi chú JP_VN tương ứng của nó khớp (ghép theo truong_ghep, như tab Tìm thẻ tương ứng)."""
+
+    def __init__(self, c):
+        self.muon, self.nguon = c.get("tag_jp_ls") or "", c.get("tag_jp_vn") or ""
+        self.truong = c["truong_ghep"]
+        self.lam_moi()
+
+    def lam_moi(self):
+        """Gọi trước mỗi lần đếm: ghép lại từ đầu."""
+        self._cap = None  # {nid JP_VN: [nid JP_LS tương ứng]}
+        self._dong = {}  # câu tìm của dòng -> điều kiện dòng khi có JP_LS
+
+    def dieu_kien(self, tim_dong, loai):
+        """Điều kiện dòng cho thẻ thuộc `loai` (một tag hoặc list tag)."""
+        if not (self.muon and self.nguon and self.muon != self.nguon) or self.muon not in _ds_loai(loai):
+            return f"({tim_dong})"
+        if tim_dong not in self._dong:
+            self._dong[tim_dong] = self._tinh(tim_dong)
+        return self._dong[tim_dong]
+
+    def _tinh(self, tim_dong):
+        try:
+            nguon = mw.col.find_notes(f'({tim_dong}) "tag:{self.nguon}"')
+        except SearchError:
+            return f"({tim_dong})"  # câu tìm của dòng lỗi: để lần tìm chính báo lỗi
+        if self._cap is None:
+            self._cap = tim_ghi_chu_doi(mw.col, self.nguon, self.muon, "", self.truong).cap
+        nids = sorted({m for n in nguon for m in self._cap.get(n, ())})
+        return f"(({tim_dong}) or nid:{','.join(map(str, nids))})" if nids else f"({tim_dong})"
 
 
 def xep_the(cids, thu_tu):
@@ -200,7 +287,8 @@ class _DauCot(QHeaderView):
 class BangChon(QWidget):
     """Bảng nhóm × loại với ô số lượng, dòng tổng và nút tạo bộ thẻ lọc.
 
-    tim(câu tìm của dòng, loại) -> câu tìm của ô; xep(cids) -> cids đã xếp; luu() lưu config;
+    loai: mọi loại theo thứ tự config; tim(câu tìm của dòng, loại hoặc list loại) -> câu tìm của ô;
+    xep(cids) -> cids đã xếp; luu() lưu config;
     ten_bo: tác vụ ở đầu tên bộ lọc (chuỗi hoặc hàm trả chuỗi); lay_het: {nhóm: [loại]} các ô đang
     tích lấy hết (mọi thẻ của ô, bỏ qua số); khoa_cot: khoá lưu độ rộng cột; mo_theo_cid: nháy đúp mở
     đúng các thẻ đã đếm (khi số đếm đã qua lọc mà câu tìm không có, vd lọc theo điểm) thay vì câu tìm."""
@@ -461,13 +549,13 @@ class BangChon(QWidget):
     def _mo_o(self, hang, cot):
         tag = self.tags[hang]
         if cot == _COT_TAG:  # cột Nhóm: mọi loại đang hiện
-            l = self.hien[0] if len(self.hien) == 1 else None
+            l = self.hien[0] if len(self.hien) == 1 else list(self.hien)
         else:
             l = self.loai[(cot - 1) // 3]
         if not (self.mo_theo_cid and self.cids):
             _browser(self.tim(self.tim_dong[tag], l))
             return
-        cids = list(dict.fromkeys(cid for x in ([l] if l else self.hien) for cid in self.cids.get((tag, x), [])))
+        cids = list(dict.fromkeys(cid for x in _ds_loai(l) for cid in self.cids.get((tag, x), [])))
         if cids:
             _browser(f"cid:{','.join(map(str, cids))}")
         else:
@@ -479,8 +567,9 @@ class TabTheMoi(QWidget):
         super().__init__(parent)
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh
-        self.loai = [cau_hinh["tag_jp_vn"], cau_hinh["tag_vn_jp"]]
+        self.loai = cac_loai(cau_hinh)
         self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
+        self.nhom = NhomTheoCap(cau_hinh)
         self._dung_giao_dien()
 
     # ---------- giao diện ----------
@@ -504,11 +593,8 @@ class TabTheMoi(QWidget):
         self.chon_thu_tu.setCurrentIndex(khoa.index(c["moi_thu_tu"]) if c["moi_thu_tu"] in khoa else 0)
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
 
-        self.chon_loai = QComboBox()
-        self.chon_loai.addItems([" + ".join(self.loai), *self.loai])
-        loai = c.get("moi_loai") or ""
-        self.chon_loai.setCurrentIndex(1 + self.loai.index(loai) if loai in self.loai else 0)
-        qconnect(self.chon_loai.activated, self._doi_loai)
+        self.chon_loai = ChonLoai(self.loai, c.get("moi_loai"))
+        qconnect(self.chon_loai.doi, self._doi_loai)
 
         hang_dk = QHBoxLayout()
         hang_dk.addWidget(QLabel("Điều kiện:"))
@@ -543,10 +629,9 @@ class TabTheMoi(QWidget):
             self.o_dk.setFocus()
 
     def _loai_hien(self):
-        i = self.chon_loai.currentIndex()
-        return list(self.loai) if i == 0 else [self.loai[i - 1]]
+        return self.chon_loai.chon()
 
-    def _doi_loai(self, _i):
+    def _doi_loai(self):
         self.bang_thuong.dat_loai(self._loai_hien())
         self.luu()
 
@@ -556,9 +641,12 @@ class TabTheMoi(QWidget):
 
     # ---------- xử lý ----------
 
-    def _tim_thuong(self, tim_dong, loai=None):
+    def _tim_thuong(self, tim_dong, loai):
         dk = self.o_dk.text().strip()
-        return f"({tim_dong}) {loc_loai(loai, self.loai)} -is:suspended -is:buried" + (f" ({dk})" if dk else "")
+        return (
+            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai)} -is:suspended -is:buried"
+            + (f" ({dk})" if dk else "")
+        )
 
     def _xep(self, cids):
         return xep_the(cids, THU_TU[self.chon_thu_tu.currentIndex()][1])
@@ -569,14 +657,14 @@ class TabTheMoi(QWidget):
     def dem(self):
         if mw.col is None:
             return
+        self.nhom.lam_moi()
         if self.bang_thuong.dem():
             self.luu()
 
     def luu(self):
         self.c["moi_dieu_kien"] = self.o_dk.text().strip()
         self.c["moi_thu_tu"] = THU_TU[self.chon_thu_tu.currentIndex()][1]
-        i = self.chon_loai.currentIndex()
-        self.c["moi_loai"] = "" if i == 0 else self.loai[i - 1]
+        self.c["moi_loai"] = self.chon_loai.luu()
         self.c["moi_so_luong"] = self.bang_thuong.so_luong()
         self.c["moi_lay_het"] = self.bang_thuong.lay_het_luu()
         self.luu_cau_hinh(self.c)

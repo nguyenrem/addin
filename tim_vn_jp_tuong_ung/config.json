@@ -1,6 +1,7 @@
 {
     "tag_jp_vn": "JP_VN",
     "tag_vn_jp": "VN_JP",
+    "tag_jp_ls": "JP_LS",
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "truong_ghep": [
         "Audio_EN",
@@ -8,7 +9,8 @@
         "Audio_VN",
         "MP4"
     ],
-    "chieu": "jp_vn",
+    "tim_goc": "",
+    "tim_dich": [],
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
     "nhom_xuat": [
@@ -46,7 +48,7 @@
     },
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
-    "moi_loai": "",
+    "moi_loai": [],
     "moi_dong": [
         [
             "N2",
@@ -80,7 +82,7 @@
     "diem_tu": null,
     "diem_den": null,
     "diem_thu_tu": "diem",
-    "diem_loai": "",
+    "diem_loai": [],
     "diem_so_luong": {},
     "diem_lay_het": {}
 }

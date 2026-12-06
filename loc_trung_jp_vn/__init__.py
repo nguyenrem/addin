@@ -1,8 +1,8 @@
-"""Add-on: lọc trùng JP_VN ↔ VN_JP.
+"""Add-on: lọc trùng JP_VN ↔ VN_JP ↔ JP_LS.
 
-Thêm mục "Lọc trùng JP_VN ↔ VN_JP..." vào menu JP_VN (thanh menu chính). Cửa sổ hiện:
+Thêm mục "Lọc trùng JP_VN ↔ VN_JP ↔ JP_LS..." vào menu JP_VN (thanh menu chính). Cửa sổ hiện:
   - số thẻ mỗi tag và chênh lệch,
-  - thẻ JP_VN không có VN_JP tương ứng, và ngược lại,
+  - mỗi tag: thẻ không có thẻ tương ứng ở tag khác (cột Thiếu ghi tag nào),
   - các nhóm thẻ trùng nhau trong cùng một tag.
 Chỉnh tag / trường ở Tools > Add-ons > (chọn add-on) > Config.
 """
@@ -15,6 +15,7 @@ from . import hop_thoai
 _MAC_DINH = {
     "tag_jp_vn": "JP_VN",
     "tag_vn_jp": "VN_JP",
+    "tag_jp_ls": "JP_LS",  # để trống = bỏ loại này
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
     "truong_hien_thi": ["Japan", "Mean_VI"],
 }
@@ -45,7 +46,7 @@ def _menu_rieng():
 
 def _them_menu():
     c = _cau_hinh()
-    action = QAction(f"Lọc trùng {c['tag_jp_vn']} ↔ {c['tag_vn_jp']}...", mw)
+    action = QAction(f"Lọc trùng {' ↔ '.join(hop_thoai.cac_tag(c))}...", mw)
     qconnect(action.triggered, _mo_hop_thoai)
     menu = _menu_rieng()
     if menu.actions():

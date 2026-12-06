@@ -16,9 +16,9 @@ from aqt.qt import (
     qconnect,
 )
 
-from .hop_thoai_chung import CONG_THUC, Diem, ten_khoang, tinh_diem
+from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, tinh_diem
 from .tab_on_hom_nay import _chu_so, _gon, _so
-from .tab_the_moi import THU_TU, BangChon, _nut, loc_loai, xep_the
+from .tab_the_moi import THU_TU, BangChon, ChonLoai, NhomTheoCap, _nut, loc_loai, xep_the
 
 # (chữ hiện, khoá config)
 THU_TU_DIEM = [("Điểm cao trước", "diem"), *THU_TU]
@@ -34,8 +34,9 @@ class TabTheoDiem(QWidget):
         super().__init__(parent)
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh
-        self.loai = [cau_hinh["tag_jp_vn"], cau_hinh["tag_vn_jp"]]
+        self.loai = cac_loai(cau_hinh)
         self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
+        self.nhom = NhomTheoCap(cau_hinh)
         self.tho = None  # {(nhóm, loại): [cid đã xếp]} trước khi lọc điểm; None = chưa đếm
         self.diem = {}  # cid -> Diem
         self._dung_giao_dien()
@@ -93,11 +94,8 @@ class TabTheoDiem(QWidget):
             self.nut_nhanh.append((nut, tu, den, chu))
         hang_diem.addStretch()
 
-        self.chon_loai = QComboBox()
-        self.chon_loai.addItems([" + ".join(self.loai), *self.loai])
-        loai = c.get("diem_loai") or ""
-        self.chon_loai.setCurrentIndex(1 + self.loai.index(loai) if loai in self.loai else 0)
-        qconnect(self.chon_loai.activated, self._doi_loai)
+        self.chon_loai = ChonLoai(self.loai, c.get("diem_loai"))
+        qconnect(self.chon_loai.doi, self._doi_loai)
 
         self.chon_thu_tu = QComboBox()
         self.chon_thu_tu.addItems([ten for ten, _ in THU_TU_DIEM])
@@ -148,10 +146,9 @@ class TabTheoDiem(QWidget):
         return _so(self.o_tu.text()) or 0, _so(self.o_den.text())
 
     def _loai_hien(self):
-        i = self.chon_loai.currentIndex()
-        return list(self.loai) if i == 0 else [self.loai[i - 1]]
+        return self.chon_loai.chon()
 
-    def _doi_loai(self, _i):
+    def _doi_loai(self):
         self.bang.dat_loai(self._loai_hien())
         self._cap_nhat_nut_nhanh()
         self.luu()
@@ -164,11 +161,11 @@ class TabTheoDiem(QWidget):
 
     # ---------- xử lý ----------
 
-    def _tim(self, tim_dong, loai=None):
+    def _tim(self, tim_dong, loai):
         dk = self.o_dk.text().strip()
         return (
-            f"({tim_dong}) {loc_loai(loai, self.loai)} rated:{self.o_ngay.value()} -is:suspended -is:buried"
-            + (f" ({dk})" if dk else "")
+            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai)} rated:{self.o_ngay.value()}"
+            " -is:suspended -is:buried" + (f" ({dk})" if dk else "")
         )
 
     def _diem(self, cid):
@@ -183,6 +180,7 @@ class TabTheoDiem(QWidget):
     def dem(self):
         if mw.col is None:
             return
+        self.nhom.lam_moi()
         tho = self.bang.tim_tho()
         if tho is None:
             self.tho = None
@@ -228,8 +226,7 @@ class TabTheoDiem(QWidget):
         c["diem_tu"] = _gon(_so(self.o_tu.text()))
         c["diem_den"] = _gon(_so(self.o_den.text()))
         c["diem_thu_tu"] = THU_TU_DIEM[self.chon_thu_tu.currentIndex()][1]
-        i = self.chon_loai.currentIndex()
-        c["diem_loai"] = "" if i == 0 else self.loai[i - 1]
+        c["diem_loai"] = self.chon_loai.luu()
         c["diem_so_luong"] = self.bang.so_luong()
         c["diem_lay_het"] = self.bang.lay_het_luu()
         self.luu_cau_hinh(c)

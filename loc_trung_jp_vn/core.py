@@ -1,4 +1,4 @@
-"""Phần xử lý chính (không dùng giao diện): đối chiếu ghi chú JP_VN với VN_JP.
+"""Phần xử lý chính (không dùng giao diện): đối chiếu ghi chú JP_VN, VN_JP và JP_LS với nhau.
 
 Hai ghi chú ghép được với nhau (là một cặp nếu khác tag, là bản trùng nếu cùng
 tag) khi có ít nhất một trường ghép trùng nội dung, và không trường ghép nào cả
@@ -27,12 +27,9 @@ class GhiChu(NamedTuple):
 
 
 class KetQua(NamedTuple):
-    so_jp_vn: int
-    so_vn_jp: int
-    thieu_jp_vn: list  # [GhiChu] JP_VN không có VN_JP tương ứng
-    thieu_vn_jp: list  # [GhiChu] VN_JP không có JP_VN tương ứng
-    trung_jp_vn: list  # [[GhiChu]] các nhóm JP_VN trùng nhau
-    trung_vn_jp: list  # [[GhiChu]] các nhóm VN_JP trùng nhau
+    so: dict  # tag -> số ghi chú
+    thieu: dict  # tag -> [(GhiChu, [tag khác không có ghi chú tương ứng])]
+    trung: dict  # tag -> [[GhiChu]] các nhóm trùng nhau trong cùng tag
 
 
 def _gon(text):
@@ -140,14 +137,21 @@ def _nhom_trung(ds):
     return [n for n in nhom.values() if len(n) > 1]
 
 
-def doi_chieu(col, tag_jp_vn, tag_vn_jp, truong_ghep, truong_hien_thi):
-    jp = _doc(col, tag_jp_vn, truong_ghep, truong_hien_thi)
-    vn = _doc(col, tag_vn_jp, truong_ghep, truong_hien_thi)
+def doi_chieu(col, cac_tag, truong_ghep, truong_hien_thi):
+    """Đối chiếu từng cặp tag trong `cac_tag` (vd JP_VN, VN_JP, JP_LS): ghi chú thiếu cặp ở tag nào,
+    và các nhóm trùng trong từng tag."""
+    doc = {t: _doc(col, t, truong_ghep, truong_hien_thi) for t in cac_tag}
+    thieu = {}
+    for t in cac_tag:
+        # tag khác -> nid các ghi chú của t không có ghi chú tương ứng bên đó
+        khong_co = {k: {g.nid for g in _thieu_cap(doc[t], doc[k])} for k in cac_tag if k != t}
+        thieu[t] = [
+            (g, ds)
+            for g in doc[t]
+            if (ds := [k for k, nids in khong_co.items() if g.nid in nids])
+        ]
     return KetQua(
-        len(jp),
-        len(vn),
-        _thieu_cap(jp, vn),
-        _thieu_cap(vn, jp),
-        _nhom_trung(jp),
-        _nhom_trung(vn),
+        {t: len(doc[t]) for t in cac_tag},
+        thieu,
+        {t: _nhom_trung(doc[t]) for t in cac_tag},
     )

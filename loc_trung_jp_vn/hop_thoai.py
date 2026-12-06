@@ -1,4 +1,4 @@
-"""Cửa sổ lọc trùng: thẻ JP_VN / VN_JP thiếu cặp và các nhóm thẻ trùng nhau."""
+"""Cửa sổ lọc trùng: thẻ JP_VN / VN_JP / JP_LS thiếu cặp và các nhóm thẻ trùng nhau."""
 
 import aqt
 from aqt import mw
@@ -26,6 +26,11 @@ _RONG_TOI_DA = 320
 _KHOA_COT = "loc_trung_jp_vn_cot"  # {số tab: {tên cột: độ rộng}} trong profile
 
 _dang_mo = None
+
+
+def cac_tag(c):
+    """Các tag cần đối chiếu theo thứ tự config (JP_VN, VN_JP, JP_LS); tag để trống thì bỏ."""
+    return list(dict.fromkeys(t for t in (c.get("tag_jp_vn"), c.get("tag_vn_jp"), c.get("tag_jp_ls")) if t))
 
 
 class _CanGiua(QStyledItemDelegate):
@@ -65,15 +70,18 @@ class HopThoaiLocTrung(QDialog):
     def __init__(self, cau_hinh):
         super().__init__(mw)
         self.c = cau_hinh
+        self.cac_tag = cac_tag(cau_hinh)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle(f"Lọc trùng {cau_hinh['tag_jp_vn']} ↔ {cau_hinh['tag_vn_jp']}")
+        self.setWindowTitle(f"Lọc trùng {' ↔ '.join(self.cac_tag)}")
 
         self.tong_ket = QLabel()
         self.tabs = QTabWidget()
+        # mỗi tag một tab "thiếu" (cột Thiếu: tag nào không có thẻ tương ứng), rồi mỗi tag một tab "trùng"
+        self.cac_tab = [("thieu", t) for t in self.cac_tag] + [("trung", t) for t in self.cac_tag]
         # True khi độ rộng cột của tab do người dùng (kéo, hoặc đã lưu lần trước): làm mới không đổi
-        self.tu_chinh = [False] * 4
+        self.tu_chinh = [False] * len(self.cac_tab)
         self._dang_can = False
-        self.cac_cay = [self._tao_cay(so) for so in range(4)]
+        self.cac_cay = [self._tao_cay(so, loai == "thieu") for so, (loai, _) in enumerate(self.cac_tab)]
         for cay in self.cac_cay:
             self.tabs.addTab(cay, "")
 
@@ -110,31 +118,31 @@ class HopThoaiLocTrung(QDialog):
         if mw.col is None:
             return
         c = self.c
-        jp, vn = c["tag_jp_vn"], c["tag_vn_jp"]
-        kq = doi_chieu(mw.col, jp, vn, c["truong_ghep"], c["truong_hien_thi"])
+        kq = doi_chieu(mw.col, self.cac_tag, c["truong_ghep"], c["truong_hien_thi"])
 
-        chenh = kq.so_vn_jp - kq.so_jp_vn
-        if chenh == 0:
+        so = kq.so
+        cao, thap = max(so.values(), default=0), min(so.values(), default=0)
+        if cao == thap:
             trang_thai = "<span style='color:#43a047'><b>bằng nhau</b></span>"
         else:
-            nhieu_hon = vn if chenh > 0 else jp
-            trang_thai = (
-                f"<span style='color:#e53935'><b>lệch {abs(chenh)}</b></span>"
-                f" ({nhieu_hon} nhiều hơn)"
-            )
+            nhieu = " và ".join(t for t in self.cac_tag if so[t] == cao)
+            it = " và ".join(t for t in self.cac_tag if so[t] == thap)
+            phan = f"{nhieu} nhiều hơn" if len(so) == 2 else f"{nhieu} nhiều nhất, {it} ít nhất"
+            trang_thai = f"<span style='color:#e53935'><b>lệch {cao - thap}</b></span> ({phan})"
         self.tong_ket.setText(
-            f"<b>{jp}</b>: {kq.so_jp_vn} thẻ &nbsp;·&nbsp; "
-            f"<b>{vn}</b>: {kq.so_vn_jp} thẻ &nbsp;·&nbsp; {trang_thai}"
+            " &nbsp;·&nbsp; ".join([*(f"<b>{t}</b>: {so[t]} thẻ" for t in self.cac_tag), trang_thai])
         )
 
-        self._dien_danh_sach(0, f"{jp} thiếu {vn} ({len(kq.thieu_jp_vn)})", kq.thieu_jp_vn)
-        self._dien_danh_sach(1, f"{vn} thiếu {jp} ({len(kq.thieu_vn_jp)})", kq.thieu_vn_jp)
-        self._dien_nhom(2, f"{jp} trùng ({len(kq.trung_jp_vn)} nhóm)", kq.trung_jp_vn)
-        self._dien_nhom(3, f"{vn} trùng ({len(kq.trung_vn_jp)} nhóm)", kq.trung_vn_jp)
+        for so_tab, (loai, t) in enumerate(self.cac_tab):
+            if loai == "thieu":
+                self._dien_danh_sach(so_tab, f"{t} thiếu ({len(kq.thieu[t])})", kq.thieu[t])
+            else:
+                self._dien_nhom(so_tab, f"{t} trùng ({len(kq.trung[t])} nhóm)", kq.trung[t])
 
-    def _tao_cay(self, so):
+    def _tao_cay(self, so, cot_thieu):
         cay = QTreeWidget()
-        cay.setHeaderLabels([*self.c["truong_hien_thi"], "Trường ghép"])
+        # tab "thiếu" có thêm cột Thiếu: các tag không có thẻ tương ứng
+        cay.setHeaderLabels([*self.c["truong_hien_thi"], *(["Thiếu"] if cot_thieu else []), "Trường ghép"])
         cay.setItemDelegate(_CanGiua(cay))
         cay.header().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
         cay.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -147,20 +155,22 @@ class HopThoaiLocTrung(QDialog):
         if not self._dang_can and cot < cay.columnCount() - 1:
             self.tu_chinh[so] = True
 
-    def _dong(self, g):
+    def _dong(self, g, thieu=None):
+        """Một dòng của ghi chú g; thieu: các tag không có thẻ tương ứng (chỉ tab "thiếu")."""
         ghep = next(
             (f"{t}: {g.khoa[t]}" for t in self.c["truong_ghep"] if t in g.khoa),
             "(trống)",
         )
-        dong = QTreeWidgetItem([*g.hien_thi, ghep])
+        dong = QTreeWidgetItem([*g.hien_thi, *([", ".join(thieu)] if thieu is not None else []), ghep])
         dong.setData(0, _NID, g.nid)
         return dong
 
     def _dien_danh_sach(self, so, ten, ds):
+        """ds: [(GhiChu, [tag thiếu])]."""
         cay = self.cac_cay[so]
         cay.clear()
         cay.setRootIsDecorated(False)
-        cay.addTopLevelItems([self._dong(g) for g in ds])
+        cay.addTopLevelItems([self._dong(g, thieu) for g, thieu in ds])
         self._can_cot(so)
         self.tabs.setTabText(so, ten)
 
@@ -194,7 +204,8 @@ class HopThoaiLocTrung(QDialog):
                     cay.setColumnWidth(i, min(cay.columnWidth(i), _RONG_TOI_DA))
         finally:
             self._dang_can = False
-        self.tu_chinh[so] = bool(da_luu)
+        # còn cột chưa lưu độ rộng (vd cột Thiếu mới thêm): lần làm mới sau vẫn tự vừa chữ cột đó
+        self.tu_chinh[so] = bool(da_luu) and all(dau.text(i) in da_luu for i in range(cay.columnCount()))
 
     def _luu_cot(self):
         """Lưu độ rộng cột của các tab người dùng đã kéo."""

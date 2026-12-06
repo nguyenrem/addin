@@ -1,10 +1,10 @@
-"""Add-on: tìm thẻ tương ứng giữa JP_VN và VN_JP.
+"""Add-on: tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS.
 
 Menu JP_VN (thanh menu chính) mở cửa sổ 4 tab:
-- Thẻ Mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP (mọi deck), gom vào một bộ thẻ lọc.
+- Thẻ Mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc.
 - Theo điểm: như Thẻ Mới, nhưng lấy thẻ đã ôn N ngày qua có điểm quên trong một khoảng.
 - Nghe: lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
-- Tìm thẻ tương ứng: chọn chiều (JP_VN → VN_JP hoặc ngược lại) và điều kiện
+- Tìm thẻ tương ứng: chọn loại gốc (vd JP_VN), các loại cần tìm (VN_JP, JP_LS) và điều kiện
   (mặc định Again/Hard hôm nay), bấm Tìm để xem từng cặp, mở kết quả trong Browser.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
@@ -28,17 +28,20 @@ _KHOANG_CU = [[0, 0.5], [1, 1.5], [2, 3.5], [4, None]]
 _MAC_DINH = {
     "tag_jp_vn": "JP_VN",
     "tag_vn_jp": "VN_JP",
+    "tag_jp_ls": "JP_LS",  # để trống = bỏ loại này
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
-    "chieu": "jp_vn",
+    # tab Tìm: loại gốc và các loại cần tìm; trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
+    "tim_goc": "",
+    "tim_dich": [],
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
     "nhom_xuat": [list(d) for d in _KHOANG_MOI],
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
-    "moi_loai": "",  # "" = cả JP_VN và VN_JP; hoặc "JP_VN" / "VN_JP" (ẩn cột loại kia)
-    # [khoá, câu tìm]: mỗi dòng của tab Thẻ Mới (luôn kèm thêm điều kiện JP_VN hoặc VN_JP)
+    "moi_loai": [],  # các loại hiện; [] = mọi loại (JP_VN, VN_JP, JP_LS); vd ["JP_VN", "JP_LS"]
+    # [khoá, câu tìm]: mỗi dòng của tab Thẻ Mới (luôn kèm thêm điều kiện loại: JP_VN, VN_JP hoặc JP_LS)
     "moi_dong": [
         ["N2", '"tag:N2"'],
         ["N3", '"tag:N3"'],
@@ -47,7 +50,7 @@ _MAC_DINH = {
         ["N5", '"tag:N5"'],
         ["N4-N5 khác", '"deck:Daily_JP::復習::漢字::N4-N5" ' + _KHONG_TAG_CAP],
     ],
-    "moi_so_luong": {},  # khoá dòng -> {"JP_VN": n, "VN_JP": n}
+    "moi_so_luong": {},  # khoá dòng -> {"JP_VN": n, "VN_JP": n, "JP_LS": n}
     "moi_lay_het": {},  # khoá dòng -> [loại đang tích lấy hết: mọi thẻ, bỏ qua số]
     # tab "Theo điểm": cùng các dòng moi_dong, thẻ đã ôn trong diem_ngay ngày, điểm trong [diem_tu, diem_den]
     "diem_ngay": 1,
@@ -55,7 +58,7 @@ _MAC_DINH = {
     "diem_tu": None,
     "diem_den": None,  # None = không giới hạn
     "diem_thu_tu": "diem",
-    "diem_loai": "",
+    "diem_loai": [],
     "diem_so_luong": {},
     "diem_lay_het": {},
 }

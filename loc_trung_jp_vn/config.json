@@ -1,6 +1,7 @@
 {
     "tag_jp_vn": "JP_VN",
     "tag_vn_jp": "VN_JP",
+    "tag_jp_ls": "JP_LS",
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
     "truong_hien_thi": ["Japan", "Mean_VI"]
 }
