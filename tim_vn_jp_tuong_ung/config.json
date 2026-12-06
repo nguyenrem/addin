@@ -3,6 +3,7 @@
     "tag_vn_jp": "VN_JP",
     "tag_jp_ls": "JP_LS",
     "dieu_kien": "(rated:1:1 or rated:1:2)",
+    "dieu_kien_them": [],
     "truong_ghep": [
         "Audio_EN",
         "Audio_JP",
@@ -10,7 +11,6 @@
         "MP4"
     ],
     "tim_goc": "",
-    "tim_dich": [],
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
     "nhom_xuat": [

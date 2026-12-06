@@ -1,9 +1,10 @@
-"""Hộp "Tạo bộ thẻ lọc theo điểm": chọn khoảng điểm và loại thẻ,
+"""Hộp "Tạo bộ thẻ lọc theo điểm": chọn khoảng điểm và các loại thẻ lấy,
 xem số note khớp, rồi mở hộp tạo bộ thẻ lọc."""
 
 import html
 
 from aqt.qt import (
+    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QGridLayout,
@@ -11,31 +12,31 @@ from aqt.qt import (
     QLabel,
     QLineEdit,
     QPushButton,
-    QRadioButton,
     QRegularExpression,
     QRegularExpressionValidator,
     QVBoxLayout,
     qconnect,
 )
 
-from .hop_thoai_chung import CONG_THUC, ten_khoang, ten_loai
+from .hop_thoai_chung import CONG_THUC, ten_khoang
 from .tab_on_hom_nay import _chu_so, _so
 
 
 class HopThoaiLocTheoDiem(QDialog):
-    """diem: {nid gốc: điểm}; cap: {nid gốc: [nid tương ứng]}; goc: loại gốc; dich: [loại đã tìm];
-    cac_loai: mọi loại theo thứ tự config (đặt tên bộ lọc); khoang: [[từ, đến, tên file, ý nghĩa]];
-    pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"."""
+    """diem: {nid gốc: điểm}; cap: {loại đích: {nid gốc: [nid tương ứng]}}; ten_goc: cách gọi thẻ gốc,
+    vd "JP_VN gốc"; dich: [loại đã tìm, theo thứ tự config]; khoang: [[từ, đến, tên file, ý nghĩa]];
+    pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"; dat_ten(các loại tương ứng lấy, kem_goc):
+    phần tên bộ lọc theo các loại lấy."""
 
-    def __init__(self, parent, diem, cap, goc, dich, cac_loai, khoang, pham_vi):
+    def __init__(self, parent, diem, cap, ten_goc, dich, khoang, pham_vi, dat_ten):
         super().__init__(parent)
-        self.diem, self.cap, self.goc, self.dich, self.khoang = diem, cap, goc, dich, khoang
-        self.cac_loai = cac_loai
+        self.diem, self.cap, self.ten_goc, self.dich, self.khoang = diem, cap, ten_goc, dich, khoang
+        self.dat_ten = dat_ten
         self.ket_qua = None  # (nids, ten gợi ý) khi bấm Tạo
         self.setWindowTitle("Tạo bộ thẻ lọc theo điểm")
 
         gioi_thieu = QLabel(
-            f"Điểm của thẻ {html.escape(goc)} {html.escape(pham_vi)} = {html.escape(CONG_THUC)}. "
+            f"Điểm của thẻ {html.escape(ten_goc)} {html.escape(pham_vi)} = {html.escape(CONG_THUC)}. "
             "Khoảng tính cả hai đầu; để trống ô <i>đến</i> = không giới hạn."
         )
         gioi_thieu.setWordWrap(True)
@@ -68,15 +69,18 @@ class HopThoaiLocTheoDiem(QDialog):
             qconnect(nut.clicked, lambda _c=False, a=tu, b=den: self._chon_khoang(a, b))
             luoi.addWidget(nut, i // 2, i % 2)
 
-        self.chon_dich = QRadioButton(f"Thẻ {' + '.join(dich)} tương ứng")
-        self.chon_goc = QRadioButton(f"Thẻ {goc} gốc")
-        self.chon_ca_hai = QRadioButton("Cả hai")
-        self.chon_dich.setChecked(True)
+        # mỗi loại tương ứng một ô tích, thêm ô thẻ gốc: tích tổ hợp nào lấy tổ hợp đó;
+        # mặc định các loại tương ứng
+        self.o_lay = {}
         hang_loai = QHBoxLayout()
         hang_loai.addWidget(QLabel("Lấy:"))
-        for o in (self.chon_dich, self.chon_goc, self.chon_ca_hai):
-            hang_loai.addWidget(o)
+        for l in dich:
+            self.o_lay[l] = QCheckBox(f"Thẻ {l} tương ứng")
+            self.o_lay[l].setChecked(True)
+        self.o_goc = QCheckBox(f"Thẻ {ten_goc}")
+        for o in [*self.o_lay.values(), self.o_goc]:
             qconnect(o.toggled, self._dem)
+            hang_loai.addWidget(o)
         hang_loai.addStretch()
 
         self.dem_nhan = QLabel()
@@ -106,33 +110,34 @@ class HopThoaiLocTheoDiem(QDialog):
     def _khoang(self):
         return _so(self.o_tu.text()) or 0, _so(self.o_den.text())
 
+    def _loai_lay(self):
+        """Các loại tương ứng đang tích."""
+        return [l for l, o in self.o_lay.items() if o.isChecked()]
+
     def _chon(self):
-        """(nids gốc khớp, nids sẽ đưa vào bộ lọc)."""
+        """(nids gốc khớp, nids sẽ đưa vào bộ lọc: thẻ gốc nếu tích, rồi thẻ tương ứng các loại đã tích)."""
         tu, den = self._khoang()
         goc = [n for n, d in self.diem.items() if d >= tu and (den is None or d <= den)]
-        dich = list(dict.fromkeys(m for n in goc for m in self.cap.get(n, [])))
-        if self.chon_goc.isChecked():
-            return goc, goc
-        if self.chon_ca_hai.isChecked():
-            return goc, list(dict.fromkeys([*goc, *dich]))
-        return goc, dich
+        lay = list(goc) if self.o_goc.isChecked() else []
+        for l in self._loai_lay():
+            lay += [m for n in goc for m in self.cap[l].get(n, [])]
+        return goc, list(dict.fromkeys(lay))
 
     def _dem(self, *_):
         goc, lay = self._chon()
-        self.dem_nhan.setText(f"<b>{len(goc)}</b> thẻ {html.escape(self.goc)} khớp → lấy <b>{len(lay)}</b> note.")
+        if not (self._loai_lay() or self.o_goc.isChecked()):
+            chu = "chưa tích loại thẻ nào để lấy."
+        else:
+            chu = f"lấy <b>{len(lay)}</b> note."
+        self.dem_nhan.setText(f"<b>{len(goc)}</b> thẻ {html.escape(self.ten_goc)} khớp → {chu}")
         self.nut_tao.setEnabled(bool(lay))
 
     def _tao(self):
         _goc, lay = self._chon()
         if not lay:
             return
-        # phần tên bộ lọc sau "Tìm", vd "VN 3.txt ≥4.5" (khoảng trùng nút chọn nhanh), "JP gốc 0-2"
-        cac = self.cac_loai
-        if self.chon_dich.isChecked():
-            loai = ten_loai(self.dich, cac)
-        elif self.chon_goc.isChecked():
-            loai = f"{ten_loai([self.goc], cac)} gốc"
-        else:
-            loai = ten_loai([self.goc, *self.dich], cac)
+        # phần tên bộ lọc sau "Tìm", vd "VN 3.txt ≥4.5" (khoảng trùng nút chọn nhanh), "JP gốc 0-2",
+        # "JP+LS 0-1", "chéo JP+VN+LS 2.txt 2.5-4"
+        loai = self.dat_ten(self._loai_lay(), self.o_goc.isChecked())
         self.ket_qua = (lay, " ".join(p for p in (loai, ten_khoang(*self._khoang(), self.khoang)) if p))
         self.accept()

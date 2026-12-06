@@ -2,10 +2,10 @@
 
 Menu JP_VN (thanh menu chính) mở cửa sổ 4 tab:
 - Thẻ Mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc.
+- Tìm + Tạo: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
+  các ô điều kiện (mặc định Again/Hard hôm nay); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - Theo điểm: như Thẻ Mới, nhưng lấy thẻ đã ôn N ngày qua có điểm quên trong một khoảng.
 - Nghe: lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
-- Tìm thẻ tương ứng: chọn loại gốc (vd JP_VN), các loại cần tìm (VN_JP, JP_LS) và điều kiện
-  (mặc định Again/Hard hôm nay), bấm Tìm để xem từng cặp, mở kết quả trong Browser.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
@@ -30,10 +30,10 @@ _MAC_DINH = {
     "tag_vn_jp": "VN_JP",
     "tag_jp_ls": "JP_LS",  # để trống = bỏ loại này
     "dieu_kien": "(rated:1:1 or rated:1:2)",
+    "dieu_kien_them": [],  # tab Tìm + Tạo: các ô điều kiện thêm, [["and" / "or", điều kiện]]
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
-    # tab Tìm: loại gốc và các loại cần tìm; trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
+    # tab Tìm + Tạo: loại gốc ("*" = Mọi loại); trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
     "tim_goc": "",
-    "tim_dich": [],
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
     "nhom_xuat": [list(d) for d in _KHOANG_MOI],
@@ -122,7 +122,7 @@ def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    action = QAction("Thẻ mới / Theo điểm / Nghe / Tìm thẻ tương ứng...", mw)
+    action = QAction("Thẻ mới / Tìm + Tạo / Theo điểm / Nghe...", mw)
     qconnect(action.triggered, _mo)
     menu.addAction(action)
 

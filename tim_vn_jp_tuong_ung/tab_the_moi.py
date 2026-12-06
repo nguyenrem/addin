@@ -140,7 +140,7 @@ class ChonLoai(QWidget):
 class NhomTheoCap:
     """Thẻ JP_LS nằm chung một deck, không chia deck theo cấp như JP_VN / VN_JP, nên dòng lọc theo deck
     (vd "N4-N5 khác") không thấy chúng. Thẻ JP_LS thuộc một dòng khi chính nó khớp câu tìm của dòng, hoặc
-    ghi chú JP_VN tương ứng của nó khớp (ghép theo truong_ghep, như tab Tìm thẻ tương ứng)."""
+    ghi chú JP_VN tương ứng của nó khớp (ghép theo truong_ghep, như tab Tìm + Tạo)."""
 
     def __init__(self, c):
         self.muon, self.nguon = c.get("tag_jp_ls") or "", c.get("tag_jp_vn") or ""
