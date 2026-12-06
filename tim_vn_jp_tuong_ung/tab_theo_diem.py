@@ -16,7 +16,7 @@ from aqt.qt import (
     qconnect,
 )
 
-from .hop_thoai_chung import CONG_THUC, Diem, tinh_diem
+from .hop_thoai_chung import CONG_THUC, Diem, ten_khoang, tinh_diem
 from .tab_on_hom_nay import _chu_so, _gon, _so
 from .tab_the_moi import THU_TU, BangChon, _nut, loc_loai, xep_the
 
@@ -116,7 +116,7 @@ class TabTheoDiem(QWidget):
 
         self.bang = BangChon(
             c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, self._ten_bo,
-            lay_het=c.get("diem_lay_het"), khoa_cot="theo_diem", mo_theo_cid=True,
+            lay_het=c.get("diem_lay_het"), khoa_cot="chon_diem", mo_theo_cid=True,
         )
         self.bang.dat_loai(self._loai_hien())
 
@@ -213,9 +213,9 @@ class TabTheoDiem(QWidget):
             nut.setText(chu if self.tho is None else f"{chu} ({sum(_trong(d, tu or 0, den) for d in diem)})")
 
     def _ten_bo(self):
-        tu, den = self._khoang()
+        """Đầu tên bộ lọc, vd "Điểm ≥2.5", "Điểm 0-1 7 ngày"."""
         n = self.o_ngay.value()
-        return f"Điểm {_chu_so(tu)}–{_chu_so(den) or '∞'}" + (f" {n} ngày" if n > 1 else "")
+        return " ".join(p for p in ("Điểm", ten_khoang(*self._khoang()), f"{n} ngày" if n > 1 else "") if p)
 
     def luu_cot(self):
         self.bang.luu_cot()

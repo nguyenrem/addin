@@ -23,8 +23,8 @@ tag N2..N5). Mỗi dòng luôn được tách thành 2 cột JP_VN và VN_JP. Th
 **moi_so_luong**: số thẻ lấy theo khoá dòng và loại, vd `{"N2": {"JP_VN": 0, "VN_JP": 10}}`; add-on tự lưu.
 Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả gom vào một bộ thẻ lọc.
 
-**moi_lay_het**: các ô đang tích "Hết" (lấy mọi thẻ của ô, bỏ qua số), vd `{"N5": ["JP_VN", "VN_JP"]}`;
-add-on tự lưu. Ô tích "Lấy toàn bộ" dưới bảng = tích "Hết" mọi ô đang hiện.
+**moi_lay_het**: các ô đang tích lấy hết (cột ô tích cạnh cột Lấy: lấy mọi thẻ của ô, bỏ qua số),
+vd `{"N5": ["JP_VN", "VN_JP"]}`; add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ cả cột.
 
 **diem_…**: tab "Theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
 `diem_ngay` = lấy thẻ đã ôn trong chừng ấy ngày (1 = hôm nay, như `rated:1`), điểm cũng tính trong chừng ấy ngày;
@@ -47,5 +47,8 @@ Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, 
 **cach_tinh_diem**: add-on tự đặt; dùng để đổi khoảng của cách tính cũ `(Again + Hard) / 2` sang khoảng mới.
 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
+
+Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP) + cấp / khoảng điểm + giờ tạo, vd
+`Mới JP N2-3 08:30`, `Điểm ≥2.5 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm JP gốc ≥2.5 22:06`.
 
 Dùng: menu **JP_VN** > "Thẻ mới / Theo điểm / Nghe / Tìm thẻ tương ứng..." (4 tab). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

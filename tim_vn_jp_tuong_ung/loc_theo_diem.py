@@ -18,7 +18,7 @@ from aqt.qt import (
     qconnect,
 )
 
-from .hop_thoai_chung import CONG_THUC
+from .hop_thoai_chung import CONG_THUC, ten_khoang, ten_loai
 from .tab_on_hom_nay import _chu_so, _so
 
 
@@ -124,7 +124,13 @@ class HopThoaiLocTheoDiem(QDialog):
         _goc, lay = self._chon()
         if not lay:
             return
-        tu, den = self._khoang()
-        loai = self.dich if self.chon_dich.isChecked() else self.goc if self.chon_goc.isChecked() else f"{self.goc}+{self.dich}"
-        self.ket_qua = (lay, f"{loai} điểm {_chu_so(tu)}–{_chu_so(den) or '∞'}")
+        # phần tên bộ lọc sau "Tìm", vd "VN ≥2.5", "JP gốc 0-1"
+        cac = [self.goc, self.dich]
+        if self.chon_dich.isChecked():
+            loai = ten_loai([self.dich], cac)
+        elif self.chon_goc.isChecked():
+            loai = f"{ten_loai([self.goc], cac)} gốc"
+        else:
+            loai = ten_loai(cac, cac)
+        self.ket_qua = (lay, " ".join(p for p in (loai, ten_khoang(*self._khoang())) if p))
         self.accept()

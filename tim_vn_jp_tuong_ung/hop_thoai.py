@@ -5,7 +5,6 @@
 - "Tìm thẻ tương ứng": chọn chiều + điều kiện, bấm Tìm, xem từng cặp, mở trong Browser."""
 
 import html
-import time
 
 from anki.errors import SearchError
 from anki.utils import ids2str
@@ -35,7 +34,7 @@ from .hop_thoai_chung import chu_thuan as _chu_thuan
 from .hop_thoai_chung import CONG_THUC, Diem, cot_keo_duoc, luu_cot, tinh_diem
 from .hop_thoai_chung import so_ngay as _so_ngay
 from .hop_thoai_chung import mo_browser as _mo_browser
-from .hop_thoai_chung import mo_tao_bo_loc
+from .hop_thoai_chung import mo_tao_bo_loc, ten_bo_loc, ten_loai
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
 from .tab_the_moi import TabTheMoi
@@ -323,11 +322,14 @@ class HopThoaiTimThe(QDialog):
             return
         goc, dich = self.goc_tag, self.dich_tag
         thieu = [n for n in kq.nids_goc if n not in kq.cap]
+        cac = [self.c["tag_jp_vn"], self.c["tag_vn_jp"]]
+        g, d = ten_loai([goc], cac), ten_loai([dich], cac)
+        # (chữ trong menu, nids, phần tên bộ lọc sau "Tìm", vd "Tìm VN 08:30")
         lua_chon = [
-            (f"Thẻ {dich} tương ứng", kq.nids, f"{dich} tương ứng"),
-            (f"Thẻ {goc} gốc", kq.nids_goc, f"{goc} gốc"),
-            (f"Cả {goc} gốc + {dich} tương ứng", list(dict.fromkeys([*kq.nids_goc, *kq.nids])), f"{goc} + {dich}"),
-            (f"Thẻ {goc} không có cặp", thieu, f"{goc} không có cặp"),
+            (f"Thẻ {dich} tương ứng", kq.nids, d),
+            (f"Thẻ {goc} gốc", kq.nids_goc, f"{g} gốc"),
+            (f"Cả {goc} gốc + {dich} tương ứng", list(dict.fromkeys([*kq.nids_goc, *kq.nids])), ten_loai(cac, cac)),
+            (f"Thẻ {goc} không có cặp", thieu, f"{g} không cặp"),
         ]
         for chu, nids, ten in lua_chon:
             action = menu.addAction(f"{chu} ({len(nids)} note)…")
@@ -349,7 +351,7 @@ class HopThoaiTimThe(QDialog):
     def _tao_bo_loc(self, nids, ten):
         if mw.col is not None and nids:
             tim = "nid:" + ",".join(str(n) for n in nids)
-            mo_tao_bo_loc(tim, f"{ten} {time.strftime('%d-%m %H:%M')}", parent=self)
+            mo_tao_bo_loc(tim, ten_bo_loc("Tìm", ten), parent=self)
 
     def _mo_goc(self):
         if self.kq and self.kq.nids_goc:

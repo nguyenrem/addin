@@ -2,6 +2,7 @@
 
 import html
 import re
+import time
 from collections import Counter, defaultdict
 from typing import NamedTuple
 
@@ -97,6 +98,48 @@ def cot_keo_duoc(bang, khoa, rong, gian_cot_cuoi=False):
 def luu_cot(bang, khoa):
     """Lưu độ rộng cột (và cột đang sắp xếp) vào profile; gọi khi đóng cửa sổ."""
     mw.pm.profile[_KHOA_COT.format(khoa)] = bang.horizontalHeader().saveState()
+
+
+def ten_bo_loc(*phan):
+    """Tên bộ thẻ lọc: tác vụ + các phần (bỏ phần trống) + giờ tạo, vd "Mới JP N2-3 08:30"."""
+    return " ".join(p for p in phan if p) + time.strftime(" %H:%M")
+
+
+def ten_loai(loai, cac_loai):
+    """Tên ngắn các loại cho tên bộ lọc: JP_VN -> JP, VN_JP -> VN, cả hai -> JP+VN."""
+    ngan = {l: l.split("_")[0] or l for l in cac_loai}
+    if len(set(ngan.values())) < len(ngan):  # tag đặt kiểu khác, rút gọn bị trùng: giữ nguyên
+        ngan = {l: l for l in cac_loai}
+    return "+".join(ngan[l] for l in cac_loai if l in loai)
+
+
+def ten_cap(dong):
+    """Cấp của các dòng đã chọn, gọn: ["N2", "N3", "N2-N3 khác"] -> "N2-3", ["N2", "N5"] -> "N2,5".
+    Dòng không có số cấp thì giữ tên."""
+    so, khac = set(), []
+    for khoa in dong:
+        cap = [int(c) for c in re.findall(r"N(\d)", khoa)]
+        if cap:
+            so.update(cap)
+        else:
+            khac.append(khoa)
+    ds, doan = sorted(so), []
+    i = 0
+    while i < len(ds):
+        j = i
+        while j + 1 < len(ds) and ds[j + 1] == ds[j] + 1:
+            j += 1
+        doan.append(str(ds[i]) if i == j else f"{ds[i]}-{ds[j]}")
+        i = j + 1
+    return " ".join(([f"N{','.join(doan)}"] if doan else []) + khac)
+
+
+def ten_khoang(tu, den):
+    """Khoảng điểm cho tên bộ lọc: "0-1", "≥2.5"; mọi điểm -> ""."""
+    tu = tu or 0
+    if den is None:
+        return f"≥{tu:g}" if tu else ""
+    return f"{tu:g}-{den:g}"
 
 
 def mo_browser(nids):

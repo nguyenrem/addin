@@ -3,7 +3,6 @@
 
 import html
 import os
-import time
 from typing import NamedTuple
 
 import aqt
@@ -43,6 +42,7 @@ from .hop_thoai_chung import (
     mo_browser,
     mo_tao_bo_loc,
     so_ngay,
+    ten_bo_loc,
     tinh_diem,
 )
 
@@ -438,7 +438,7 @@ class TabOnHomNay(QWidget):
 
     def _tao_bo_loc(self):
         if self.ds:
-            mo_tao_bo_loc(self.dk_da_loc, "Ôn lại " + time.strftime("%d-%m-%Y %H:%M"), parent=self.window())
+            mo_tao_bo_loc(self.dk_da_loc, ten_bo_loc("Nghe"), parent=self.window())
 
     # ---------- xuất ----------
 

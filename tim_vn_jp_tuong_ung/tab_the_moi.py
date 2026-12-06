@@ -6,7 +6,6 @@ Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc tr�
 
 import html
 import random
-import time
 
 import aqt
 from anki.errors import SearchError
@@ -17,10 +16,14 @@ from aqt.qt import (
     QCheckBox,
     QComboBox,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QPushButton,
+    QRect,
     QSpinBox,
+    QStyle,
+    QStyleOptionButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -30,7 +33,7 @@ from aqt.qt import (
 )
 from aqt.utils import showWarning, tooltip
 
-from .hop_thoai_chung import cot_keo_duoc, luu_cot, mo_tao_bo_loc
+from .hop_thoai_chung import cot_keo_duoc, luu_cot, mo_tao_bo_loc, ten_bo_loc, ten_cap, ten_loai
 
 # (chữ hiện, điều kiện)
 DIEU_KIEN_SAN = [
@@ -52,8 +55,13 @@ _COT_TAG = 0
 
 
 def _cot_co(j):
-    """Cột "có sẵn" của loại thứ j (0 = JP_VN, 1 = VN_JP); cột "lấy" ngay sau nó."""
-    return 1 + 2 * j
+    """Cột "có sẵn" của loại thứ j (0 = JP_VN, 1 = VN_JP); sau nó là cột "Lấy" (ô số)
+    rồi cột ô tích lấy hết (_cot_het)."""
+    return 1 + 3 * j
+
+
+def _cot_het(j):
+    return _cot_co(j) + 2
 
 
 def _browser(tim):
@@ -84,27 +92,65 @@ def xep_the(cids, thu_tu):
     return mw.col.db.list(f"select id from cards where id in {ids2str(cids)} order by type, due, ord, id")
 
 
-def _o_lay(o, het):
-    """Ô "Lấy" của bảng: ô số + ô tích "Hết"."""
+def _o_giua(w):
+    """Đặt widget vào giữa một ô bảng."""
     khung = QWidget()
     hang = QHBoxLayout(khung)
-    hang.setContentsMargins(0, 0, 4, 0)
-    hang.setSpacing(4)
-    hang.addWidget(o, 1)
-    hang.addWidget(het)
+    hang.setContentsMargins(0, 0, 0, 0)
+    hang.addWidget(w, 0, Qt.AlignmentFlag.AlignCenter)
     return khung
+
+
+class _DauCot(QHeaderView):
+    """Tiêu đề ngang của bảng. Cột có trong `tich` hiện một ô tích (không chữ) theo trạng thái
+    cả cột; bấm vào tiêu đề cột đó thì phát sectionClicked như mọi cột."""
+
+    def __init__(self, bang):
+        super().__init__(Qt.Orientation.Horizontal, bang)
+        self.tich = {}  # cột -> Qt.CheckState
+        self._mau = QCheckBox(self)  # chỉ để vẽ ô tích giống hệt QCheckBox (theo stylesheet của Anki)
+        self._mau.hide()
+        self.setSectionsClickable(True)
+        self.setHighlightSections(False)
+
+    def dat_tich(self, cot, trang_thai):
+        if self.tich.get(cot) != trang_thai:
+            self.tich[cot] = trang_thai
+            self.updateSection(cot)
+
+    def paintSection(self, painter, rect, cot):
+        painter.save()
+        super().paintSection(painter, rect, cot)
+        painter.restore()
+        trang_thai = self.tich.get(cot)
+        if trang_thai is None or not rect.isValid():
+            return
+        self._mau.ensurePolished()  # ô mẫu bị ẩn: vẫn phải nhận stylesheet
+        kieu = self._mau.style()
+        opt = QStyleOptionButton()
+        opt.initFrom(self._mau)
+        rong = kieu.pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth, opt, self._mau)
+        cao = kieu.pixelMetric(QStyle.PixelMetric.PM_IndicatorHeight, opt, self._mau)
+        opt.rect = QRect(rect.x() + (rect.width() - rong) // 2, rect.y() + (rect.height() - cao) // 2, rong, cao)
+        if trang_thai == Qt.CheckState.Checked:
+            opt.state |= QStyle.StateFlag.State_On
+        elif trang_thai == Qt.CheckState.PartiallyChecked:
+            opt.state |= QStyle.StateFlag.State_NoChange
+        else:
+            opt.state |= QStyle.StateFlag.State_Off
+        kieu.drawPrimitive(QStyle.PrimitiveElement.PE_IndicatorCheckBox, opt, painter, self._mau)
 
 
 class BangChon(QWidget):
     """Bảng nhóm × loại với ô số lượng, dòng tổng và nút tạo bộ thẻ lọc.
 
     tim(câu tìm của dòng, loại) -> câu tìm của ô; xep(cids) -> cids đã xếp; luu() lưu config;
-    ten_bo: tiền tố tên bộ lọc (chuỗi hoặc hàm trả chuỗi); lay_het: {nhóm: [loại]} các ô đang tích
-    "Hết" (lấy mọi thẻ của ô, bỏ qua số); khoa_cot: khoá lưu độ rộng cột; mo_theo_cid: nháy đúp mở
+    ten_bo: tác vụ ở đầu tên bộ lọc (chuỗi hoặc hàm trả chuỗi); lay_het: {nhóm: [loại]} các ô đang
+    tích lấy hết (mọi thẻ của ô, bỏ qua số); khoa_cot: khoá lưu độ rộng cột; mo_theo_cid: nháy đúp mở
     đúng các thẻ đã đếm (khi số đếm đã qua lọc mà câu tìm không có, vd lọc theo điểm) thay vì câu tìm."""
 
     def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
-                 khoa_cot="the_moi", mo_theo_cid=False):
+                 khoa_cot="chon_moi", mo_theo_cid=False):
         super().__init__()
         self.luu = luu
         self.tags = [khoa for khoa, _ in dong]  # khoá dòng (vd N2), cũng là khoá config
@@ -115,21 +161,26 @@ class BangChon(QWidget):
         self.khoa_cot, self.mo_theo_cid = khoa_cot, mo_theo_cid
         self.cids = {}  # (tag, loại) -> [cid], đã xếp theo thứ tự chọn
         self.o_so = {}  # (tag, loại) -> QSpinBox
-        self.o_het = {}  # (tag, loại) -> QCheckBox "Hết": lấy mọi thẻ của ô
-        self.so_tay = {}  # (tag, loại) -> số đã gõ, giữ lại trong lúc ô tích "Hết"
+        self.o_het = {}  # (tag, loại) -> QCheckBox lấy hết: mọi thẻ của ô
+        self.so_tay = {}  # (tag, loại) -> số đã gõ, giữ lại trong lúc ô tích lấy hết
         lay_het = lay_het if isinstance(lay_het, dict) else {}
 
-        self.bang = QTableWidget(len(dong), 1 + 2 * len(loai))
-        self.bang.setHorizontalHeaderLabels(["Nhóm"] + [x for l in loai for x in (l, "Lấy")])
+        self.bang = QTableWidget(len(dong), 1 + 3 * len(loai))
+        self.dau = _DauCot(self.bang)
+        self.bang.setHorizontalHeader(self.dau)
+        self.bang.setHorizontalHeaderLabels(["Nhóm"] + [x for l in loai for x in (l, "Lấy", "")])
+        for j, l in enumerate(loai):
+            self.bang.horizontalHeaderItem(_cot_het(j)).setToolTip(f"Lấy hết mọi ô cột {l} (bỏ qua số)")
+        qconnect(self.dau.sectionClicked, self._bam_dau_cot)
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.bang.verticalHeader().hide()
         # mọi cột kéo giãn được; cột Nhóm vừa đủ chữ, cột số hẹp
         chu = max(
-            [self.bang.horizontalHeader().fontMetrics().horizontalAdvance("Nhóm")]
+            [self.dau.fontMetrics().horizontalAdvance("Nhóm")]
             + [self.bang.fontMetrics().horizontalAdvance(t) for t in self.tags]
         )
-        cot_keo_duoc(self.bang, khoa_cot, [chu + 24] + [75, 90] * len(loai))
+        cot_keo_duoc(self.bang, khoa_cot, [chu + 24] + [75, 80, 34] * len(loai))
         qconnect(self.bang.cellDoubleClicked, self._mo_o)
         for hang, tag in enumerate(self.tags):
             o_ten = QTableWidgetItem(tag)
@@ -146,7 +197,7 @@ class BangChon(QWidget):
                 o.setRange(0, 99999)
                 o.setValue(int(theo_loai.get(l) or 0))
                 o.setAlignment(Qt.AlignmentFlag.AlignRight)
-                het = QCheckBox("Hết")
+                het = QCheckBox()
                 het.setToolTip("Lấy hết thẻ của ô này (bỏ qua số)")
                 if l in het_cua:
                     het.setChecked(True)
@@ -155,22 +206,18 @@ class BangChon(QWidget):
                 qconnect(o.valueChanged, self._cap_nhat_tong)
                 qconnect(het.toggled, lambda bat, k=khoa: self._doi_het(k, bat))
                 self.o_so[khoa], self.o_het[khoa] = o, het
-                self.bang.setCellWidget(hang, _cot_co(j) + 1, _o_lay(o, het))
-        if self.tags:  # cột Lấy đủ rộng cho ô số + ô tích Hết (kể cả độ rộng đã lưu từ trước)
-            can = self.bang.cellWidget(0, _cot_co(0) + 1).sizeHint().width()
+                self.bang.setCellWidget(hang, _cot_co(j) + 1, o)
+                self.bang.setCellWidget(hang, _cot_het(j), _o_giua(het))
+        if self.tags:  # cột Lấy đủ rộng cho ô số (kể cả độ rộng đã lưu từ trước)
+            can = next(iter(self.o_so.values())).sizeHint().width()
             for j in range(len(loai)):
                 cot = _cot_co(j) + 1
                 self.bang.setColumnWidth(cot, max(self.bang.columnWidth(cot), can))
 
         self.tong = QLabel()
         self.tong.setWordWrap(True)
-        self.o_toan_bo = QCheckBox("Lấy toàn bộ")
-        self.o_toan_bo.setToolTip("Tích = mọi ô lấy hết thẻ; bỏ tích = mọi ô về số đã gõ")
-        qconnect(self.o_toan_bo.clicked, self._bam_toan_bo)
         self.nut_tao = _nut("Tạo bộ thẻ lọc…", self._tao)
         hang_nut = QHBoxLayout()
-        hang_nut.addWidget(self.o_toan_bo)
-        hang_nut.addSpacing(10)
         hang_nut.addWidget(self.nut_tao)
         hang_nut.addWidget(_nut("Xem trong Browser", self._xem))
         hang_nut.addWidget(_nut("Đặt tất cả về 0", self._ve_0))
@@ -193,30 +240,27 @@ class BangChon(QWidget):
         o.setEnabled(not bat)
         self._cap_nhat_tong()
 
-    def _o_hien(self):
-        """Các ô của loại đang hiện."""
-        return [khoa for khoa in self.o_het if khoa[1] in self.hien]
+    def _bam_dau_cot(self, cot):
+        """Bấm ô tích trên tiêu đề: cột chưa tích hết thì tích cả cột, đã tích hết thì bỏ cả cột."""
+        if cot not in self.dau.tich:
+            return
+        l = self.loai[(cot - 1) // 3]
+        cac_o = [self.o_het[(tag, l)] for tag in self.tags]
+        bat = not all(o.isChecked() for o in cac_o)
+        for o in cac_o:
+            o.setChecked(bat)
 
-    def _bam_toan_bo(self, *_):
-        cac_o = self._o_hien()
-        bat = not all(self.o_het[khoa].isChecked() for khoa in cac_o)
-        for khoa in cac_o:
-            self.o_het[khoa].setChecked(bat)
-        self._hien_toan_bo()
-
-    def _hien_toan_bo(self):
-        """"Lấy toàn bộ" tích khi mọi ô đang hiện tích Hết, tích dở khi chỉ một phần."""
-        cac_o = self._o_hien()
-        n = sum(self.o_het[khoa].isChecked() for khoa in cac_o)
-        if cac_o and n == len(cac_o):
-            trang_thai = Qt.CheckState.Checked
-        elif n:
-            trang_thai = Qt.CheckState.PartiallyChecked
-        else:
-            trang_thai = Qt.CheckState.Unchecked
-        self.o_toan_bo.blockSignals(True)
-        self.o_toan_bo.setCheckState(trang_thai)
-        self.o_toan_bo.blockSignals(False)
+    def _hien_dau_cot(self):
+        """Ô tích trên tiêu đề: tích khi cả cột tích, tích dở khi một phần."""
+        for j, l in enumerate(self.loai):
+            n = sum(self.o_het[(tag, l)].isChecked() for tag in self.tags)
+            if self.tags and n == len(self.tags):
+                trang_thai = Qt.CheckState.Checked
+            elif n:
+                trang_thai = Qt.CheckState.PartiallyChecked
+            else:
+                trang_thai = Qt.CheckState.Unchecked
+            self.dau.dat_tich(_cot_het(j), trang_thai)
 
     def _ve_0(self):
         for het in self.o_het.values():
@@ -262,8 +306,8 @@ class BangChon(QWidget):
         self.hien = [l for l in self.loai if l in hien]
         for j, l in enumerate(self.loai):
             an = l not in self.hien
-            self.bang.setColumnHidden(_cot_co(j), an)
-            self.bang.setColumnHidden(_cot_co(j) + 1, an)
+            for cot in range(_cot_co(j), _cot_het(j) + 1):
+                self.bang.setColumnHidden(cot, an)
         self._cap_nhat_tong()
 
     def _ten(self, tag, l):
@@ -271,11 +315,11 @@ class BangChon(QWidget):
         return tag if len(self.hien) == 1 else f"{tag} {l}"
 
     def so_luong(self):
-        """Số đã gõ từng ô (ô đang tích Hết: số giữ lại), để lưu config."""
+        """Số đã gõ từng ô (ô đang tích lấy hết: số giữ lại), để lưu config."""
         return {tag: {l: self.so_tay.get((tag, l), self.o_so[(tag, l)].value()) for l in self.loai} for tag in self.tags}
 
     def lay_het_luu(self):
-        """{nhóm: [loại]} các ô đang tích Hết, để lưu config."""
+        """{nhóm: [loại]} các ô đang tích lấy hết, để lưu config."""
         kq = {}
         for (tag, l), het in self.o_het.items():
             if het.isChecked():
@@ -284,7 +328,7 @@ class BangChon(QWidget):
 
     def _chon(self):
         """[((tag, loại), [cid đã chọn])], thẻ đã thuộc dòng trước thì không lấy lại.
-        Ô tích Hết lấy mọi thẻ còn lại của ô."""
+        Ô tích lấy hết thì lấy mọi thẻ còn lại của ô."""
         da_lay, kq = set(), []
         for khoa, o in self.o_so.items():
             if khoa[1] not in self.hien:
@@ -300,7 +344,7 @@ class BangChon(QWidget):
         return [cid for _, ds in self._chon() for cid in ds]
 
     def _cap_nhat_tong(self, *_):
-        self._hien_toan_bo()
+        self._hien_dau_cot()
         if not self.cids:
             self.tong.setText("Bấm <b>Đếm lại</b> để đếm thẻ.")
             self.nut_tao.setEnabled(False)
@@ -310,7 +354,7 @@ class BangChon(QWidget):
         phan = []
         for (tag, l), ds in chon:
             het = self.o_het[(tag, l)].isChecked()
-            if het:  # ô số của ô tích Hết hiện số thẻ sẽ lấy
+            if het:  # ô số của ô tích lấy hết hiện số thẻ sẽ lấy
                 o = self.o_so[(tag, l)]
                 o.blockSignals(True)
                 o.setValue(len(ds))
@@ -326,18 +370,18 @@ class BangChon(QWidget):
         self.nut_tao.setEnabled(tong > 0)
 
     def _tao(self):
-        cids = self._cids_chon()
-        if not cids:
+        chon = [(khoa, ds) for khoa, ds in self._chon() if ds]
+        if not chon:
             return
         self.luu()
-        ten_bo = self.ten_bo() if callable(self.ten_bo) else self.ten_bo
-        dau = ten_bo + (f" {self.hien[0]}" if len(self.hien) == 1 else "")
-        ten = dau + " " + " ".join(
-            f"{tag if len(self.hien) == 1 else f'{tag}·{l}'}-{len(ds)}" for (tag, l), ds in self._chon() if ds
+        # tên: tác vụ + loại có lấy (JP / VN / JP+VN) + cấp các nhóm có lấy + giờ, vd "Mới JP N2-3 08:30"
+        ten = ten_bo_loc(
+            self.ten_bo() if callable(self.ten_bo) else self.ten_bo,
+            ten_loai({l for (_, l), _ in chon}, self.loai),
+            ten_cap(dict.fromkeys(tag for (tag, _), _ in chon)),
         )
-        ten = f"{ten} {time.strftime('%d-%m %H:%M')}"
-        tim = f"cid:{','.join(map(str, cids))}"
-        mo_tao_bo_loc(tim, ten, parent=self.window())
+        cids = [cid for _, ds in chon for cid in ds]
+        mo_tao_bo_loc(f"cid:{','.join(map(str, cids))}", ten, parent=self.window())
 
     def _xem(self):
         cids = self._cids_chon()
@@ -349,7 +393,7 @@ class BangChon(QWidget):
         if cot == _COT_TAG:  # cột Nhóm: mọi loại đang hiện
             l = self.hien[0] if len(self.hien) == 1 else None
         else:
-            l = self.loai[(cot - 1) // 2]
+            l = self.loai[(cot - 1) // 3]
         if not (self.mo_theo_cid and self.cids):
             _browser(self.tim(self.tim_dong[tag], l))
             return
@@ -411,7 +455,7 @@ class TabTheMoi(QWidget):
         hang_thu_tu.addStretch()
 
         self.bang_thuong = BangChon(
-            c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Thẻ mới",
+            c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Mới",
             lay_het=c.get("moi_lay_het"),
         )
         self.bang_thuong.dat_loai(self._loai_hien())
