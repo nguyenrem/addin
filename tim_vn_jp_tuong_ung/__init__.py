@@ -56,6 +56,8 @@ _MAC_DINH = {
     # khoá dòng -> số thẻ lấy, chọn chung trong các loại đang tích (config cũ {loại: số} được cộng lại)
     "moi_so_luong": {},
     "moi_lay_het": [],  # các dòng đang tích lấy hết: mọi thẻ của dòng, bỏ qua số
+    # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, vd [["JP_VN"], ["VN_JP", "JP_LS"]]; [] = gộp một bộ
+    "moi_tach": [],
     # tab "Tìm theo điểm": cùng các dòng moi_dong, thẻ đã ôn hôm nay / hôm qua / trong diem_ngay ngày qua,
     # điểm trong [diem_tu, diem_den]. diem_thoi_gian: "hom_nay" / "hom_qua" / "n_ngay"; "" = theo diem_ngay
     # (config cũ: 1 = hôm nay, hơn 1 = N ngày qua)

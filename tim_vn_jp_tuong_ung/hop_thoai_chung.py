@@ -11,7 +11,17 @@ from anki.decks import DeckId
 from anki.utils import ids2str
 from aqt import mw
 from aqt.operations import CollectionOp
-from aqt.qt import QByteArray, QDataStream, QHeaderView, QLineEdit, QStyledItemDelegate, QTableWidget, Qt
+from aqt.qt import (
+    QByteArray,
+    QDataStream,
+    QHeaderView,
+    QLineEdit,
+    QStyledItemDelegate,
+    QTableWidget,
+    Qt,
+    qconnect,
+    sip,
+)
 from aqt.utils import tooltip
 
 _RE_THE = re.compile(r"<[^>]*>")
@@ -286,14 +296,47 @@ def deck_cha():
     return cha.strip().strip('"').strip().strip(":").strip()
 
 
-def mo_tao_bo_loc(tim, ten_goi_y, parent=None):
+def _con_song(w):
+    """w nếu widget còn sống, không thì mw: giữa các bước tạo bộ lọc, cửa sổ add-on có thể đã đóng."""
+    return w if w is not None and not sip.isdeleted(w) else mw
+
+
+def _hop_loc_dang_mo():
+    """Hộp tạo / sửa bộ thẻ lọc của Anki đang mở. Anki chỉ cho một hộp: mở nữa thì nó ghi câu tìm mới
+    vào hộp đang mở (có thể là hộp đang sửa một bộ có sẵn)."""
+    o = getattr(aqt.dialogs, "_dialogs", {}).get("FilteredDeckConfigDialog")
+    return bool(o and o[1])
+
+
+def tao_nhieu_bo_loc(cac_bo, parent=None):
+    """Tạo lần lượt các bộ thẻ lọc [(câu tìm, tên gợi ý)] qua hộp của Anki: bấm Build ở hộp của bộ trước
+    thì hộp của bộ sau mới mở. Huỷ một hộp thì dừng, báo các bộ chưa tạo."""
+    if not cac_bo:
+        return
+    (tim, ten), con_lai = cac_bo[0], list(cac_bo[1:])
+
+    def tiep(da_tao):
+        if da_tao:
+            tao_nhieu_bo_loc(con_lai, parent)
+        else:
+            ds = ", ".join(f"<b>{html.escape(t)}</b>" for _, t in con_lai)
+            tooltip(f"Đã huỷ, chưa tạo: {ds}", period=6000, parent=_con_song(parent))
+
+    mo_tao_bo_loc(tim, ten, parent=parent, tiep=tiep if con_lai else None)
+
+
+def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None):
     """Tạo bộ thẻ lọc từ câu tìm kiếm `tim`, đặt trong deck_cha().
 
     Thẻ đang nằm trong bộ thẻ lọc khác sẽ bị Anki bỏ qua, nên LUÔN đưa chúng về deck
     gốc trước (một bước Edit > Undo), rồi mới mở hộp tạo bộ thẻ lọc của Anki, điền sẵn
     tìm kiếm, tên gợi ý (sau tên deck cha) và giới hạn đủ lấy hết thẻ.
+    tiep(da_tao): gọi khi hộp đóng, True nếu đã bấm Build (bộ đã tạo), False nếu huỷ.
     """
-    parent = parent or mw
+    parent = _con_song(parent)
+    if _hop_loc_dang_mo():
+        tooltip("Hộp tạo bộ thẻ lọc của Anki đang mở: bấm Build hoặc đóng nó trước.", parent=parent)
+        return
     cids = mw.col.find_cards(tim)
     if not cids:
         tooltip("Không có thẻ nào.", parent=parent)
@@ -306,7 +349,7 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None):
     if not bi_giu:
         if ghi_chu_khoa:
             tooltip(ghi_chu_khoa[4:], period=5000, parent=parent)
-        _mo_hop_loc(tim, ten_goi_y, len(cids))
+        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep)
         return
 
     theo_bo_loc = Counter(did for _, did, _ in bi_giu)
@@ -328,14 +371,14 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None):
         tooltip(
             f"Đã đưa <b>{len(bi_giu)} thẻ</b> từ bộ thẻ lọc khác về deck gốc:<br>{ds}{ghi_chu_khoa}",
             period=8000,
-            parent=parent,
+            parent=_con_song(parent),
         )
-        _mo_hop_loc(tim, ten_goi_y, len(cids))
+        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep)
 
     CollectionOp(parent, dua_ve).success(xong).run_in_background()
 
 
-def _mo_hop_loc(tim, ten_goi_y, so_the):
+def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None):
     from aqt import gui_hooks
 
     def da_nap(hop, deck):
@@ -350,6 +393,11 @@ def _mo_hop_loc(tim, ten_goi_y, so_the):
         o.setFocus()
         # chọn sẵn phần tên sau deck cha: gõ đè chỉ đổi tên, bộ lọc vẫn nằm trong deck cha
         o.setSelection(len(ten) - len(ten_goi_y), len(ten_goi_y))
+        if tiep:
+            # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X:
+            # reject. Gọi tiep sau khi hộp đóng hẳn, để hộp kế tiếp mở được.
+            qconnect(hop.accepted, lambda: mw.progress.single_shot(0, lambda: tiep(True)))
+            qconnect(hop.rejected, lambda: mw.progress.single_shot(0, lambda: tiep(False)))
 
     gui_hooks.filtered_deck_dialog_did_load_deck.append(da_nap)
     try:

@@ -46,6 +46,13 @@ Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả
 **moi_lay_het**: các dòng đang tích lấy hết (ô tích cạnh cột Lấy: lấy mọi thẻ của nhóm, bỏ qua số), vd `["N5"]`;
 add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ mọi dòng.
 
+**moi_tach**: ô chọn cạnh nút "Tạo bộ thẻ lọc…" của tab "Tạo thẻ mới": `[]` = gộp mọi thẻ đã chọn vào một bộ,
+hoặc tách theo loại thành nhiều bộ, vd `[["JP_VN"], ["VN_JP", "JP_LS"]]` (ô chọn ghi `JP_VN | VN_JP + JP_LS`).
+Thẻ vẫn chọn như khi gộp (số Lấy tính chung các loại đang tích), rồi chia theo loại: thẻ JP_VN vào bộ thứ nhất,
+thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lần chọn (dòng tổng ghi rõ, vd `vào 2 bộ: JP 89, VN+LS 177`).
+Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
+bộ thứ hai không tạo. Add-on tự lưu.
+
 **diem_…**: tab "Tìm theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
 `diem_thoi_gian` = lấy thẻ đã ôn lúc nào: `hom_nay` (`rated:1`), `hom_qua` (`prop:rated=-1`) hoặc `n_ngay` = trong
 `diem_ngay` ngày qua, tính cả hôm nay (`rated:N`); điểm cũng chỉ tính các lần bấm trong khoảng đó. Trống = theo
@@ -75,7 +82,8 @@ thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ 
 đó). Deck chưa có thì Anki tự tạo; deck này phải là deck thường, không phải bộ thẻ lọc. Để trống = tạo ở ngoài cùng.
 
 Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS = JP_LS) + cấp / khoảng điểm + giờ tạo, vd
-`Mới JP N2-3 08:30`, `Mới JP+VN+LS N4-5 08:35`, `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm VN+LS 22:05`,
+`Mới JP N2-3 08:30`, `Mới JP+VN+LS N4-5 08:35` (tách JP_VN | VN_JP + JP_LS: `Mới JP N4-5 08:35` và
+`Mới VN+LS N4-5 08:35`), `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm VN+LS 22:05`,
 `Tìm JP gốc 0-2 22:06`. Tìm từ Mọi loại thì có chữ `chéo`: `Tìm chéo JP+VN+LS 22:07` (thẻ tương ứng),
 `Tìm chéo JP+VN+LS kèm gốc 22:07`; chỉ thẻ gốc: `Tìm JP+VN+LS gốc 22:07`.
 Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
