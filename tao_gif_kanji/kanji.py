@@ -79,6 +79,11 @@ def doc_net(svg):
     return [d for _, d in net]
 
 
+def biet_khong_co(k):
+    """KanjiVG đã trả 404 cho kanji này trong phiên Anki hiện tại."""
+    return k in _DA_TAI and _DA_TAI[k] is None
+
+
 def tai_svg(k, cho=15):
     """Tải SVG của kanji từ KanjiVG (GitHub). Trả bytes, hoặc None nếu KanjiVG không có (404).
     Lỗi mạng thử lại 3 lần (chờ 0.6 s, 1.2 s) rồi mới báo lỗi."""

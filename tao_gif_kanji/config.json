@@ -5,5 +5,7 @@
     "kich_thuoc": 300,
     "ms_moi_net": 600,
     "ms_giu_cuoi": 2000,
-    "ghi_de_gif": false
+    "ghi_de_gif": false,
+    "chi_dien_trong": false,
+    "phim_tat": "Ctrl+Alt+G"
 }
