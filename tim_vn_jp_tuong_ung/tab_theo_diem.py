@@ -1,6 +1,6 @@
-"""Tab "Tìm theo điểm": thẻ đã ôn trong N ngày qua có điểm (hop_thoai_chung.Diem, tính riêng từng thẻ)
-trong một khoảng; chọn số thẻ theo nhóm, lấy chung trong các loại đang tích như tab Tạo thẻ mới, rồi gom
-vào MỘT bộ thẻ lọc mới.
+"""Tab "Tìm theo điểm": thẻ đã ôn hôm nay / hôm qua / trong N ngày qua có điểm (hop_thoai_chung.Diem, tính
+riêng từng thẻ, chỉ từ các lần bấm trong chừng ấy ngày) trong một khoảng; chọn số thẻ theo nhóm, lấy chung
+trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới.
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
 from aqt import mw
@@ -17,12 +17,14 @@ from aqt.qt import (
     qconnect,
 )
 
-from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, tinh_diem
+from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, ten_ngay, tinh_diem
 from .tab_on_hom_nay import _chu_so, _gon, _so
 from .tab_the_moi import THU_TU, BangChon, ChonLoai, NhomTheoCap, _nut, loc_loai, xep_the
 
 # (chữ hiện, khoá config)
 THU_TU_DIEM = [("Điểm cao trước", "diem"), *THU_TU]
+# đã ôn lúc nào (chữ hiện, khoá config diem_thoi_gian); "n_ngay" = trong diem_ngay ngày qua, tính cả hôm nay
+THOI_GIAN = [("Hôm nay", "hom_nay"), ("Hôm qua", "hom_qua"), ("Trong N ngày qua", "n_ngay")]
 _CHUA_BAM = Diem()
 
 
@@ -46,22 +48,32 @@ class TabTheoDiem(QWidget):
 
     def _dung_giao_dien(self):
         c = self.c
+        self.chon_ngay = QComboBox()
+        self.chon_ngay.addItems([chu for chu, _ in THOI_GIAN])
+        self.chon_ngay.setCurrentIndex([k for _, k in THOI_GIAN].index(self._thoi_gian_da_luu()))
+        self.chon_ngay.setToolTip(
+            "Lấy thẻ đã ôn trong khoảng này (hôm nay = rated:1, hôm qua = prop:rated=-1). "
+            "Điểm cũng chỉ tính các lần bấm trong khoảng này."
+        )
+        qconnect(self.chon_ngay.activated, self._doi_ngay)
         self.o_ngay = QSpinBox()
-        self.o_ngay.setRange(1, 365)
-        self.o_ngay.setValue(int(c.get("diem_ngay") or 1))
+        self.o_ngay.setRange(2, 365)
+        n = int(c.get("diem_ngay") or 0)
+        self.o_ngay.setValue(n if n >= 2 else 7)
         self.o_ngay.setSuffix(" ngày")
-        self.o_ngay.setToolTip("1 = hôm nay (giống rated:1). Điểm cũng tính trong chừng ấy ngày.")
+        self.o_ngay.setToolTip("Tính cả hôm nay, vd 2 = hôm nay và hôm qua (giống rated:2).")
         self.o_ngay.setKeyboardTracking(False)  # gõ xong (Enter / rời ô) mới đếm lại
         qconnect(self.o_ngay.valueChanged, lambda _n: self.dem())
+        self.o_ngay.setVisible(self._thoi_gian() == "n_ngay")
 
         self.o_dk = QLineEdit(c.get("diem_dieu_kien") or "")
         self.o_dk.setPlaceholderText("Điều kiện thêm, cú pháp tìm kiếm của Anki (không bắt buộc)")
         qconnect(self.o_dk.returnPressed, self.dem)
 
         hang_dk = QHBoxLayout()
-        hang_dk.addWidget(QLabel("Đã ôn trong"))
+        hang_dk.addWidget(QLabel("Đã ôn:"))
+        hang_dk.addWidget(self.chon_ngay)
         hang_dk.addWidget(self.o_ngay)
-        hang_dk.addWidget(QLabel("qua"))
         hang_dk.addSpacing(20)
         hang_dk.addWidget(self.o_dk, 1)
         hang_dk.addWidget(_nut("Đếm lại", self.dem))
@@ -78,7 +90,7 @@ class TabTheoDiem(QWidget):
             qconnect(o.editingFinished, self.luu)
         nhan = QLabel("Điểm từ")
         nhan.setToolTip(
-            f"Điểm của thẻ = {CONG_THUC}, tính trong số ngày ở trên. "
+            f"Điểm của thẻ = {CONG_THUC}, chỉ tính các lần bấm trong khoảng ngày ở trên. "
             "Khoảng tính cả hai đầu; để trống ô đến = không giới hạn."
         )
         hang_diem = QHBoxLayout()
@@ -146,6 +158,30 @@ class TabTheoDiem(QWidget):
     def _khoang(self):
         return _so(self.o_tu.text()) or 0, _so(self.o_den.text())
 
+    def _thoi_gian_da_luu(self):
+        """diem_thoi_gian đã lưu; trống (config cũ chỉ có diem_ngay): 1 ngày = hôm nay, hơn = N ngày qua."""
+        tg = self.c.get("diem_thoi_gian")
+        if tg in [k for _, k in THOI_GIAN]:
+            return tg
+        return "n_ngay" if int(self.c.get("diem_ngay") or 1) > 1 else "hom_nay"
+
+    def _thoi_gian(self):
+        return THOI_GIAN[self.chon_ngay.currentIndex()][1]
+
+    def _ngay(self):
+        """(khoảng ngày như hop_thoai_chung.khoang_ngay, điều kiện rated tương ứng)."""
+        tg = self._thoi_gian()
+        if tg == "hom_qua":
+            return (2, 1), "prop:rated=-1"
+        if tg == "n_ngay":
+            n = self.o_ngay.value()
+            return (n, 0), f"rated:{n}"
+        return (1, 0), "rated:1"
+
+    def _doi_ngay(self, _i):
+        self.o_ngay.setVisible(self._thoi_gian() == "n_ngay")
+        self.dem()
+
     def _loai_hien(self):
         return self.chon_loai.chon()
 
@@ -163,7 +199,7 @@ class TabTheoDiem(QWidget):
     def _tim(self, tim_dong, loai):
         dk = self.o_dk.text().strip()
         return (
-            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai)} rated:{self.o_ngay.value()}"
+            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai)} {self._ngay()[1]}"
             " -is:suspended -is:buried" + (f" ({dk})" if dk else "")
         )
 
@@ -186,8 +222,7 @@ class TabTheoDiem(QWidget):
             self._cap_nhat_nut_nhanh()
             return
         tat_ca = {cid for ds in tho.values() for cid in ds}
-        tu_luc = (mw.col.sched.day_cutoff - 86400 * self.o_ngay.value()) * 1000
-        self.diem = tinh_diem(tu_luc, cids=tat_ca, theo_the=True) if tat_ca else {}
+        self.diem = tinh_diem(self._ngay()[0], cids=tat_ca, theo_the=True) if tat_ca else {}
         self.tho = tho
         self._loc()
         self._cap_nhat_nut_nhanh()
@@ -210,16 +245,17 @@ class TabTheoDiem(QWidget):
             nut.setText(chu if self.tho is None else f"{chu} ({sum(_trong(d, tu or 0, den) for d in diem)})")
 
     def _ten_bo(self):
-        """Đầu tên bộ lọc, vd "Điểm 2.txt 2.5-4" (khoảng trùng nút chọn nhanh), "Điểm ≥3", "Điểm 0-1 7 ngày"."""
-        n = self.o_ngay.value()
+        """Đầu tên bộ lọc, vd "Điểm 2.txt 2.5-4" (khoảng trùng nút chọn nhanh), "Điểm ≥3", "Điểm 0-1 hôm qua",
+        "Điểm 0-1 7 ngày"."""
         khoang = ten_khoang(*self._khoang(), self.c.get("nhom_xuat"))
-        return " ".join(p for p in ("Điểm", khoang, f"{n} ngày" if n > 1 else "") if p)
+        return " ".join(p for p in ("Điểm", khoang, ten_ngay(self._ngay()[0])) if p)
 
     def luu_cot(self):
         self.bang.luu_cot()
 
     def luu(self):
         c = self.c
+        c["diem_thoi_gian"] = self._thoi_gian()
         c["diem_ngay"] = self.o_ngay.value()
         c["diem_dieu_kien"] = self.o_dk.text().strip()
         c["diem_tu"] = _gon(_so(self.o_tu.text()))

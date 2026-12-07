@@ -2,8 +2,10 @@
 Để trống `tag_jp_ls` thì bỏ loại JP_LS ở mọi tab.
 
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
-Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "Tất cả thẻ" = để trống = mọi thẻ của
-loại gốc, không lọc gì.
+Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`
+(`prop:rated=-1:1` = hôm qua bấm Again, `prop:rated=-1:2` = Hard). Mẫu "Tất cả thẻ" = để trống = mọi thẻ của
+loại gốc, không lọc gì. Cột Again / Hard / Điểm đếm các lần bấm trong đúng khoảng ngày của điều kiện (hôm nay,
+hôm qua, 7 ngày qua; không có rated = mọi lúc).
 
 **dieu_kien_them**: các ô điều kiện thêm (nút "+ Thêm điều kiện"), mỗi ô `["and" hoặc "or", điều kiện]`, vd
 `[["and", "tag:N2"], ["or", "rated:1:1"]]`. Gộp từ trên xuống, mỗi ô nối với cả phần phía trên nó:
@@ -45,7 +47,9 @@ Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả
 add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ mọi dòng.
 
 **diem_…**: tab "Tìm theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
-`diem_ngay` = lấy thẻ đã ôn trong chừng ấy ngày (1 = hôm nay, như `rated:1`), điểm cũng tính trong chừng ấy ngày;
+`diem_thoi_gian` = lấy thẻ đã ôn lúc nào: `hom_nay` (`rated:1`), `hom_qua` (`prop:rated=-1`) hoặc `n_ngay` = trong
+`diem_ngay` ngày qua, tính cả hôm nay (`rated:N`); điểm cũng chỉ tính các lần bấm trong khoảng đó. Trống = theo
+`diem_ngay` (config cũ: 1 = hôm nay);
 `diem_dieu_kien` = điều kiện thêm (không bắt buộc); `diem_tu` / `diem_den` = khoảng điểm (`null` = 0 / không giới hạn),
 điểm tính riêng từng thẻ theo công thức ở **nhom_xuat**; `diem_thu_tu`: `diem` (điểm cao trước) hoặc như `moi_thu_tu`;
 `diem_loai`, `diem_so_luong`, `diem_lay_het`: như `moi_loai`, `moi_so_luong`, `moi_lay_het` (dòng của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
@@ -76,5 +80,11 @@ Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS 
 `Tìm chéo JP+VN+LS kèm gốc 22:07`; chỉ thẻ gốc: `Tìm JP+VN+LS gốc 22:07`.
 Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
 mọi điểm: `Điểm tất cả …`. Mọi nhóm có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
+Thẻ ôn không phải hôm nay thì tên kèm ngày: `Tìm VN hôm qua 08:30`, `Điểm ≥3 7 ngày JP N2 21:10`, `Nghe hôm qua 22:00`.
+
+**Xoá bộ thẻ lọc…** (nút ở cả 4 tab): liệt kê các bộ thẻ lọc trong **deck_bo_loc** (và bộ thẻ lọc ở nơi khác có tên
+kiểu trên, vd tạo trước khi có deck_bo_loc), cột Tab = tab đã tạo, Số thẻ (0 = đã học hết), Tạo lúc; các bộ của tab
+đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ; hoàn tác bằng Edit > Undo.
+Deck thường không bao giờ bị liệt kê.
 
 Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

@@ -16,6 +16,7 @@ from aqt.utils import tooltip
 
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_RATED = re.compile(r"rated:(\d+)", re.I)
+_RE_PROP_RATED = re.compile(r"prop:rated(>=|<=|!=|=|>|<)(-?\d+)", re.I)
 _KHOA_COT = "jp_vn_cot_{}"  # khoá lưu độ rộng cột trong profile
 _RE_KHOANG_TRANG = re.compile(r"\s+")
 
@@ -39,10 +40,54 @@ def chu_thuan(noi_dung):
     return _RE_KHOANG_TRANG.sub(" ", text).strip()
 
 
-def so_ngay(dieu_kien):
-    """Số ngày của rated:N trong điều kiện (lấy N lớn nhất); None = không có rated."""
-    so = [int(n) for n in _RE_RATED.findall(dieu_kien or "")]
-    return min(max(so), 365) if so else None
+def khoang_ngay(dieu_kien):
+    """Khoảng ngày mà các điều kiện rated trong `dieu_kien` nhắc tới, dạng (a, b): các lần bấm từ đầu ngày
+    a - 1 ngày trước tới hết ngày b ngày trước (0 = hôm nay), giống cách Anki tính:
+    rated:N -> (N, 0); prop:rated=-1 (hôm qua) -> (2, 1); prop:rated=-K -> (K + 1, K);
+    prop:rated>-K -> (K, 0); prop:rated>=-K -> (K + 1, 0). Nhiều điều kiện thì lấy khoảng bao hết.
+    None = không có rated (hoặc chỉ có dạng không chặn đầu như prop:rated<-K): tính mọi lúc."""
+    dk = dieu_kien or ""
+    cac = [(min(max(int(n), 1), 365), 0) for n in _RE_RATED.findall(dk)]
+    for dau, so in _RE_PROP_RATED.findall(dk):
+        k = -int(so)
+        if k < 0:  # prop:rated=1: Anki báo lỗi
+            continue
+        if dau == "=":
+            cac.append((k + 1, k))
+        elif dau == ">" and k:
+            cac.append((k, 0))
+        elif dau == ">=":
+            cac.append((k + 1, 0))
+    if not cac:
+        return None
+    return max(a for a, _ in cac), min(b for _, b in cac)
+
+
+def chu_ngay(khoang, ngan=False):
+    """Chữ cho khoảng ngày (khoang_ngay): "hôm nay", "hôm qua", "trong 7 ngày qua" (ngan: "7 ngày"),
+    "3 ngày trước"; None = "mọi lúc"."""
+    if khoang is None:
+        return "mọi lúc"
+    a, b = khoang
+    if a - b == 1:
+        return {0: "hôm nay", 1: "hôm qua"}.get(b, f"{b} ngày trước")
+    if b == 0:
+        return f"{a} ngày" if ngan else f"trong {a} ngày qua"
+    return f"{b}–{a - 1} ngày trước" if ngan else f"từ {a - 1} đến {b} ngày trước"
+
+
+def ten_ngay(khoang):
+    """Phần ngày trong tên bộ thẻ lọc: hôm nay / mọi lúc thì bỏ, còn lại vd "hôm qua", "7 ngày"."""
+    return "" if khoang in (None, (1, 0)) else chu_ngay(khoang, ngan=True)
+
+
+def _moc(khoang):
+    """(từ, đến) theo ms (id của revlog) của khoảng ngày; đến None = không chặn."""
+    if khoang is None:
+        return 0, None
+    a, b = khoang
+    cuoi_ngay = mw.col.sched.day_cutoff  # hết hôm nay
+    return (cuoi_ngay - 86400 * a) * 1000, ((cuoi_ngay - 86400 * b) * 1000 if b else None)
 
 
 CONG_THUC = "Again + 0.5 × Hard, +1 nếu lần bấm cuối vẫn là Again (chưa nhớ ra)"
@@ -69,16 +114,19 @@ class Diem(NamedTuple):
         return " + ".join(phan) + f" = {self.diem:g}"
 
 
-def tinh_diem(tu_luc, cids=None, nids=None, theo_the=False):
-    """{nid: Diem} từ các lần bấm (revlog) kể từ tu_luc (ms), của các thẻ `cids`
-    hoặc mọi thẻ của các note `nids`. Note có nhiều thẻ thì cộng các thẻ.
+def tinh_diem(khoang, cids=None, nids=None, theo_the=False):
+    """{nid: Diem} từ các lần bấm (revlog) trong khoảng ngày `khoang` (khoang_ngay; None = mọi lúc),
+    của các thẻ `cids` hoặc mọi thẻ của các note `nids`. Note có nhiều thẻ thì cộng các thẻ.
+    "Chưa nhớ ra" xét lần bấm cuối trong khoảng (vd hôm qua: cuối hôm qua vẫn Again).
     theo_the=True: trả {cid: Diem}, điểm riêng từng thẻ."""
     loc = f"r.cid in {ids2str(cids)}" if cids is not None else f"c.nid in {ids2str(nids)}"
+    tu, den = _moc(khoang)
+    gioi_han = [tu] if den is None else [tu, den]
     the = {}  # cid -> [nid, again, hard, nút bấm cuối]
     for nid, cid, ease in mw.col.db.all(
         "select c.nid, r.cid, r.ease from revlog r join cards c on c.id = r.cid "
-        f"where r.id >= ? and r.ease > 0 and {loc} order by r.id",
-        tu_luc,
+        f"where r.id >= ?{'' if den is None else ' and r.id < ?'} and r.ease > 0 and {loc} order by r.id",
+        *gioi_han,
     ):
         t = the.setdefault(cid, [nid, 0, 0, 0])
         if ease == 1:
@@ -162,6 +210,15 @@ def _so_cot_da_luu(trang_thai):
 def luu_cot(bang, khoa):
     """Lưu độ rộng cột (và cột đang sắp xếp) vào profile; gọi khi đóng cửa sổ."""
     mw.pm.profile[_KHOA_COT.format(khoa)] = bang.horizontalHeader().saveState()
+
+
+def vua_tieu_de(bang, *cot):
+    """Nới các cột `cot` cho vừa chữ tiêu đề (khi chữ đổi, vd "Again hôm qua"); cột rộng hơn thì giữ."""
+    dau = bang.horizontalHeader()
+    for c in cot:
+        can = dau.fontMetrics().horizontalAdvance(bang.horizontalHeaderItem(c).text()) + 24
+        if bang.columnWidth(c) < can:
+            bang.setColumnWidth(c, can)
 
 
 def ten_bo_loc(*phan):

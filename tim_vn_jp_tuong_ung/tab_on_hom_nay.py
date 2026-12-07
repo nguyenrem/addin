@@ -36,15 +36,19 @@ from aqt.utils import showWarning, tooltip
 from .hop_thoai_chung import (
     CONG_THUC,
     Diem,
+    chu_ngay,
     chu_thuan,
     cot_keo_duoc,
+    khoang_ngay,
     luu_cot,
     mo_browser,
     mo_tao_bo_loc,
-    so_ngay,
     ten_bo_loc,
+    ten_ngay,
     tinh_diem,
+    vua_tieu_de,
 )
+from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (khoá config, chữ hiện, mặc định) — giống hộp Export của Anki
 TUY_CHON_XUAT = [
@@ -93,8 +97,8 @@ class Dong(NamedTuple):
     nid: int
     ten: str
     deck: str
-    again: int  # số lần bấm Again (rated:N:1, N theo điều kiện, mặc định hôm nay)
-    hard: int  # số lần bấm Hard (rated:N:2)
+    again: int  # số lần bấm Again trong khoảng ngày của rated trong điều kiện (mặc định hôm nay)
+    hard: int  # số lần bấm Hard, cùng khoảng ngày
     chua_nho: int  # số thẻ có lần bấm cuối vẫn là Again
 
     @property
@@ -125,6 +129,7 @@ class TabOnHomNay(QWidget):
         self.luu_cau_hinh = luu_cau_hinh
         self.ds = []  # [Dong], đã lọc
         self.theo_nid = {}
+        self.khoang = (1, 0)  # khoảng ngày tính điểm của lần lọc gần nhất (khoang_ngay)
         self._dung_giao_dien()
 
     def luu_cot(self):
@@ -150,7 +155,7 @@ class TabOnHomNay(QWidget):
         self.tom_tat.setWordWrap(True)
 
         self.bang = QTableWidget(0, 6)
-        self.bang.setHorizontalHeaderLabels(["Thẻ", "Deck", "rated:1:1", "rated:1:2", "Điểm", "File"])
+        self.bang.setHorizontalHeaderLabels(["Thẻ", "Deck", "Again hôm nay", "Hard hôm nay", "Điểm", "File"])
         self.bang.horizontalHeaderItem(_COT_DIEM).setToolTip(f"{CONG_THUC}. Dùng để chia file.")
         self.bang.setSortingEnabled(True)  # bấm tiêu đề cột để sắp xếp
         self.bang.sortByColumn(_COT_DIEM, Qt.SortOrder.DescendingOrder)
@@ -158,17 +163,23 @@ class TabOnHomNay(QWidget):
         self.bang.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.bang.verticalHeader().hide()
         # mọi cột kéo giãn được, lần sau nhớ độ rộng (không dùng ResizeToContents: rất giật)
-        cot_keo_duoc(self.bang, "nghe", [280, 200, 75, 75, 75, 110])
+        cot_keo_duoc(self.bang, "nghe", [280, 200, 105, 105, 75, 110])
         qconnect(self.bang.cellDoubleClicked, self._mo_dong)
 
         self.nut_browser = QPushButton("Mở trong Browser")
         self.nut_bo_loc = QPushButton("Tạo bộ thẻ lọc…")
-        for nut, ham in ((self.nut_browser, self._mo_browser), (self.nut_bo_loc, self._tao_bo_loc)):
+        nut_xoa_bo_loc = QPushButton("Xoá bộ thẻ lọc…")
+        for nut, ham in (
+            (self.nut_browser, self._mo_browser),
+            (self.nut_bo_loc, self._tao_bo_loc),
+            (nut_xoa_bo_loc, lambda: mo_xoa_bo_loc(self.window(), "Nghe")),
+        ):
             nut.setAutoDefault(False)
             qconnect(nut.clicked, ham)
         hang_nut = QHBoxLayout()
         hang_nut.addWidget(self.nut_browser)
         hang_nut.addWidget(self.nut_bo_loc)
+        hang_nut.addWidget(nut_xoa_bo_loc)
         hang_nut.addStretch()
 
         bo_cuc = QVBoxLayout(self)
@@ -354,12 +365,14 @@ class TabOnHomNay(QWidget):
         if did_cua:
             ten = {nid: chu_thuan(s) for nid, s in mw.col.db.all(
                 f"select id, sfld from notes where id in {ids2str(did_cua)}")}
-        # điểm từ các lần bấm trong N ngày của rated:N trong điều kiện (không có rated = hôm nay),
-        # cộng các thẻ của cùng note; cột Again/Hard giống rated:N:1 / rated:N:2
-        n = so_ngay(dk) or 1
-        self.bang.horizontalHeaderItem(2).setText(f"rated:{n}:1")
-        self.bang.horizontalHeaderItem(3).setText(f"rated:{n}:2")
-        dem = tinh_diem((mw.col.sched.day_cutoff - 86400 * n) * 1000, cids=cids) if cids else {}
+        # điểm từ các lần bấm trong khoảng ngày của rated trong điều kiện (rated:N = N ngày qua,
+        # prop:rated=-1 = hôm qua; không có rated = hôm nay), cộng các thẻ của cùng note
+        self.khoang = khoang_ngay(dk) or (1, 0)
+        ngan = chu_ngay(self.khoang, ngan=True)
+        self.bang.horizontalHeaderItem(2).setText(f"Again {ngan}")
+        self.bang.horizontalHeaderItem(3).setText(f"Hard {ngan}")
+        vua_tieu_de(self.bang, 2, 3)
+        dem = tinh_diem(self.khoang, cids=cids) if cids else {}
         ten_deck = {}
         for did in set(did_cua.values()):
             ten_deck[did] = mw.col.decks.name_if_exists(DeckId(did)) or "?"
@@ -439,7 +452,7 @@ class TabOnHomNay(QWidget):
 
     def _tao_bo_loc(self):
         if self.ds:
-            mo_tao_bo_loc(self.dk_da_loc, ten_bo_loc("Nghe"), parent=self.window())
+            mo_tao_bo_loc(self.dk_da_loc, ten_bo_loc("Nghe", ten_ngay(self.khoang)), parent=self.window())
 
     # ---------- xuất ----------
 

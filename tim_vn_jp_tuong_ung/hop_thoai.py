@@ -34,20 +34,23 @@ from aqt.utils import restoreGeom, saveGeom, tooltip
 
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import chu_thuan as _chu_thuan
-from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, cot_keo_duoc, luu_cot, tinh_diem
-from .hop_thoai_chung import so_ngay as _so_ngay
+from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser as _mo_browser
-from .hop_thoai_chung import mo_tao_bo_loc, ten_bo_loc, ten_loai
+from .hop_thoai_chung import mo_tao_bo_loc, ten_bo_loc, ten_loai, ten_ngay, vua_tieu_de
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
 from .tab_the_moi import TabTheMoi
 from .tab_theo_diem import TabTheoDiem
+from .xoa_bo_loc import mo_xoa_bo_loc
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
 DIEU_KIEN_SAN = [
     ("Again/Hard hôm nay", "(rated:1:1 or rated:1:2)"),
     ("Again hôm nay", "rated:1:1"),
     ("Đã ôn hôm nay", "rated:1"),
+    ("Again/Hard hôm qua", "(prop:rated=-1:1 or prop:rated=-1:2)"),
+    ("Again hôm qua", "prop:rated=-1:1"),
+    ("Đã ôn hôm qua", "prop:rated=-1"),
     ("Again/Hard 7 ngày qua", "(rated:7:1 or rated:7:2)"),
     ("Tất cả thẻ", ""),
 ]
@@ -101,6 +104,7 @@ class HopThoaiTimThe(QDialog):
         # các loại thực sự làm gốc (một loại, hoặc mọi loại khi tìm chéo)
         self.goc_tag, self.dich_tags, self.dk_da_tim, self.nguon = "", [], None, []
         self.tim_cheo = False
+        self.khoang = None  # khoảng ngày của rated trong điều kiện đã tìm (khoang_ngay)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(f"Tạo bộ thẻ lọc — {' ↔ '.join(self.cac_loai)}")
         self._dung_giao_dien()
@@ -195,16 +199,18 @@ class HopThoaiTimThe(QDialog):
         self.menu_bo_loc = QMenu(self.nut_bo_loc)
         qconnect(self.menu_bo_loc.aboutToShow, self._dung_menu_bo_loc)
         self.nut_bo_loc.setMenu(self.menu_bo_loc)
+        self.nut_xoa_bo_loc = QPushButton("Xoá bộ thẻ lọc…")
         for nut, ham in (
             (self.nut_mo_dich, self._mo_dich),
             (self.nut_mo_thieu, self._mo_thieu),
             (self.nut_mo_goc, self._mo_goc),
+            (self.nut_xoa_bo_loc, lambda: mo_xoa_bo_loc(self, "Tìm")),
         ):
             nut.setAutoDefault(False)
             qconnect(nut.clicked, ham)
         self._bat_nut()
         hang_nut = QHBoxLayout()
-        for nut in (self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc):
+        for nut in (self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.nut_xoa_bo_loc):
             hang_nut.addWidget(nut)
         hang_nut.addStretch()
 
@@ -482,26 +488,23 @@ class HopThoaiTimThe(QDialog):
                 nid: _chu_thuan(sfld)
                 for nid, sfld in mw.col.db.all(f"select id, sfld from notes where id in {ids2str(tat_ca)}")
             }
-        # 2 cột đếm số lần bấm Again / Hard của thẻ gốc, theo số ngày của rated:N trong điều kiện
-        so_ngay = _so_ngay(self.dk_da_tim)
-        if so_ngay is None:
-            tieu_de = ["Again (mọi lúc)", "Hard (mọi lúc)"]
-            tu_luc = 0
-        else:
-            tieu_de = [f"rated:{so_ngay}:1", f"rated:{so_ngay}:2"]
-            tu_luc = (mw.col.sched.day_cutoff - 86400 * so_ngay) * 1000
-        dem = tinh_diem(tu_luc, nids=nids_goc) if nids_goc else {}
+        # 2 cột đếm số lần bấm Again / Hard của thẻ gốc, trong khoảng ngày của rated trong điều kiện
+        # (rated:7 = 7 ngày qua, prop:rated=-1 = hôm qua); không có rated: mọi lúc
+        self.khoang = khoang_ngay(self.dk_da_tim)
+        ngan = chu_ngay(self.khoang, ngan=True)
+        dem = tinh_diem(self.khoang, nids=nids_goc) if nids_goc else {}
         cot_diem = self._cot_diem
         self.bang.setHorizontalHeaderLabels(
-            ["Thẻ gốc" if cheo else f"Thẻ {goc}", *(f"Thẻ {l} tương ứng" for l in self.cac_loai), *tieu_de, "Điểm"]
+            ["Thẻ gốc" if cheo else f"Thẻ {goc}", *(f"Thẻ {l} tương ứng" for l in self.cac_loai),
+             f"Again {ngan}", f"Hard {ngan}", "Điểm"]
         )
+        vua_tieu_de(self.bang, cot_diem - 2, cot_diem - 1)
         self._an_cot_dich()
-        self.pham_vi = f"trong {so_ngay} ngày qua" if so_ngay else "mọi lúc"
+        self.pham_vi = chu_ngay(self.khoang)
         self.diem = {nid: dem.get(nid, Diem()).diem for nid in nids_goc}
         self.bang.horizontalHeaderItem(cot_diem).setToolTip(f"{CONG_THUC}, tính {self.pham_vi}")
         for cot, chu in ((cot_diem - 2, "Again"), (cot_diem - 1, "Hard")):
-            self.bang.horizontalHeaderItem(cot).setToolTip(
-                f"Số lần bấm {chu} của thẻ {chu_goc}" + (f" trong {so_ngay} ngày qua" if so_ngay else ""))
+            self.bang.horizontalHeaderItem(cot).setToolTip(f"Số lần bấm {chu} của thẻ {chu_goc} {self.pham_vi}")
         self.bang.setUpdatesEnabled(False)
         self.bang.setSortingEnabled(False)  # tắt khi đổ dữ liệu, không thì hàng nhảy lung tung
         self.bang.setRowCount(len(nids_goc))
@@ -636,7 +639,8 @@ class HopThoaiTimThe(QDialog):
     def _tao_bo_loc(self, nids, ten):
         if mw.col is not None and nids:
             tim = "nid:" + ",".join(str(n) for n in nids)
-            mo_tao_bo_loc(tim, ten_bo_loc("Tìm", ten), parent=self)
+            # tên kèm ngày khi không phải hôm nay, vd "Tìm VN hôm qua 08:30", "Tìm VN 7 ngày 08:30"
+            mo_tao_bo_loc(tim, ten_bo_loc("Tìm", ten, ten_ngay(self.khoang)), parent=self)
 
     def _mo_goc(self):
         self._tim_neu_doi()

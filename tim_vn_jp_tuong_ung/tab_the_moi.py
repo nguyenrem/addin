@@ -51,6 +51,7 @@ from .hop_thoai_chung import (
     ten_cap,
     ten_loai,
 )
+from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (chữ hiện, điều kiện)
 DIEU_KIEN_SAN = [
@@ -386,6 +387,7 @@ class BangChon(QWidget):
         self.nut_tao = _nut("Tạo bộ thẻ lọc…", self._tao)
         hang_nut = QHBoxLayout()
         hang_nut.addWidget(self.nut_tao)
+        hang_nut.addWidget(_nut("Xoá bộ thẻ lọc…", self._xoa_bo_loc))
         hang_nut.addWidget(_nut("Xem trong Browser", self._xem))
         hang_nut.addWidget(_nut("Đặt tất cả về 0", self._ve_0))
         hang_nut.addStretch()
@@ -563,13 +565,20 @@ class BangChon(QWidget):
         # tên: tác vụ + loại có thẻ được chọn (JP / VN / JP+VN+LS) + cấp các nhóm có lấy (+ "hết" khi mọi
         # nhóm có lấy đều tích lấy hết) + giờ, vd "Mới JP+VN+LS N2-3 08:30", "Mới JP N2-5 hết 08:31"
         ten = ten_bo_loc(
-            self.ten_bo() if callable(self.ten_bo) else self.ten_bo,
+            self._ten_bo(),
             ten_loai({loai_cua.get(cid) for _, ds in chon for cid in ds}, self.loai),
             ten_cap([tag for tag, _ in chon]),
             "hết" if all(self.o_het[tag].isChecked() for tag, _ in chon) else "",
         )
         cids = [cid for _, ds in chon for cid in ds]
         mo_tao_bo_loc(f"cid:{','.join(map(str, cids))}", ten, parent=self.window())
+
+    def _ten_bo(self):
+        return self.ten_bo() if callable(self.ten_bo) else self.ten_bo
+
+    def _xoa_bo_loc(self):
+        # đầu tên bộ lọc của tab (Mới / Điểm): các bộ của tab này được tích sẵn
+        mo_xoa_bo_loc(self.window(), self._ten_bo().split(" ", 1)[0])
 
     def _xem(self):
         cids = self._cids_chon()

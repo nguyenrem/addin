@@ -3,9 +3,10 @@
 Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 tab:
 - Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc.
 - Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
-  các ô điều kiện (mặc định Again/Hard hôm nay); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
-- Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn N ngày qua có điểm quên trong một khoảng.
+  các ô điều kiện (mặc định Again/Hard hôm nay; có mẫu hôm qua); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
+- Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn hôm nay / hôm qua / N ngày qua có điểm quên trong một khoảng.
 - Tìm + Tạo (Nghe): lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
+Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
@@ -55,7 +56,10 @@ _MAC_DINH = {
     # khoá dòng -> số thẻ lấy, chọn chung trong các loại đang tích (config cũ {loại: số} được cộng lại)
     "moi_so_luong": {},
     "moi_lay_het": [],  # các dòng đang tích lấy hết: mọi thẻ của dòng, bỏ qua số
-    # tab "Tìm theo điểm": cùng các dòng moi_dong, thẻ đã ôn trong diem_ngay ngày, điểm trong [diem_tu, diem_den]
+    # tab "Tìm theo điểm": cùng các dòng moi_dong, thẻ đã ôn hôm nay / hôm qua / trong diem_ngay ngày qua,
+    # điểm trong [diem_tu, diem_den]. diem_thoi_gian: "hom_nay" / "hom_qua" / "n_ngay"; "" = theo diem_ngay
+    # (config cũ: 1 = hôm nay, hơn 1 = N ngày qua)
+    "diem_thoi_gian": "",
     "diem_ngay": 1,
     "diem_dieu_kien": "",
     "diem_tu": None,
