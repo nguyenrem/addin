@@ -1,9 +1,10 @@
-# Chỉ theo dõi 3 add-on tự viết; add-on tải từ AnkiWeb (thư mục số) bỏ qua
+# Chỉ theo dõi 4 add-on tự viết; add-on tải từ AnkiWeb (thư mục số) bỏ qua
 /*
 !/.gitignore
 !/claude_dien_the/
 !/loc_trung_jp_vn/
 !/tim_vn_jp_tuong_ung/
+!/tao_gif_kanji/
 
 # Dữ liệu riêng của Anki: config đã lưu (có thể chứa API key), file người dùng, cache
 meta.json
