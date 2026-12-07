@@ -1,13 +1,14 @@
-"""Add-on: tạo GIF thứ tự nét cho kanji và điền Image_JP-1, giống dự án TextToImageWebAPI.
+"""Add-on tạo GIF thứ tự nét chữ và điền trường ảnh của note.
 
-Mở cửa sổ "GIF kanji" bằng:
-- nút "GIF kanji" bên phải nút Preview của trình sửa thẻ (cửa sổ Add / Edit: sau "Cards...");
-- Browser > Notes > "GIF kanji (Image_JP-1)…", chuột phải, hoặc phím tắt (mặc định Ctrl+Alt+G):
-  dùng khi chọn nhiều note (lúc đó Browser ẩn trình sửa thẻ).
-Trong cửa sổ: xem từng note và kanji của nó, bấm Chạy để tạo {kanji}.gif còn thiếu trong
-collection.media (tải {kanji}.svg từ KanjiVG nếu thiếu), xem GIF hiện ra, rồi điền
-<img src="漢.svg"><img src="漢.gif">… vào Image_JP-1 (hoàn tác được bằng Edit > Undo).
-Trường nguồn / đích, kích thước, tốc độ, phím tắt chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
+File này giống hệt nhau trong mọi add-on tạo GIF nét chữ (tao_gif_kanji: tiếng Nhật, tao_gif_hanzi:
+tiếng Trung, tao_gif_hanzi_tw: tiếng Đài Loan); tiếng, trường, nguồn nét của từng add-on ở xu_ly.py.
+
+Mở cửa sổ bằng:
+- nút bên phải nút Preview của trình sửa thẻ (chỉ hiện khi note có trường đích);
+- Browser > Notes > mục của add-on, chuột phải, hoặc phím tắt (Config: phim_tat): dùng khi chọn
+  nhiều note (lúc đó Browser ẩn trình sửa thẻ).
+Trong cửa sổ: xem từng note và chữ của nó, bấm Chạy để tạo GIF / SVG còn thiếu trong
+collection.media, xem GIF hiện ra, rồi điền thẻ <img> vào trường đích (hoàn tác được bằng Edit > Undo).
 """
 
 import sys
@@ -19,7 +20,8 @@ from aqt.utils import tooltip
 from . import nut
 from . import xu_ly as xl
 
-TEN_MENU = "GIF kanji (Image_JP-1)…"
+_KHOA = f"_{xl.ten_addon()}_action"  # QAction của add-on này, gắn vào Browser
+_DANH_DAU = "tao_gif_net_chu"  # đánh dấu QAction của mọi add-on tạo GIF: gom chung một nhóm menu
 
 
 def _mo_tu_browser(browser):
@@ -39,22 +41,30 @@ def _mo_tu_browser(browser):
         mo()
 
 
+def _them_vao(menu, action):
+    """Thêm action; chỉ thêm dấu ngăn nếu ngay trước đó chưa phải action của add-on tạo GIF khác."""
+    cac = menu.actions()
+    if not cac or not cac[-1].property(_DANH_DAU):
+        menu.addSeparator()
+    menu.addAction(action)
+
+
 def _them_menu(browser):
-    action = QAction(TEN_MENU, browser)
-    phim_tat = str(xl.cau_hinh().get("phim_tat") or "").strip()
+    cfg = xl.cau_hinh()
+    action = QAction(f"{xl.TIEU_DE} ({xl.ten_dich(cfg)})…", browser)
+    action.setProperty(_DANH_DAU, True)
+    phim_tat = str(cfg.get("phim_tat") or "").strip()
     if phim_tat:
         action.setShortcut(QKeySequence(phim_tat))
     qconnect(action.triggered, lambda _checked=False, b=browser: _mo_tu_browser(b))
-    browser.form.menu_Notes.addSeparator()
-    browser.form.menu_Notes.addAction(action)
-    browser._tao_gif_kanji_action = action
+    _them_vao(browser.form.menu_Notes, action)
+    setattr(browser, _KHOA, action)
 
 
 def _menu_chuot_phai(browser, menu):
-    action = getattr(browser, "_tao_gif_kanji_action", None)
+    action = getattr(browser, _KHOA, None)
     if action is not None:
-        menu.addSeparator()
-        menu.addAction(action)
+        _them_vao(menu, action)
 
 
 def _dong_cua_so():
@@ -64,6 +74,7 @@ def _dong_cua_so():
 
 
 gui_hooks.editor_did_init.append(nut.gan_nut)
+gui_hooks.editor_did_load_note.append(nut.cap_nhat_nut)
 gui_hooks.browser_menus_did_init.append(_them_menu)
 gui_hooks.browser_will_show_context_menu.append(_menu_chuot_phai)
 gui_hooks.profile_will_close.append(_dong_cua_so)

@@ -1,9 +1,13 @@
 """Vẽ GIF thứ tự nét, giống KanjiStrokeService.GenerateStrokeGifAsync của TextToImageWebAPI.
+File này giống hệt nhau trong tao_gif_kanji và tao_gif_hanzi.
 
 - 25 khung/giây (40 ms). Mỗi nét có max(2, ms_moi_net // 40) khung, nét đang viết dài dần.
 - Nền trắng, lưới đứt nét đen 1 px [4, 4] qua tâm (không khử răng cưa).
-- Nét đã xong #2c2c2c dày 3.5, nét đang viết #D9531F dày 4 (đơn vị KanjiVG 109×109), đầu và góc tròn.
-- Khung cuối: mọi nét #1A1A1A dày 3.5, giữ ms_giu_cuoi. GIF lặp mãi.
+- tao_gif (KanjiVG, nét là đường giữa): nét đã xong #2c2c2c dày 3.5, nét đang viết #D9531F dày 4
+  (đơn vị KanjiVG 109×109), đầu và góc tròn.
+- tao_gif_vien (nét là hình viền: Make Me a Hanzi, Bộ Giáo dục Đài Loan): tô viền nét cùng màu như
+  trên; nét đang viết lộ dần theo một "cọ" dày chạy dọc đường giữa của nét, như Hanzi Writer.
+- Khung cuối: mọi nét #1A1A1A, giữ ms_giu_cuoi. GIF lặp mãi.
 
 Vẽ bằng QPainter, mã hoá GIF89a (LZW) bằng Python thuần, không cần Pillow. Mỗi khung sau chỉ ghi
 vùng chữ nhật đổi so với khung trước (disposal "giữ nguyên"), nên file nhỏ và tạo nhanh.
@@ -13,7 +17,7 @@ import math
 import re
 import struct
 
-from aqt.qt import QColor, QImage, QPainter, QPen, QPointF, QPolygonF, Qt
+from aqt.qt import QColor, QImage, QPainter, QPainterPath, QPen, QPointF, QPolygonF, Qt
 
 MS_KHUNG = 40
 MAU_LUOI = (0, 0, 0)
@@ -335,5 +339,128 @@ def tao_gif(cac_net, kich_thuoc=300, ms_moi_net=600, ms_giu_cuoi=2000):
             gif.khung(_chi_so(anh, bang), MS_KHUNG // 10)
     anh = _nen(kich_thuoc)
     _ve(anh, [pts for x in duong for pts in x], _but(MAU_CUOI, 3.5 * ti_le))
+    gif.khung(_chi_so(anh, bang), ms_giu_cuoi // 10)
+    return gif.xong()
+
+
+# ── Nét dạng viền (ô 1024×1024, trục y hướng xuống) ─────────────────────────
+
+_RONG_CO = 200  # bề rộng "cọ" làm lộ nét (đơn vị 1024), như STROKE_WIDTH của Hanzi Writer
+_SO_THAM_SO_VIEN = {"m": 2, "l": 2, "q": 4, "c": 6}
+
+
+def _duong_vien(d, ti_le):
+    """Path viền một nét (M/L/Q/C/Z) -> QPainterPath theo pixel."""
+    tok = _RE_SO.findall(d)
+    path = QPainterPath()
+    path.setFillRule(Qt.FillRule.WindingFill)
+    x = y = 0.0
+    lenh, i, n = None, 0, len(tok)
+
+    def diem(px, py):
+        return QPointF(px * ti_le, py * ti_le)
+
+    while i < n:
+        if tok[i].isalpha():
+            lenh = tok[i]
+            i += 1
+        if lenh is None:
+            break
+        thuong = lenh.lower()
+        if thuong == "z":
+            path.closeSubpath()
+            lenh = None
+            continue
+        k = _SO_THAM_SO_VIEN.get(thuong)
+        if k is None:  # Make Me a Hanzi chỉ dùng M, L, Q, C, Z
+            break
+        so = tok[i : i + k]
+        if len(so) < k or any(t.isalpha() for t in so):
+            break
+        so = [float(t) for t in so]
+        i += k
+        if lenh.islower():
+            so = [v + (x if j % 2 == 0 else y) for j, v in enumerate(so)]
+        if thuong == "m":
+            path.moveTo(diem(so[0], so[1]))
+            lenh = "l" if lenh.islower() else "L"
+        elif thuong == "l":
+            path.lineTo(diem(so[0], so[1]))
+        elif thuong == "q":
+            path.quadTo(diem(so[0], so[1]), diem(so[2], so[3]))
+        else:
+            path.cubicTo(diem(so[0], so[1]), diem(so[2], so[3]), diem(so[4], so[5]))
+        x, y = so[-2], so[-1]
+    return path
+
+
+def _duong_giua(cac_diem, ti_le):
+    """Đường giữa của nét -> đường gấp khúc theo pixel, kéo dài đầu nét thêm nửa bề rộng cọ để
+    khung đầu chưa lộ gì (như extendStart của Hanzi Writer)."""
+    pts = [(px * ti_le, py * ti_le) for px, py in cac_diem]
+    if len(pts) >= 2:
+        (x0, y0), (x1, y1) = pts[0], pts[1]
+        dai = math.dist(pts[0], pts[1])
+        if dai:
+            k = _RONG_CO / 2 * ti_le / dai
+            pts.insert(0, (x0 - (x1 - x0) * k, y0 - (y1 - y0) * k))
+    return [pts]
+
+
+def _lop(anh):
+    lop = QImage(anh.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    lop.fill(Qt.GlobalColor.transparent)
+    return lop
+
+
+def _to(anh, vien, mau):
+    p = QPainter(anh)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    p.fillPath(vien, QColor(*mau))
+    p.end()
+
+
+def _lo_net(anh, vien, giua, con, but_co, mau):
+    """Tô phần của nét `vien` mà cọ đã quét qua khi chạy `con` pixel dọc đường giữa `giua`."""
+    net = _lop(anh)
+    _to(net, vien, mau)
+    co = _lop(anh)
+    _ve(co, _cat(giua, con), but_co)
+    p = QPainter(net)
+    p.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+    p.drawImage(0, 0, co)  # vẽ cả ảnh nên chạm mọi điểm: ngoài vệt cọ thành trong suốt
+    p.end()
+    p = QPainter(anh)
+    p.drawImage(0, 0, net)
+    p.end()
+
+
+def tao_gif_vien(cac_net, kich_thuoc=300, ms_moi_net=600, ms_giu_cuoi=2000):
+    """cac_net: list (path viền, list điểm (x, y) đường giữa) theo thứ tự nét, toạ độ ô 1024×1024
+    trục y hướng xuống -> bytes GIF."""
+    if not cac_net:
+        raise ValueError("không có nét nào")
+    ti_le = kich_thuoc / 1024
+    vien = [_duong_vien(d, ti_le) for d, _ in cac_net]
+    giua = [_duong_giua(m, ti_le) for _, m in cac_net]
+    dai = [_do_dai(g) for g in giua]
+    so_khung = max(2, ms_moi_net // MS_KHUNG)
+    bang = _bang_mau()
+    gif = _Gif(kich_thuoc, kich_thuoc, bang)
+    but_co = _but((0, 0, 0), _RONG_CO * ti_le)
+    nen = _nen(kich_thuoc)
+    for i in range(len(cac_net)):
+        if i:
+            _to(nen, vien[i - 1], MAU_XONG)
+        for f in range(1, so_khung + 1):
+            anh = nen.copy()
+            if f == so_khung:  # khung cuối của nét: tô đủ viền
+                _to(anh, vien[i], MAU_DANG)
+            else:
+                _lo_net(anh, vien[i], giua[i], dai[i] * f / so_khung, but_co, MAU_DANG)
+            gif.khung(_chi_so(anh, bang), MS_KHUNG // 10)
+    anh = _nen(kich_thuoc)
+    for v in vien:
+        _to(anh, v, MAU_CUOI)
     gif.khung(_chi_so(anh, bang), ms_giu_cuoi // 10)
     return gif.xong()

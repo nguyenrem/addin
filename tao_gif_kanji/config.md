@@ -4,7 +4,7 @@ TextToImageWebAPI.
 **Mở cửa sổ "GIF kanji"**
 
 - Một note: bấm nút **GIF kanji** bên phải nút *Preview* của trình sửa thẻ trong Browser. Cửa sổ
-  Add / Edit cũng có nút này, nằm sau *Cards...*.
+  Add / Edit cũng có nút này, nằm sau *Cards...*. Nút chỉ hiện khi note có trường `Image_JP-1`.
 - Nhiều note: chọn các note trong Browser rồi bấm **Notes > GIF kanji (Image_JP-1)…**, hoặc chuột
   phải, hoặc phím tắt (mặc định `Ctrl+Alt+G`). Khi chọn từ 2 note trở lên, Browser ẩn trình sửa
   thẻ nên nút trong trình sửa thẻ không hiện.
@@ -36,7 +36,7 @@ TextToImageWebAPI.
 | Khoá | Ý nghĩa |
 |---|---|
 | `truong_nguon` | Danh sách trường nguồn; lấy trường đầu tiên có chữ. |
-| `truong_dich` | Trường được điền thẻ ảnh. |
+| `truong_dich` | Trường được điền thẻ ảnh; có thể ghi danh sách, lấy trường đầu tiên mà note có. |
 | `bo_qua` | Các kanji không làm ảnh (mặc định `一`, như dự án C#). |
 | `kich_thuoc` | Cạnh GIF tính bằng pixel, 100–600 (mặc định 300). |
 | `ms_moi_net` | Thời gian vẽ một nét, 100–5000 ms (mặc định 600). Mỗi khung dài 40 ms, nên mặc định một nét có 15 khung. |
@@ -46,3 +46,6 @@ TextToImageWebAPI.
 | `phim_tat` | Phím tắt mở cửa sổ trong Browser; `""` là không dùng phím tắt. Tránh `Ctrl+Shift+G`: Browser đã dùng cho *Grade Now*. |
 
 Hai ô tích trong cửa sổ tự lưu vào đây.
+
+Add-on cùng bộ: `tao_gif_hanzi` (tiếng Trung, `Image_ZH-1`, `Ctrl+Alt+H`) và `tao_gif_hanzi_tw`
+(tiếng Đài Loan, `Image_TW-1`, `Ctrl+Alt+W`).

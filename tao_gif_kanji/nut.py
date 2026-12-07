@@ -1,18 +1,22 @@
-"""Nút "GIF kanji" bên phải nút Preview của trình sửa thẻ: bấm thì mở cửa sổ GIF kanji."""
+"""Nút bên phải nút Preview của trình sửa thẻ: bấm thì mở cửa sổ tạo GIF.
+
+File này giống hệt nhau trong mọi add-on tạo GIF nét chữ (nhãn, trường lấy từ xu_ly.py). Nút chỉ hiện
+khi note đang sửa có trường đích của add-on.
+"""
 
 import json
 
 from . import xu_ly as xl
 
-LENH = "tao_gif_kanji"
-ID_NUT = "tao-gif-kanji"
-NHAN = "GIF kanji"
+LENH = xl.ten_addon()
+ID_NUT = LENH.replace("_", "-")
+_BIEN = "__" + LENH + "_hien"  # JS nhớ hiện / ẩn: note có thể được nạp trước khi nút kịp chèn
 
 # Chèn một nhóm nút riêng ngay sau nhóm [Fields...][Cards...][Preview] (#notetype), chép class của
 # nút có sẵn để cùng kiểu (sáng/tối). Không dùng class anki-addon-button: nút add-on khác sẽ bị bấm đúp.
 _JS = r"""
 (function () {
-  const ID = %(id)s;
+  const ID = %(id)s, BIEN = %(bien)s;
   let lan = 0;
   function gan() {
     if (document.getElementById(ID)) return true;
@@ -23,6 +27,7 @@ _JS = r"""
     const boc = nhom.querySelector(".button-group-item");
     const g = nhom.cloneNode(false);
     g.removeAttribute("id");
+    g.style.display = window[BIEN] === false ? "none" : "";
     const b = document.createElement("button");
     b.id = ID;
     b.type = "button";
@@ -46,12 +51,26 @@ _JS = r"""
     } else {
       g.appendChild(b);
     }
-    nhom.after(g);
+    // Nhiều add-on GIF: xếp nối đuôi theo thứ tự nạp, không chen lên trước nhóm đã có.
+    g.setAttribute("data-gif-net-chu", "");
+    let truoc = nhom;
+    while (truoc.nextElementSibling && truoc.nextElementSibling.hasAttribute("data-gif-net-chu"))
+      truoc = truoc.nextElementSibling;
+    truoc.after(g);
     return true;
   }
   (function thu() {
     if (!gan() && ++lan < 150) setTimeout(thu, 100);
   })();
+})();
+"""
+
+_JS_HIEN = r"""
+(function () {
+  window[%(bien)s] = %(hien)s;
+  const b = document.getElementById(%(id)s);
+  const g = b && b.closest(".button-group");
+  if (g) g.style.display = %(hien)s ? "" : "none";
 })();
 """
 
@@ -61,12 +80,29 @@ def gan_nut(editor):
     editor._links[LENH] = _bam
     cfg = xl.cau_hinh()
     goi_y = (
-        f"Mở cửa sổ tạo GIF nét chữ cho kanji trong {' / '.join(cfg['truong_nguon'])} "
-        f"rồi điền {cfg['truong_dich']}. Chọn nhiều note: Notes > GIF kanji ({cfg['phim_tat'] or 'chuột phải'})"
+        f"Mở cửa sổ tạo GIF nét chữ cho {xl.TU} trong {' / '.join(cfg['truong_nguon'])} "
+        f"rồi điền {xl.ten_dich(cfg)}. Chọn nhiều note: Notes > {xl.TIEU_DE} ({cfg['phim_tat'] or 'chuột phải'})"
     )
     editor.web.eval(
-        _JS % {"id": json.dumps(ID_NUT), "goi_y": json.dumps(goi_y), "nhan": json.dumps(NHAN), "lenh": json.dumps(LENH)}
+        _JS
+        % {
+            "id": json.dumps(ID_NUT),
+            "bien": json.dumps(_BIEN),
+            "goi_y": json.dumps(goi_y),
+            "nhan": json.dumps(xl.TIEU_DE),
+            "lenh": json.dumps(LENH),
+        }
     )
+
+
+def cap_nhat_nut(editor):
+    """gui_hooks.editor_did_load_note: chỉ hiện nút khi note có trường đích."""
+    web = getattr(editor, "web", None)
+    if web is None:
+        return
+    note = editor.note
+    hien = note is not None and xl.truong_dich(note, xl.cau_hinh()) is not None
+    web.eval(_JS_HIEN % {"bien": json.dumps(_BIEN), "id": json.dumps(ID_NUT), "hien": json.dumps(hien)})
 
 
 def _bam(editor):

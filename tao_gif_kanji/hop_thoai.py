@@ -1,10 +1,11 @@
-"""Cửa sổ "GIF kanji".
+"""Cửa sổ tạo GIF nét chữ cho nhiều note (file này giống hệt nhau trong mọi add-on tạo GIF nét chữ;
+tên gọi, trường, nguồn nét lấy từ xu_ly.py của từng add-on).
 
-Trái: bảng các note (ô tích, câu nguồn, kanji, trạng thái). Phải: GIF động của từng kanji trong note
+Trái: bảng các note (ô tích, câu nguồn, chữ, trạng thái). Phải: GIF động của từng chữ trong note
 đang chọn, nội dung trường đích hiện tại và sau khi chạy.
-Bấm Chạy: tạo GIF / tải SVG còn thiếu cho từng kanji của các note đã tích. Bảng tự nhảy theo kanji
-đang làm, GIF hiện ra ngay khi tạo xong. Cuối lượt, trường đích của các note đã tích được điền
-trong một lần (hoàn tác được bằng Edit > Undo).
+Bấm Chạy: tạo GIF / SVG còn thiếu cho từng chữ của các note đã tích. Bảng tự nhảy theo chữ đang
+làm, GIF hiện ra ngay khi tạo xong. Cuối lượt, trường đích của các note đã tích được điền trong một
+lần (hoàn tác được bằng Edit > Undo).
 """
 
 import functools
@@ -47,15 +48,13 @@ from aqt.qt import (
 )
 from aqt.utils import askUser, restoreGeom, restoreSplitter, saveGeom, saveSplitter, tooltip
 
-from . import kanji as kj
 from . import xu_ly as xl
 
-_TEN = "tao_gif_kanji"  # khoá lưu kích thước cửa sổ / thanh chia
 _MAU_LOI = "#e53935"
 _MAU_MOI = "#43a047"
 _MAU_CHO = "#fb8c00"
 _MAU_NHAT = "#9e9e9e"
-_COT_CHON, _COT_CAU, _COT_KANJI, _COT_TT = range(4)
+_COT_CHON, _COT_CAU, _COT_CHU, _COT_TT = range(4)
 _O = 112  # cạnh ô xem GIF (pixel)
 _CHUOT = (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick)
 
@@ -71,7 +70,7 @@ def mo(parent, nids=None, note=None, editor=None):
         if _dang_mo.dang_chay():
             _dang_mo.raise_()
             _dang_mo.activateWindow()
-            tooltip("Cửa sổ GIF kanji đang chạy: chờ xong hoặc bấm Dừng.", parent=_dang_mo)
+            tooltip(f"Cửa sổ {xl.TIEU_DE} đang chạy: chờ xong hoặc bấm Dừng.", parent=_dang_mo)
             return
         _dang_mo.done(0)
     hop_thoai = HopThoaiGif(parent, nids, note, editor)
@@ -150,9 +149,9 @@ class _TrangThai:
 
 
 class _LanChay:
-    def __init__(self, dong, ds_kanji):
+    def __init__(self, dong, ds_chu):
         self.dong = dong  # [_Dong] đã tích
-        self.ds_kanji = ds_kanji  # kanji cần tạo GIF / tải SVG, theo thứ tự
+        self.ds_chu = ds_chu  # chữ cần tạo GIF / SVG, theo thứ tự
         self.dung = threading.Event()
         self.da_lam = 0
         self.het_op = False  # luồng phụ đã xong
@@ -165,16 +164,16 @@ class _Dong:
     def __init__(self, hang, note, cfg):
         self.hang = hang
         self.note = note
-        dich = cfg["truong_dich"]
-        self.co_truong = dich in note
-        self.cu = note[dich] if self.co_truong else ""
-        self.nguon, self.cau = kj.lay_nguon(note, cfg["truong_nguon"])
-        self.kanji = kj.tach_kanji(self.cau, cfg["bo_qua"]) if self.nguon else []
+        self.dich = xl.truong_dich(note, cfg)  # trường đích của note này
+        self.co_truong = self.dich is not None
+        self.cu = note[self.dich] if self.co_truong else ""
+        self.nguon, self.cau = xl.lay_nguon(note, cfg)
+        self.ds_chu = xl.tach(self.cau, cfg) if self.nguon else []
         self.ket_qua = None  # (chữ, màu) của lượt chạy gần nhất; None = hiện đánh giá
         self.moi = None  # nội dung đã điền ở lượt gần nhất
         self.trong_luot = False
-        self.con_lai = set()  # kanji của lượt chưa làm xong
-        self.loi = []  # kanji tải lỗi trong lượt
+        self.con_lai = set()  # chữ của lượt chưa làm xong
+        self.loi = []  # chữ tải lỗi trong lượt
         self.loi_ghi = False  # ghi note lỗi trong lượt
 
 
@@ -185,19 +184,19 @@ class HopThoaiGif(QDialog):
         self.editor = editor
         self.tt = _TrangThai()
         self.dong = []
-        self.co = {}  # kanji -> (có svg, có gif)
-        self.kq = {}  # kanji -> kết quả xl.lam_kanji của lượt gần nhất
-        self.chua = {}  # kanji -> [hàng có kanji đó]
+        self.co = {}  # chữ -> (có svg, có gif)
+        self.kq = {}  # chữ -> kết quả xl.lam của lượt gần nhất
+        self.chua = {}  # chữ -> [hàng có chữ đó]
         self.dang_lam = None
         self.so_cot_da_ve = 0
         self.thu_muc = mw.col.media.dir()
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle(f"GIF kanji — {len(nids) if nids else 1} note")
+        self.setWindowTitle(f"{xl.TIEU_DE} — {len(nids) if nids else 1} note")
         self._dung_giao_dien()
         self.resize(1080, 680)
         self.chia.setSizes([600, 480])
-        restoreGeom(self, _TEN)
-        restoreSplitter(self.chia, _TEN)
+        restoreGeom(self, xl.ten_addon())
+        restoreSplitter(self.chia, xl.ten_addon())
         qconnect(self.destroyed, self.tt.dong)
         if note is not None:
             self._nap([note])
@@ -212,7 +211,7 @@ class HopThoaiGif(QDialog):
         self.thong_tin.setWordWrap(True)
         self.ghi_de = QCheckBox("Tạo lại GIF đã có (ghi đè)")
         self.ghi_de.setChecked(bool(c["ghi_de_gif"]))
-        self.chi_trong = QCheckBox(f"Chỉ điền khi {c['truong_dich']} đang trống")
+        self.chi_trong = QCheckBox(f"Chỉ điền khi {xl.ten_dich(c)} đang trống")
         self.chi_trong.setChecked(bool(c["chi_dien_trong"]))
         hang_tuy_chon = QHBoxLayout()
         for o in (self.ghi_de, self.chi_trong):
@@ -221,7 +220,7 @@ class HopThoaiGif(QDialog):
         hang_tuy_chon.addStretch()
 
         self.bang = QTableWidget(0, 4)
-        self.bang.setHorizontalHeaderLabels(["", "Câu nguồn", "Kanji", "Trạng thái"])
+        self.bang.setHorizontalHeaderLabels(["", "Câu nguồn", xl.TU[:1].upper() + xl.TU[1:], "Trạng thái"])
         self.bang.setItemDelegateForColumn(_COT_CHON, _CanGiua(self.bang))
         self.bang.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.bang.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -248,7 +247,8 @@ class HopThoaiGif(QDialog):
         bo_cuc_xt = QVBoxLayout(khung)
         bo_cuc_xt.addWidget(self.xt_tieu_de)
         bo_cuc_xt.addWidget(luoi, 0, Qt.AlignmentFlag.AlignLeft)
-        bo_cuc_xt.addWidget(QLabel(f"<b>{html.escape(c['truong_dich'])} hiện tại</b>"))
+        self.xt_nhan_cu = QLabel()
+        bo_cuc_xt.addWidget(self.xt_nhan_cu)
         bo_cuc_xt.addWidget(self.xt_cu)
         bo_cuc_xt.addWidget(QLabel("<b>Sau khi chạy</b>"))
         bo_cuc_xt.addWidget(self.xt_moi)
@@ -267,7 +267,7 @@ class HopThoaiGif(QDialog):
         self.tien_do.setVisible(False)
         self.trang_thai = QLabel()
         self.trang_thai.setWordWrap(True)
-        self.theo_doi = QCheckBox("Theo dõi kanji đang tạo")
+        self.theo_doi = QCheckBox(f"Theo dõi {xl.TU} đang tạo")
         self.theo_doi.setChecked(True)
         self.nut_chay = QPushButton("Chạy")
         self.nut_dung = QPushButton("Dừng")
@@ -318,7 +318,7 @@ class HopThoaiGif(QDialog):
         self.dong = [_Dong(i, n, self.c) for i, n in enumerate(notes)]
         self.chua = {}
         for d in self.dong:
-            for k in d.kanji:
+            for k in d.ds_chu:
                 self.chua.setdefault(k, []).append(d.hang)
         self.co = {k: xl.co_file(self.thu_muc, k) for k in self.chua}
         self.bang.setUpdatesEnabled(False)
@@ -330,7 +330,7 @@ class HopThoaiGif(QDialog):
         self._cap_nhat_thong_tin()
         so_tich = sum(1 for d in self.dong if self._dang_tich(d))
         self.trang_thai.setText(
-            f"Đã tích {so_tich} note cần làm. Bấm Chạy (Enter) để tạo GIF và điền {self.c['truong_dich']}."
+            f"Đã tích {so_tich} note cần làm. Bấm Chạy (Enter) để tạo GIF và điền {xl.ten_dich(self.c)}."
         )
         if self.dong:
             self.bang.setCurrentCell(0, _COT_CAU)
@@ -340,32 +340,32 @@ class HopThoaiGif(QDialog):
         can = sum(1 for k in self.chua if self._can_lam(k, ghi_de))
         self.thong_tin.setText(
             f"Nguồn: <b>{html.escape(' → '.join(self.c['truong_nguon']))}</b> · "
-            f"Đích: <b>{html.escape(self.c['truong_dich'])}</b> · "
-            f"{len(self.dong)} note, {len(self.chua)} kanji khác nhau, {can} kanji cần tạo GIF / tải SVG"
+            f"Đích: <b>{html.escape(xl.ten_dich(self.c))}</b> · "
+            f"{len(self.dong)} note, {len(self.chua)} {xl.TU} khác nhau, "
+            f"{can} {xl.TU} cần tạo GIF / {xl.DONG_TU_SVG} SVG"
         )
 
     # ---------- bảng ----------
 
     def _can_lam(self, k, ghi_de):
-        """Kanji cần tạo GIF / tải SVG (bỏ kanji KanjiVG đã báo không có mà máy cũng không có file)."""
-        return xl.can_lam(self.co[k], ghi_de) and not (kj.biet_khong_co(k) and not any(self.co[k]))
+        """Chữ cần tạo GIF / SVG (bỏ chữ nguồn nét đã báo không có mà máy cũng không có file)."""
+        return xl.can_lam(self.co[k], ghi_de) and not (xl.biet_khong_co(k) and not any(self.co[k]))
 
     def _du_kien(self, d):
-        """Nội dung trường đích dự kiến nếu mọi kanji đều có ảnh (trừ kanji KanjiVG không có)."""
-        return "".join(kj.the_img(k) for k in d.kanji if any(self.co[k]) or not kj.biet_khong_co(k))
+        """Nội dung trường đích dự kiến nếu mọi chữ đều có ảnh (trừ chữ nguồn nét không có)."""
+        return "".join(xl.the_img(k) for k in d.ds_chu if any(self.co[k]) or not xl.biet_khong_co(k))
 
     def _danh_gia(self, d):
         """(chữ trạng thái, màu, tích được không, tích sẵn không) khi chưa chạy."""
-        dich = self.c["truong_dich"]
         if not d.co_truong:
-            return f"Không có trường {dich}", _MAU_NHAT, False, False
+            return f"Không có trường {xl.ten_dich(self.c)}", _MAU_NHAT, False, False
         if not d.nguon:
             return f"{' / '.join(self.c['truong_nguon'])} trống", _MAU_NHAT, False, False
-        if not d.kanji:
-            return "Không có kanji", _MAU_NHAT, False, False
+        if not d.ds_chu:
+            return f"Không có {xl.TU}", _MAU_NHAT, False, False
         ghi_de = self.ghi_de.isChecked()
-        thieu = [k for k in d.kanji if self._can_lam(k, ghi_de)]
-        them = f" · cần làm {len(thieu)} kanji: {''.join(thieu)}" if thieu else ""
+        thieu = [k for k in d.ds_chu if self._can_lam(k, ghi_de)]
+        them = f" · cần làm {len(thieu)} {xl.TU}: {''.join(thieu)}" if thieu else ""
         if d.cu == self._du_kien(d):
             return "Đã đúng" + them, (_MAU_CHO if thieu else _MAU_NHAT), True, bool(thieu)
         if xl.la_trong(d.cu):
@@ -391,7 +391,7 @@ class HopThoaiGif(QDialog):
         cau = QTableWidgetItem(d.cau or "(trống)")
         cau.setToolTip(d.cau)
         self.bang.setItem(d.hang, _COT_CAU, cau)
-        self.bang.setItem(d.hang, _COT_KANJI, QTableWidgetItem("".join(d.kanji)))
+        self.bang.setItem(d.hang, _COT_CHU, QTableWidgetItem("".join(d.ds_chu)))
         tt = QTableWidgetItem(chu)
         tt.setToolTip(chu)
         if mau:
@@ -409,7 +409,7 @@ class HopThoaiGif(QDialog):
     def _doi_tuy_chon(self):
         self.c["ghi_de_gif"] = self.ghi_de.isChecked()
         self.c["chi_dien_trong"] = self.chi_trong.isChecked()
-        xl.luu_cau_hinh(self.c)
+        xl.luu_tuy_chon(ghi_de_gif=self.c["ghi_de_gif"], chi_dien_trong=self.c["chi_dien_trong"])
         for d in self.dong:
             d.ket_qua = None
             self._ve_hang(d, dat_tich=True)
@@ -418,7 +418,7 @@ class HopThoaiGif(QDialog):
 
     # ---------- xem trước ----------
 
-    def _tt_kanji(self, k):
+    def _tt_chu(self, k):
         if k == self.dang_lam:
             return "đang tạo…", _MAU_CHO
         kq = self.kq.get(k)
@@ -426,23 +426,23 @@ class HopThoaiGif(QDialog):
             if kq["loi"]:
                 return "lỗi tải", _MAU_LOI
             if kq["khong_co"]:
-                return "KanjiVG không có", _MAU_LOI
+                return f"{xl.NGUON_NET} không có", _MAU_LOI
             if kq["gif"]:
                 return "mới tạo" + (" + SVG" if kq["svg"] else ""), _MAU_MOI
             if kq["svg"]:
-                return "đã tải SVG", _MAU_MOI
+                return f"đã {xl.DONG_TU_SVG} SVG", _MAU_MOI
         co_svg, co_gif = self.co.get(k, (False, False))
-        if kj.biet_khong_co(k) and not (co_svg or co_gif):
-            return "KanjiVG không có", _MAU_LOI
+        if xl.biet_khong_co(k) and not (co_svg or co_gif):
+            return f"{xl.NGUON_NET} không có", _MAU_LOI
         if xl.can_lam((co_svg, co_gif), self.ghi_de.isChecked()):
             if co_gif and not self.ghi_de.isChecked():
-                return "sẽ tải SVG", _MAU_CHO
+                return f"sẽ {xl.DONG_TU_SVG} SVG", _MAU_CHO
             return ("sẽ tạo lại" if co_gif else "sẽ tạo GIF"), _MAU_CHO
         return "có sẵn", _MAU_NHAT
 
     def _phim(self, k, cha):
         try:
-            with open(os.path.join(self.thu_muc, f"{k}.gif"), "rb") as f:
+            with open(os.path.join(self.thu_muc, xl.ten_file(k, "gif")), "rb") as f:
                 du_lieu = f.read()
         except OSError:
             return None
@@ -455,7 +455,7 @@ class HopThoaiGif(QDialog):
         phim.setScaledSize(QSize(_O, _O))
         return phim
 
-    def _o_kanji(self, k):
+    def _o_chu(self, k):
         khung = QFrame()
         khung.setFrameShape(QFrame.Shape.StyledPanel)
         bo_cuc = QVBoxLayout(khung)
@@ -471,7 +471,7 @@ class HopThoaiGif(QDialog):
             phim.start()
         else:
             anh.setText(f"<span style='font-size:56px'>{html.escape(k)}</span>")
-        chu, mau = self._tt_kanji(k)
+        chu, mau = self._tt_chu(k)
         nhan = QLabel(f"<b>{html.escape(k)}</b> · <span style='color:{mau}'>{html.escape(chu)}</span>")
         nhan.setAlignment(Qt.AlignmentFlag.AlignCenter)
         nhan.setWordWrap(True)
@@ -501,12 +501,13 @@ class HopThoaiGif(QDialog):
             tieu_de += f"<br><span style='color:{_MAU_NHAT}'>từ trường {html.escape(d.nguon)}</span>"
         self.xt_tieu_de.setText(tieu_de)
         so_cot = self.so_cot_da_ve = self._so_cot()
-        for j, k in enumerate(d.kanji):
-            self.xt_luoi.addWidget(self._o_kanji(k), j // so_cot, j % so_cot)
+        for j, k in enumerate(d.ds_chu):
+            self.xt_luoi.addWidget(self._o_chu(k), j // so_cot, j % so_cot)
+        self.xt_nhan_cu.setText(f"<b>{html.escape(d.dich or xl.ten_dich(self.c))} hiện tại</b>")
         self.xt_cu.setText(d.cu or "(trống)")
         if d.moi is not None:
             self.xt_moi.setText(d.moi)
-        elif d.kanji and d.co_truong:
+        elif d.ds_chu and d.co_truong:
             self.xt_moi.setText(self._du_kien(d))
         else:
             self.xt_moi.setText("(không đổi)")
@@ -548,7 +549,7 @@ class HopThoaiGif(QDialog):
         if self.dang_chay() or mw.col is None:
             return
         if _nen is not None and not _nen.het_op:
-            tooltip("Lượt trước đang dừng (chờ xong kanji đang làm). Thử lại sau vài giây.", parent=self)
+            tooltip(f"Lượt trước đang dừng (chờ xong {xl.TU} đang làm). Thử lại sau vài giây.", parent=self)
             return
         dong = [d for d in self.dong if self._dang_tich(d)]
         if not dong:
@@ -557,7 +558,7 @@ class HopThoaiGif(QDialog):
         ghi_de = self.ghi_de.isChecked()
         ds = []
         for d in dong:
-            for k in d.kanji:
+            for k in d.ds_chu:
                 if k not in ds and self._can_lam(k, ghi_de):
                     ds.append(k)
         lan = _LanChay(dong, ds)
@@ -568,7 +569,7 @@ class HopThoaiGif(QDialog):
             d.trong_luot = False
         for d in dong:
             d.trong_luot = True
-            d.con_lai = {k for k in d.kanji if k in ds}
+            d.con_lai = {k for k in d.ds_chu if k in ds}
             d.loi = []
             d.loi_ghi = False
             d.moi = None
@@ -577,19 +578,21 @@ class HopThoaiGif(QDialog):
         self._dat_dang_chay(True)
         self.tien_do.setRange(0, max(1, len(ds)))
         self.tien_do.setValue(0)
-        self.trang_thai.setText(f"Bắt đầu: {len(ds)} kanji cần tạo GIF / tải SVG cho {len(dong)} note…")
+        self.trang_thai.setText(
+            f"Bắt đầu: {len(ds)} {xl.TU} cần tạo GIF / {xl.DONG_TU_SVG} SVG cho {len(dong)} note…"
+        )
         cfg = dict(self.c, ghi_de_gif=ghi_de)
 
         def op(col):  # luồng phụ: không đụng tới giao diện
             for k in ds:
                 if lan.dung.is_set():
                     break
-                mw.taskman.run_on_main(functools.partial(self._bat_dau_kanji, lan, k))
+                mw.taskman.run_on_main(functools.partial(self._bat_dau_chu, lan, k))
                 try:
-                    kq = xl.lam_kanji(col, k, cfg)
+                    kq = xl.lam(col, k, cfg)
                 except Exception as e:
                     kq = {"gif": False, "svg": False, "khong_co": False, "loi": f"{type(e).__name__}: {e}", "so_net": 0}
-                mw.taskman.run_on_main(functools.partial(self._xong_kanji, lan, k, kq))
+                mw.taskman.run_on_main(functools.partial(self._xong_chu, lan, k, kq))
 
         def thanh_cong(_):
             lan.het_op = True
@@ -603,11 +606,11 @@ class HopThoaiGif(QDialog):
         # Ghi media là lệnh backend, an toàn từ luồng phụ.
         QueryOp(parent=mw, op=op, success=thanh_cong).failure(that_bai).without_collection().run_in_background()
 
-    def _bat_dau_kanji(self, lan, k):
+    def _bat_dau_chu(self, lan, k):
         if self.tt.da_dong or lan is not self.tt.lan:
             return
         self.dang_lam = k
-        self.trang_thai.setText(f"Đang tạo {k} ({lan.da_lam + 1}/{len(lan.ds_kanji)})…")
+        self.trang_thai.setText(f"Đang tạo {k} ({lan.da_lam + 1}/{len(lan.ds_chu)})…")
         hang = [h for h in self.chua.get(k, []) if self.dong[h].trong_luot]
         for h in hang:
             self.dong[h].ket_qua = (f"Đang tạo {k}…", _MAU_CHO)
@@ -617,7 +620,7 @@ class HopThoaiGif(QDialog):
         elif self.bang.currentRow() in self.chua.get(k, []):
             self._hien_xem_truoc()
 
-    def _xong_kanji(self, lan, k, kq):
+    def _xong_chu(self, lan, k, kq):
         if self.tt.da_dong or lan is not self.tt.lan:
             return
         self.kq[k] = kq
@@ -632,7 +635,7 @@ class HopThoaiGif(QDialog):
                 if kq["loi"]:
                     d.loi.append(k)
                 if d.con_lai:
-                    d.ket_qua = (f"Chờ (còn {len(d.con_lai)} kanji)", None)
+                    d.ket_qua = (f"Chờ (còn {len(d.con_lai)} {xl.TU})", None)
                 elif d.loi:
                     d.ket_qua = (f"Lỗi tải {''.join(d.loi)}: chưa điền", _MAU_LOI)
                 else:
@@ -656,14 +659,13 @@ class HopThoaiGif(QDialog):
         if self.dang_chay():
             self.tt.lan.dung.set()
             self.nut_dung.setEnabled(False)
-            self.trang_thai.setText("Đang dừng: chờ xong kanji đang làm…")
+            self.trang_thai.setText(f"Đang dừng: chờ xong {xl.TU} đang làm…")
 
     def _xong_media(self, lan):
         if self.tt.da_dong or lan is not self.tt.lan:
             lan.xong = True
             return
         self.dang_lam = None
-        dich = self.c["truong_dich"]
         chi_trong = self.chi_trong.isChecked()
         notes, cho_ghi = [], []
         so_dien_add = 0
@@ -673,14 +675,14 @@ class HopThoaiGif(QDialog):
                 continue
             if d.loi:
                 continue
-            moi_tao = "".join(k for k in d.kanji if (self.kq.get(k) or {}).get("gif"))
+            moi_tao = "".join(k for k in d.ds_chu if (self.kq.get(k) or {}).get("gif"))
             them = f" · mới tạo GIF {moi_tao}" if moi_tao else ""
-            khong_co = "".join(k for k in d.kanji if not any(self.co[k]))
+            khong_co = "".join(k for k in d.ds_chu if not any(self.co[k]))
             if khong_co:
-                them += f" · thiếu {khong_co} (KanjiVG không có)"
-            gia_tri = xl.gia_tri(d.kanji, self.co)
+                them += f" · thiếu {khong_co} ({xl.NGUON_NET} không có)"
+            gia_tri = xl.gia_tri(d.ds_chu, self.co)
             if not gia_tri:
-                d.ket_qua = ("KanjiVG không có nét: chưa điền", _MAU_LOI)
+                d.ket_qua = (f"{xl.NGUON_NET} không có nét: chưa điền", _MAU_LOI)
                 continue
             note = d.note
             if note.id:  # note trong collection (kể cả note của cửa sổ Add vừa được thêm)
@@ -692,6 +694,7 @@ class HopThoaiGif(QDialog):
             elif self.editor is None or self.editor.note is not note:
                 d.ket_qua = ("Cửa sổ Add đã sang note khác: chưa điền", _MAU_LOI)
                 continue
+            dich = d.dich
             if dich not in note:
                 d.ket_qua = (f"Không có trường {dich}", _MAU_LOI)
                 continue
@@ -751,18 +754,18 @@ class HopThoaiGif(QDialog):
             if o.flags() & Qt.ItemFlag.ItemIsUserCheckable:
                 chay_lai = bool(d.con_lai or d.loi or d.loi_ghi)
                 o.setCheckState(Qt.CheckState.Checked if chay_lai else Qt.CheckState.Unchecked)
-        kq = [self.kq.get(k) or {} for k in lan.ds_kanji]
+        kq = [self.kq.get(k) or {} for k in lan.ds_chu]
         phan = [
             f"Tạo {sum(1 for r in kq if r.get('gif'))} GIF",
-            f"tải {sum(1 for r in kq if r.get('svg'))} SVG",
+            f"{xl.DONG_TU_SVG} {sum(1 for r in kq if r.get('svg'))} SVG",
             f"điền {so_dien} note",
         ]
-        loi = "".join(k for k in lan.ds_kanji if (self.kq.get(k) or {}).get("loi"))
+        loi = "".join(k for k in lan.ds_chu if (self.kq.get(k) or {}).get("loi"))
         if loi:
             phan.append(f"lỗi tải: {loi}")
-        khong_co = "".join(k for k in lan.ds_kanji if (self.kq.get(k) or {}).get("khong_co"))
+        khong_co = "".join(k for k in lan.ds_chu if (self.kq.get(k) or {}).get("khong_co"))
         if khong_co:
-            phan.append(f"KanjiVG không có: {khong_co}")
+            phan.append(f"{xl.NGUON_NET} không có: {khong_co}")
         if loi_ghi:
             phan.append(loi_ghi)
         chu = ("Đã dừng. " if lan.dung.is_set() else "Xong. ") + ", ".join(phan) + "."
@@ -783,6 +786,6 @@ class HopThoaiGif(QDialog):
 
     def done(self, r):
         self.tt.dong()
-        saveGeom(self, _TEN)
-        saveSplitter(self.chia, _TEN)
+        saveGeom(self, xl.ten_addon())
+        saveSplitter(self.chia, xl.ten_addon())
         super().done(r)
