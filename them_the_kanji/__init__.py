@@ -1,7 +1,8 @@
-"""Add-on Thẻ kanji (JP_KJ / VN_KJ): cửa sổ thêm note kanji còn thiếu và điền trường Expression dạng furigana 漢[かん]
-(như "Python Fill > Furigana" của dự án TextToImageWebAPI, xem furigana.py).
+"""Add-on Thẻ kanji (JP_KJ / VN_KJ): cửa sổ thêm note kanji còn thiếu, điền trường Expression dạng furigana 漢[かん]
+(như "Python Fill > Furigana" của dự án TextToImageWebAPI, xem furigana.py) và âm On / Kun (Onyomi / Kunyomi, đủ mọi âm
+theo KANJIDIC2, xem am.py).
 
-Mở ở menu JP_VN > "Thẻ kanji: thêm note, điền Expression". Không tự chạy khi mở Anki: chỉ ghi khi bấm Ghi trong cửa sổ.
+Mở ở menu JP_VN > "Thẻ kanji: thêm note, điền Expression, âm On/Kun". Không tự chạy khi mở Anki: chỉ ghi khi bấm Ghi.
 Chữ kanji lấy từ tên file trong collection.media (vd 漢.gif, 漢.svg do tao_gif_kanji tạo) và từ note đã có.
 Chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
@@ -13,7 +14,10 @@ from aqt.qt import QAction, QMenu, qconnect
 
 _MAC_DINH = {
     "quy_tac": "giu",
+    "ghi": "ca",
     "truong_expression": "Expression",
+    "truong_on": "Onyomi",
+    "truong_kun": "Kunyomi",
     "bo_qua": "",
     "loai": [
         {"kieu_note": "Japanese_JP-KJ", "truong": "Japan", "tag": "JP_KJ", "bo": "Kanji::JP_KJ"},
@@ -69,10 +73,10 @@ def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    action = QAction("Thẻ kanji: thêm note, điền Expression", mw)
+    action = QAction("Thẻ kanji: thêm note, điền Expression, âm On/Kun", mw)
     action.setToolTip(
         "Cửa sổ JP_KJ / VN_KJ: thêm note cho kanji mới trong collection.media, điền Expression 漢[かん] "
-        "(furigana như code cũ), chọn cách đọc. Chỉ ghi khi bấm Ghi."
+        "(furigana như code cũ), chọn cách đọc, điền đủ âm On / Kun (KANJIDIC2). Chỉ ghi khi bấm Ghi."
     )
     qconnect(action.triggered, _mo)
     menu.addAction(action)

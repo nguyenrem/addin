@@ -1,6 +1,9 @@
 {
     "quy_tac": "giu",
+    "ghi": "ca",
     "truong_expression": "Expression",
+    "truong_on": "Onyomi",
+    "truong_kun": "Kunyomi",
     "bo_qua": "",
     "loai": [
         {"kieu_note": "Japanese_JP-KJ", "truong": "Japan", "tag": "JP_KJ", "bo": "Kanji::JP_KJ"},
