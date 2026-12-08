@@ -17,11 +17,16 @@ Cửa sổ **Thẻ kanji** cho kiểu note `Japanese_JP-KJ`, `Japanese_VN-KJ`: t
   Add-on Đồng bộ thẻ tương ứng thấy JP_KJ và VN_KJ cùng giá trị nên không báo lệch.
 
 **Expression mới** (furigana.py), như **Python Fill > Furigana** của TextToImageWebAPI (`language_tools.py`):
-- Chưa có `[ ]`: furigana pykakasi từ `Japan` → `漢[かん]`; câu dài: `高[たか]いビルが 多[おお]くなって 木[き]が 少[すく]なくなりました`
-  (một dấu cách trước mỗi cụm `kanji[…]` đứng sau chữ khác).
+- Chưa có `[ ]`: furigana pykakasi từ `Japan` → `漢[かん]`; câu dài: `高[たか]いビルが 多[おお]くなって 木[き]が 少[すく]なくなりました`.
 - Đã có `[ ]` (ô **quy_tac**): `giu` (mặc định, như code cũ) = giữ, chỉ sửa dấu cách; `lai` = điền lại từ `Japan`.
+- **Dấu cách** (như code cũ, cả ô gõ tay): một dấu cách trước mỗi cụm `kanji[…]` đứng sau chữ khác (kana, `]`,
+  chữ Latinh, dấu câu); không thêm ở đầu chuỗi, không chen giữa hai kanji. Thiếu dấu cách thì Anki đặt furigana lên
+  cả `お茶`. Vd `お茶[ちゃ]` → `お 茶[ちゃ]`, `前[まえ]の日[ひ]` → `前[まえ]の 日[ひ]`, `日本[にほん]語[ご]` → `日本[にほん] 語[ご]`,
+  `漢[かん]` giữ nguyên. Thẻ kanji (`Japan` một chữ) → `漢[かん]`, không có dấu cách. Chỉ khác dấu cách: "Sẽ sửa dấu cách".
+- Mỗi chữ có nhiều cách đọc (`人`: にん / ひと / じん), `Expression` chỉ ghi một. pykakasi (như code cũ) lấy cách đầu
+  trong từ điển của nó, có khi không phải cách hay dùng: `人[にん]`, `生[なま]`, `書[かき]`, `行[ぎょう]`. Đổi: chọn dòng,
+  bấm nút cách đọc ở khung phải hoặc phím 1–9 (★ = cách pykakasi chọn).
 - Khác code cũ: chữ kanji một mình (không có kana) code cũ coi là tiếng Trung → pinyin; ở đây luôn là furigana.
-- pykakasi chọn một cách đọc (vd `人[にん]`, `生[なま]`): đổi ở khung phải hoặc phím 1–9.
 - pykakasi không biết chữ mở rộng (`𠂊`, `㐬`…) → "Không có cách đọc", gõ tay.
 
 | Khoá | Ý nghĩa |

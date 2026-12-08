@@ -274,7 +274,8 @@ class HopThoaiKanji(QDialog):
         self.p_doc.setSpacing(4)
         self.p_sua = QLineEdit()
         self.p_sua.setPlaceholderText("vd 漢[かん]")
-        self.p_sua.setToolTip("Gõ Expression mới rồi Enter (hoặc bấm ra ngoài). Dạng furigana Anki: 漢字[かんじ]")
+        self.p_sua.setToolTip("Gõ Expression mới rồi Enter (hoặc bấm ra ngoài). Dạng furigana Anki: 漢字[かんじ]\n"
+                              "Dấu cách tự sửa như code cũ: お茶[ちゃ] ⇒ お 茶[ちゃ]")
         self.p_ve = QPushButton("↺ Đề xuất")
         self.p_ve.setToolTip("Bỏ lựa chọn tay, về Expression đề xuất (phím Delete trong bảng)")
         sua = QHBoxLayout()
@@ -446,7 +447,9 @@ class HopThoaiKanji(QDialog):
             phan.append("＋ Thêm " + ", ".join(self.cac_loai[j].nhan for j in thieu))
         if d.thieu_tag:
             phan.append("＋ tag " + ", ".join(self.cac_loai[j].nhan for j in d.thieu_tag))
-        if te != "dung":
+        if te == "sua" and self._chi_dau_cach(d):
+            phan.append("Sẽ sửa dấu cách")
+        elif te != "dung":
             phan.append({"dien": "Sẽ điền", "sua": "Sẽ sửa", "khong_doc": "Không có cách đọc: gõ tay"}[te])
         elif thieu and self._khong_doc(d):
             phan.append("không có cách đọc")
@@ -457,6 +460,11 @@ class HopThoaiKanji(QDialog):
 
     def _khong_doc(self, d):
         return d.tay is None and not furigana.co_furigana(d.moi(self.quy_tac))
+
+    def _chi_dau_cach(self, d):
+        """Every Expression that will change differs from the new one only by spaces."""
+        moi = d.moi(self.quy_tac)
+        return all(e.replace(" ", "") == moi.replace(" ", "") for e in d.cu() if e != moi)
 
     def _ve_hang(self, i, dat_tich=False):
         d = self.dong[i]
@@ -639,9 +647,11 @@ class HopThoaiKanji(QDialog):
         i = self.p_i
         if not 0 <= i < len(self.dong):
             return
-        gia_tri = self.p_sua.text().strip()
+        gia_tri = furigana.fix_furigana_spaces(self.p_sua.text().strip())  # same spacing rule as the old code
         if gia_tri != self.dong[i].moi(self.quy_tac):
             self._dat_tay([i], gia_tri)
+        elif gia_tri != self.p_sua.text():
+            self._hien_chi_tiet()  # value unchanged but spacing was fixed: show the fixed text
 
     def _sua_tay(self):
         self.p_sua.setFocus()
