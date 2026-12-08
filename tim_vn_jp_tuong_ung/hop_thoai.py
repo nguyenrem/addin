@@ -3,7 +3,9 @@
 - "Tìm tương ứng": chọn loại gốc (hoặc "Mọi loại": mỗi loại tìm ở các loại còn lại, gộp chung), các loại
   cần tìm (mặc định mọi loại khác) + các điều kiện; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - "Tìm theo điểm": như Tạo thẻ mới nhưng lấy thẻ đã ôn có điểm quên trong một khoảng.
-- "Tìm + Tạo (Nghe)": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên."""
+- "Tìm + Tạo (Nghe)": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên.
+3 tab đầu có ô "Kèm JP_KJ": bộ thẻ lọc có thẻ JP_VN thì kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn
+(kanji.KanjiKem)."""
 
 import html
 from collections import Counter
@@ -38,6 +40,7 @@ from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, 
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai, ten_ngay
 from .hop_thoai_chung import vua_tieu_de
+from .kanji import KanjiKem, o_kem
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
 from .tab_the_moi import ChonTach, TabTheMoi
@@ -94,12 +97,19 @@ def _da_huy(*_):
     _dang_mo = None
 
 
+def _cau_tim(nids, cids=()):
+    """Câu tìm của một bộ thẻ lọc: mọi thẻ của các note `nids`, thêm các thẻ `cids` (thẻ kanji)."""
+    tim = "nid:" + ",".join(map(str, nids))
+    return f"{tim} or cid:{','.join(map(str, cids))}" if cids else tim
+
+
 class HopThoaiTimThe(QDialog):
     def __init__(self, cau_hinh, luu_cau_hinh):
         super().__init__(mw)
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh
         self.cac_loai = cac_loai(cau_hinh)
+        self.kanji = KanjiKem(cau_hinh)
         self.kq = None  # {loại gốc: {loại đích: core.KetQua}} của lần tìm gần nhất
         # lần tìm gần nhất: loại gốc đã chọn (hoặc _MOI_LOAI), các loại đích, câu điều kiện đã gộp,
         # các loại thực sự làm gốc (một loại, hoặc mọi loại khi tìm chéo)
@@ -203,6 +213,9 @@ class HopThoaiTimThe(QDialog):
         # tách note của bộ thẻ lọc theo loại thành nhiều bộ; nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.cac_loai, c.get("tim_tach"))
         qconnect(self.chon_tach.activated, self._doi_tach)
+        # kèm thẻ kanji của các chữ kanji trong các note của mục menu, vào bộ có thẻ JP_VN
+        self.o_kanji = o_kem(self.kanji, c.get("tim_kanji", True), "các note của mục menu đã chọn")
+        qconnect(self.o_kanji.toggled, self._doi_kanji)
         self.nut_xoa_bo_loc = QPushButton("Xoá bộ thẻ lọc…")
         for nut, ham in (
             (self.nut_mo_dich, self._mo_dich),
@@ -215,7 +228,8 @@ class HopThoaiTimThe(QDialog):
         self._bat_nut()
         hang_nut = QHBoxLayout()
         for nut in (
-            self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, self.nut_xoa_bo_loc
+            self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, self.o_kanji,
+            self.nut_xoa_bo_loc,
         ):
             hang_nut.addWidget(nut)
         hang_nut.addStretch()
@@ -414,23 +428,25 @@ class HopThoaiTimThe(QDialog):
         """Cách gọi thẻ gốc trong chữ hiện ra: "JP_VN gốc", hoặc "gốc (mọi loại)" khi tìm mọi loại."""
         return "gốc (mọi loại)" if self.tim_cheo else f"{self.goc_tag} gốc"
 
-    def _ten_lay(self, t, kem_goc=False, goc=None):
+    def _ten_lay(self, t, kem_goc=False, goc=None, kj=False):
         """Phần tên bộ thẻ lọc sau "Tìm"; t: các loại thẻ tương ứng lấy, kem_goc: lấy cả thẻ gốc; goc: loại
-        của thẻ gốc (mặc định các loại gốc đã tìm).
+        của thẻ gốc (mặc định các loại gốc đã tìm); kj: có kèm thẻ kanji (thêm "+KJ" sau các loại).
         Một loại gốc: "VN+LS" (VN, LS tương ứng), "JP gốc", "JP+VN+LS" (JP gốc + VN, LS tương ứng).
-        Mọi loại: "chéo JP+VN+LS", "JP+VN+LS gốc", "chéo JP+VN+LS kèm gốc"."""
+        Mọi loại: "chéo JP+VN+LS", "JP+VN+LS gốc", "chéo JP+VN+LS kèm gốc". Kèm kanji: "JP+KJ gốc"."""
         cac = self.cac_loai
         goc = self.nguon if goc is None else goc
+        them = f"+{self.kanji.ngan}" if kj else ""
         if not t:
-            return f"{ten_loai(goc, cac)} gốc"
+            return f"{ten_loai(goc, cac)}{them} gốc"
         if self.tim_cheo:
-            return f"chéo {ten_loai(t, cac)}" + (" kèm gốc" if kem_goc else "")
-        return ten_loai([*goc, *t] if kem_goc else t, cac)
+            return f"chéo {ten_loai(t, cac)}{them}" + (" kèm gốc" if kem_goc else "")
+        return ten_loai([*goc, *t] if kem_goc else t, cac) + them
 
-    def _ten_phan(self, goc, dich):
+    def _ten_phan(self, goc, dich, kj=False):
         """Phần tên sau "Tìm" của một bộ khi tách theo loại, cùng kiểu _ten_lay: goc / dich = loại của các
-        note gốc / note tương ứng có trong bộ, vd "chéo JP", "chéo VN+LS kèm gốc", "JP gốc", "VN+LS"."""
-        return self._ten_lay(dich, kem_goc=bool(goc), goc=goc)
+        note gốc / note tương ứng có trong bộ, kj = bộ có thẻ kanji; vd "chéo JP+KJ", "chéo VN+LS kèm gốc",
+        "JP gốc", "VN+LS"."""
+        return self._ten_lay(dich, kem_goc=bool(goc), goc=goc, kj=kj)
 
     def _an_cot_dich(self):
         """Chỉ hiện cột thẻ tương ứng của các loại đã tìm (chưa tìm: các loại đang tích)."""
@@ -455,6 +471,7 @@ class HopThoaiTimThe(QDialog):
         cheo = goc == _MOI_LOAI
         # Mọi loại: loại nào cũng làm gốc, tìm ở các loại đang tích khác nó (không còn loại nào thì bỏ)
         nguon = [g for g in self.cac_loai if any(l != g for l in dich)] if cheo else [goc]
+        self.kanji.lam_moi()  # đọc lại note kanji khi tạo bộ thẻ lọc từ kết quả lần tìm này
         # đánh dấu đã tìm với lựa chọn này (kể cả khi lỗi), để _tim_neu_doi không tìm lại
         self.goc_tag, self.dich_tags, self.dk_da_tim = goc, dich, gop
         self.tim_cheo, self.nguon = cheo, nguon
@@ -606,7 +623,8 @@ class HopThoaiTimThe(QDialog):
 
     def _dung_menu_bo_loc(self):
         """Menu theo đúng loại gốc / loại đích đang chọn: mọi tổ hợp lấy được từ chúng. Đang tách theo loại
-        (ô chọn cạnh nút) thì mục nào ra nhiều bộ ghi thêm số bộ."""
+        (ô chọn cạnh nút) thì mục nào ra nhiều bộ ghi thêm số bộ; đang kèm kanji thì mục nào có note JP_VN ghi
+        thêm số thẻ kanji."""
         self._tim_neu_doi()
         menu = self.menu_bo_loc
         menu.clear()
@@ -616,33 +634,46 @@ class HopThoaiTimThe(QDialog):
         nids_goc = self._nids_goc()
         # các nhóm loại đích: từng loại, rồi tất cả (khi tìm nhiều loại)
         nhom = [[l] for l in dich] + ([list(dich)] if len(dich) > 1 else [])
-        # (chữ trong menu, nids, phần tên bộ lọc sau "Tìm", vd "Tìm VN 08:30", "Tìm chéo JP+VN+LS 08:30",
-        # các note gốc trong nids, cách đặt tên mỗi bộ khi tách: None = _ten_phan); None = vạch ngăn
-        lua_chon = [(f"Thẻ {' + '.join(t)} tương ứng", self._nids_dich(t), self._ten_lay(t), (), None) for t in nhom]
-        lua_chon += [None, (f"Thẻ {g}", nids_goc, self._ten_lay([]), nids_goc, None)]
+        # (chữ trong menu, nids, ten(kj) = phần tên bộ lọc sau "Tìm" (kj: có kèm thẻ kanji), vd "Tìm VN 08:30",
+        # "Tìm chéo JP+VN+LS 08:30", các note gốc trong nids, cách đặt tên mỗi bộ khi tách: None = _ten_phan);
+        # None = vạch ngăn
+        lua_chon = [
+            (f"Thẻ {' + '.join(t)} tương ứng", self._nids_dich(t), lambda kj, t=t: self._ten_lay(t, kj=kj), (), None)
+            for t in nhom
+        ]
+        lua_chon += [None, (f"Thẻ {g}", nids_goc, lambda kj: self._ten_lay([], kj=kj), nids_goc, None)]
         lua_chon += [
             (
                 f"Cả {g} + {' + '.join(t)} tương ứng",
                 list(dict.fromkeys([*nids_goc, *self._nids_dich(t)])),
-                self._ten_lay(t, kem_goc=True),
+                lambda kj, t=t: self._ten_lay(t, kem_goc=True, kj=kj),
                 nids_goc,
                 None,
             )
             for t in nhom
         ]
         thieu = self._thieu()
-        khong_cap = f"{ten_loai(self.nguon, self.cac_loai)} không cặp"
-        ten_khong_cap = lambda goc, _dich: f"{ten_loai(goc, self.cac_loai)} không cặp"
+        them = lambda kj: f"+{self.kanji.ngan}" if kj else ""
+        khong_cap = lambda kj: f"{ten_loai(self.nguon, self.cac_loai)}{them(kj)} không cặp"
+        ten_khong_cap = lambda goc, _dich, kj: f"{ten_loai(goc, self.cac_loai)}{them(kj)} không cặp"
         lua_chon += [None, (f"Thẻ {g} không có cặp", thieu, khong_cap, thieu, ten_khong_cap), None]
         tach = self.chon_tach.tach()
-        loai_cua = loai_cua_note({n for m in lua_chon if m for n in m[1]}, self.cac_loai) if tach else {}
+        loai_cua = (
+            loai_cua_note({n for m in lua_chon if m for n in m[1]}, self.cac_loai)
+            if tach or self._kem_kanji()
+            else {}
+        )
         for muc in lua_chon:
             if muc is None:
                 menu.addSeparator()
                 continue
             chu, nids, ten, goc, dat_ten = muc
             so_bo = len(chia_theo_tach(nids, loai_cua, tach)) if tach else 1
-            action = menu.addAction(f"{chu} ({len(nids)} note)" + (f" → {so_bo} bộ" if so_bo > 1 else "") + "…")
+            the_kanji = self._the_kanji(nids, loai_cua)
+            kanji = f" + {len(the_kanji)} {self.kanji.kj}" if the_kanji else ""
+            action = menu.addAction(
+                f"{chu} ({len(nids)} note{kanji})" + (f" → {so_bo} bộ" if so_bo > 1 else "") + "…"
+            )
             action.setEnabled(bool(nids))
             qconnect(
                 action.triggered,
@@ -661,24 +692,40 @@ class HopThoaiTimThe(QDialog):
             lay, ten, goc, khoang = hop.ket_qua
             # tách theo loại: tên mỗi bộ theo loại của nó, giữ khoảng điểm, vd "chéo VN+LS 2.txt 2.5-4"
             self._tao_bo_loc(
-                lay, ten, goc, lambda g, d: " ".join(p for p in (self._ten_phan(g, d), khoang) if p)
+                lay, ten, goc, lambda g, d, kj: " ".join(p for p in (self._ten_phan(g, d, kj), khoang) if p)
             )
 
     def _doi_tach(self, _i):
         self.c["tim_tach"] = self.chon_tach.luu()
         self.luu_cau_hinh(self.c)
 
+    def _doi_kanji(self, bat):
+        self.c["tim_kanji"] = bat
+        self.luu_cau_hinh(self.c)
+
+    def _kem_kanji(self):
+        return self.o_kanji.isChecked() and self.kanji.co()
+
+    def _the_kanji(self, nids, loai_cua):
+        """[cid] thẻ kanji kèm các note `nids`: thẻ JP_KJ của mọi chữ kanji trong các note đó (mọi loại), chỉ khi
+        đang kèm kanji và có note JP_VN (loai_cua: {nid: loại}); không thì []."""
+        if not self._kem_kanji() or not any(loai_cua.get(n) == self.kanji.tu for n in nids):
+            return []
+        return self.kanji.kem_note(nids)[1]
+
     def _tao_bo_loc(self, nids, ten, goc=(), dat_ten=None):
-        """Tạo bộ thẻ lọc từ các note `nids`; ten: phần tên sau "Tìm".
-        Đang tách theo loại (ô chọn cạnh nút): chia note theo loại (tag), mỗi phần một bộ, mở lần lượt hộp
-        tạo của từng bộ. Tên mỗi bộ = dat_ten(loại các note gốc trong bộ, loại các note tương ứng trong bộ)
-        (mặc định _ten_phan); note thuộc `goc` là thẻ gốc."""
+        """Tạo bộ thẻ lọc từ các note `nids`; ten(kj): phần tên sau "Tìm", kj = bộ có thẻ kanji.
+        Đang kèm kanji (ô "Kèm JP_KJ") và có note JP_VN: thêm thẻ JP_KJ của mọi chữ kanji trong các note, vào bộ
+        có note JP_VN. Đang tách theo loại (ô chọn cạnh nút): chia note theo loại (tag), mỗi phần một bộ, mở lần
+        lượt hộp tạo của từng bộ. Tên mỗi bộ = dat_ten(loại các note gốc trong bộ, loại các note tương ứng trong
+        bộ, kj) (mặc định _ten_phan); note thuộc `goc` là thẻ gốc."""
         if mw.col is None or not nids:
             return
-        cac_bo = [(nids, ten)]
         tach = self.chon_tach.tach()
+        loai_cua = loai_cua_note(nids, self.cac_loai) if tach or self._kem_kanji() else {}
+        the_kanji = self._the_kanji(nids, loai_cua)
+        cac_bo = [(nids, the_kanji, ten(bool(the_kanji)))]
         if tach:
-            loai_cua = loai_cua_note(nids, self.cac_loai)
             phan = chia_theo_tach(nids, loai_cua, tach)
             if len(phan) > 1:
                 goc, dat_ten = set(goc), dat_ten or self._ten_phan
@@ -687,15 +734,15 @@ class HopThoaiTimThe(QDialog):
                     co = {loai_cua.get(n) for n in ns}
                     return [l for l in self.cac_loai if l in co]
 
-                cac_bo = [
-                    (ns, dat_ten(loai([n for n in ns if n in goc]), loai([n for n in ns if n not in goc])))
-                    for ns in phan
-                ]
+                cac_bo = []
+                for ns in phan:
+                    # mọi note JP_VN cùng một bộ: thẻ kanji vào bộ đó
+                    kj = the_kanji if any(loai_cua.get(n) == self.kanji.tu for n in ns) else []
+                    ten_bo = dat_ten(loai([n for n in ns if n in goc]), loai([n for n in ns if n not in goc]), bool(kj))
+                    cac_bo.append((ns, kj, ten_bo))
         # tên kèm ngày khi không phải hôm nay, vd "Tìm VN hôm qua 08:30", "Tìm VN 7 ngày 08:30"
         ngay = ten_ngay(self.khoang)
-        tao_nhieu_bo_loc(
-            [("nid:" + ",".join(map(str, ns)), ten_bo_loc("Tìm", t, ngay)) for ns, t in cac_bo], parent=self
-        )
+        tao_nhieu_bo_loc([(_cau_tim(ns, kj), ten_bo_loc("Tìm", t, ngay)) for ns, kj, t in cac_bo], parent=self)
 
     def _mo_goc(self):
         self._tim_neu_doi()

@@ -25,14 +25,15 @@ from .tab_on_hom_nay import _chu_so, _so
 class HopThoaiLocTheoDiem(QDialog):
     """diem: {nid gốc: điểm}; cap: {loại đích: {nid gốc: [nid tương ứng]}}; ten_goc: cách gọi thẻ gốc,
     vd "JP_VN gốc"; dich: [loại đã tìm, theo thứ tự config]; khoang: [[từ, đến, tên file, ý nghĩa]];
-    pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"; dat_ten(các loại tương ứng lấy, kem_goc):
-    phần tên bộ lọc theo các loại lấy."""
+    pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"; dat_ten(các loại tương ứng lấy, kem_goc,
+    kj=False): phần tên bộ lọc theo các loại lấy (kj: bộ có kèm thẻ kanji)."""
 
     def __init__(self, parent, diem, cap, ten_goc, dich, khoang, pham_vi, dat_ten):
         super().__init__(parent)
         self.diem, self.cap, self.ten_goc, self.dich, self.khoang = diem, cap, ten_goc, dich, khoang
         self.dat_ten = dat_ten
-        # khi bấm Tạo: (nids lấy, phần tên bộ lọc sau "Tìm", các note gốc trong nids lấy, khoảng điểm trong tên)
+        # khi bấm Tạo: (nids lấy, ten(kj) = phần tên bộ lọc sau "Tìm", các note gốc trong nids lấy, khoảng điểm
+        # trong tên)
         self.ket_qua = None
         self.setWindowTitle("Tạo bộ thẻ lọc theo điểm")
 
@@ -138,9 +139,12 @@ class HopThoaiLocTheoDiem(QDialog):
         if not lay:
             return
         # phần tên bộ lọc sau "Tìm", vd "VN 3.txt ≥4.5" (khoảng trùng nút chọn nhanh), "JP gốc 0-2",
-        # "JP+LS 0-1", "chéo JP+VN+LS 2.txt 2.5-4"
-        loai = self.dat_ten(self._loai_lay(), self.o_goc.isChecked())
+        # "JP+LS 0-1", "chéo JP+VN+LS 2.txt 2.5-4"; kèm thẻ kanji: "JP+KJ gốc 0-2"
+        loai_lay, kem_goc, dat_ten = self._loai_lay(), self.o_goc.isChecked(), self.dat_ten
         khoang = ten_khoang(*self._khoang(), self.khoang)
-        lay_goc = goc if self.o_goc.isChecked() else []
-        self.ket_qua = (lay, " ".join(p for p in (loai, khoang) if p), lay_goc, khoang)
+
+        def ten(kj=False):
+            return " ".join(p for p in (dat_ten(loai_lay, kem_goc, kj=kj), khoang) if p)
+
+        self.ket_qua = (lay, ten, goc if kem_goc else [], khoang)
         self.accept()

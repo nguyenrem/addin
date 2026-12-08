@@ -1,6 +1,23 @@
 **tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tag của 3 loại thẻ (mặc định `JP_VN`, `VN_JP`, `JP_LS`).
 Để trống `tag_jp_ls` thì bỏ loại JP_LS ở mọi tab.
 
+**tag_jp_kj** (mặc định `JP_KJ`): tag của thẻ kanji, mỗi note một chữ kanji duy nhất; đi cặp với JP_VN. Ô tích
+**Kèm JP_KJ** cạnh nút "Tạo bộ thẻ lọc…" của 3 tab Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm (config `moi_kanji`,
+`tim_kanji`, `diem_kanji`, mặc định bật; add-on tự lưu): bộ thẻ lọc có thẻ JP_VN thì lấy mọi chữ kanji (không trùng)
+trong các thẻ đã chọn, mọi loại (JP_VN, VN_JP, JP_LS), rồi thêm thẻ JP_KJ của các chữ đó vào cùng bộ với JP_VN.
+Lấy mọi thẻ JP_KJ, mới hay đã học, trừ thẻ suspend/bury. Không có thẻ JP_VN nào thì không kèm. Tách
+`JP_VN | VN_JP + JP_LS`: thẻ JP_KJ vào bộ JP_VN. Vd 266 thẻ mới có 120 chữ kanji: dòng tổng ghi
+`Sẽ lấy 266 thẻ + 110 thẻ JP_KJ (120 chữ kanji, 10 chữ chưa có thẻ)`; rê chuột lên dòng đó xem các chữ chưa có thẻ.
+Tab Tìm tương ứng: mục menu có note JP_VN ghi thêm số thẻ kanji, vd `Thẻ JP_VN gốc (40 note + 52 JP_KJ)…`.
+Để trống `tag_jp_kj` thì bỏ hẳn (ô tích ẩn).
+
+**truong_tu** (mặc định `Japan`): trường chứa từ tiếng Nhật của thẻ JP_VN / VN_JP / JP_LS, lấy chữ kanji từ đây
+(kiểu note không có trường này thì lấy trường sắp xếp).
+
+**truong_kanji**: trường chứa chữ kanji của note JP_KJ (lấy chữ kanji đầu tiên trong trường). Để trống = tự dò:
+trường đầu tiên chỉ chứa đúng một chữ kanji, không có thì chữ kanji đầu tiên của trường sắp xếp. Note không nhận ra
+chữ thì được đếm trong gợi ý của dòng tổng.
+
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`
 (`prop:rated=-1:1` = hôm qua bấm Again, `prop:rated=-1:2` = Hard). Mẫu "Tất cả thẻ" = để trống = mọi thẻ của
@@ -91,7 +108,8 @@ Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS 
 `Mới JP N2-3 08:30`, `Mới JP+VN+LS N4-5 08:35` (tách JP_VN | VN_JP + JP_LS: `Mới JP N4-5 08:35` và
 `Mới VN+LS N4-5 08:35`), `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm VN+LS 22:05`,
 `Tìm JP gốc 0-2 22:06`. Tìm từ Mọi loại thì có chữ `chéo`: `Tìm chéo JP+VN+LS 22:07` (thẻ tương ứng),
-`Tìm chéo JP+VN+LS kèm gốc 22:07`; chỉ thẻ gốc: `Tìm JP+VN+LS gốc 22:07`.
+`Tìm chéo JP+VN+LS kèm gốc 22:07`; chỉ thẻ gốc: `Tìm JP+VN+LS gốc 22:07`. Bộ có kèm thẻ kanji thêm `+KJ` sau các
+loại: `Mới JP+KJ N2-5 08:30`, `Tìm JP+KJ gốc 22:06`, `Tìm chéo JP+KJ kèm gốc 22:07`.
 Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
 mọi điểm: `Điểm tất cả …`. Mọi nhóm có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
 Thẻ ôn không phải hôm nay thì tên kèm ngày: `Tìm VN hôm qua 08:30`, `Điểm ≥3 7 ngày JP N2 21:10`, `Nghe hôm qua 22:00`.
