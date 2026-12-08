@@ -6,7 +6,8 @@ Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 t
   các ô điều kiện (mặc định Again/Hard hôm nay; có mẫu hôm qua); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn hôm nay / hôm qua / N ngày qua có điểm quên trong một khoảng.
 - Tìm + Tạo (Nghe): lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
-3 tab đầu có ô "Kèm JP_KJ" (kanji): bộ thẻ lọc có thẻ JP_VN thì kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn.
+3 tab đầu có ô "Kèm JP_KJ", "Kèm VN_KJ" (kanji): bộ thẻ lọc có thẻ JP_VN / VN_JP thì kèm thẻ JP_KJ / VN_KJ của mọi
+chữ kanji trong các thẻ đã chọn.
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
@@ -33,9 +34,10 @@ _MAC_DINH = {
     "tag_jp_ls": "JP_LS",  # để trống = bỏ loại này
     # thẻ kanji (mỗi note một chữ kanji), đi cặp với JP_VN: kèm vào bộ thẻ lọc có thẻ JP_VN; để trống = không kèm
     "tag_jp_kj": "JP_KJ",
+    "tag_vn_kj": "VN_KJ",  # như tag_jp_kj, đi cặp với VN_JP: kèm vào bộ thẻ lọc có thẻ VN_JP
     "truong_tu": "Japan",  # trường chứa từ tiếng Nhật của thẻ JP_VN / VN_JP / JP_LS: lấy chữ kanji từ đây
-    # trường chứa chữ kanji của note JP_KJ; "" = tự dò (trường đầu tiên chỉ có một chữ kanji, không thì trường
-    # sắp xếp)
+    # trường chứa chữ kanji của note JP_KJ / VN_KJ; "" = tự dò (trường đầu tiên chỉ có một chữ kanji, không thì
+    # trường sắp xếp)
     "truong_kanji": "",
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "dieu_kien_them": [],  # tab Tìm tương ứng: các ô điều kiện thêm, [["and" / "or", điều kiện]]
@@ -44,6 +46,7 @@ _MAC_DINH = {
     "tim_goc": "",
     "tim_tach": [],  # tab Tìm tương ứng: tách bộ thẻ lọc theo loại, như moi_tach
     "tim_kanji": True,  # tab Tìm tương ứng: ô "Kèm JP_KJ", như moi_kanji
+    "tim_kanji_vn": True,  # tab Tìm tương ứng: ô "Kèm VN_KJ", như moi_kanji_vn
     # deck chứa mọi bộ thẻ lọc add-on tạo ra (tên đầy đủ "<deck>::<tên bộ lọc>"); "" = ngoài cùng
     "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
@@ -69,6 +72,7 @@ _MAC_DINH = {
     "moi_tach": [],
     # ô "Kèm JP_KJ": thêm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn vào bộ có thẻ JP_VN
     "moi_kanji": True,
+    "moi_kanji_vn": True,  # ô "Kèm VN_KJ": như moi_kanji, thẻ VN_KJ vào bộ có thẻ VN_JP
     # tab "Tìm theo điểm": cùng các dòng moi_dong, thẻ đã ôn hôm nay / hôm qua / trong diem_ngay ngày qua,
     # điểm trong [diem_tu, diem_den]. diem_thoi_gian: "hom_nay" / "hom_qua" / "n_ngay"; "" = theo diem_ngay
     # (config cũ: 1 = hôm nay, hơn 1 = N ngày qua)
@@ -83,6 +87,7 @@ _MAC_DINH = {
     "diem_lay_het": [],
     "diem_tach": [],  # như moi_tach
     "diem_kanji": True,  # như moi_kanji
+    "diem_kanji_vn": True,  # như moi_kanji_vn
 }
 
 

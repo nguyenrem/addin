@@ -26,13 +26,13 @@ class HopThoaiLocTheoDiem(QDialog):
     """diem: {nid gốc: điểm}; cap: {loại đích: {nid gốc: [nid tương ứng]}}; ten_goc: cách gọi thẻ gốc,
     vd "JP_VN gốc"; dich: [loại đã tìm, theo thứ tự config]; khoang: [[từ, đến, tên file, ý nghĩa]];
     pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"; dat_ten(các loại tương ứng lấy, kem_goc,
-    kj=False): phần tên bộ lọc theo các loại lấy (kj: bộ có kèm thẻ kanji)."""
+    kj=()): phần tên bộ lọc theo các loại lấy (kj: các loại thẻ kanji có thẻ trong bộ)."""
 
     def __init__(self, parent, diem, cap, ten_goc, dich, khoang, pham_vi, dat_ten):
         super().__init__(parent)
         self.diem, self.cap, self.ten_goc, self.dich, self.khoang = diem, cap, ten_goc, dich, khoang
         self.dat_ten = dat_ten
-        # khi bấm Tạo: (nids lấy, ten(kj) = phần tên bộ lọc sau "Tìm")
+        # khi bấm Tạo: (nids lấy, ten(kj) = phần tên bộ lọc sau "Tìm"; kj: các loại thẻ kanji có thẻ trong bộ)
         self.ket_qua = None
         self.setWindowTitle("Tạo bộ thẻ lọc theo điểm")
 
@@ -142,7 +142,7 @@ class HopThoaiLocTheoDiem(QDialog):
         loai_lay, kem_goc, dat_ten = self._loai_lay(), self.o_goc.isChecked(), self.dat_ten
         khoang = ten_khoang(*self._khoang(), self.khoang)
 
-        def ten(kj=False):
+        def ten(kj=()):
             return " ".join(p for p in (dat_ten(loai_lay, kem_goc, kj=kj), khoang) if p)
 
         self.ket_qua = (lay, ten)

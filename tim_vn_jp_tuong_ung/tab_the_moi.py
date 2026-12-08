@@ -2,8 +2,8 @@
 N2-N3 / N4-N5; xem config moi_dong), lấy chung trong các loại đang tích (JP_VN / VN_JP / JP_LS) theo
 thứ tự đã chọn (vd ngẫu nhiên), rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều bộ
 (vd JP_VN | VN_JP + JP_LS: thẻ đã chọn chia theo loại, mỗi phần một bộ; config moi_tach).
-Ô "Kèm JP_KJ" (config moi_kanji): thêm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn vào bộ có thẻ JP_VN
-(kanji.KanjiKem).
+Ô "Kèm JP_KJ" / "Kèm VN_KJ" (config moi_kanji / moi_kanji_vn): thêm thẻ JP_KJ / VN_KJ của mọi chữ kanji trong các
+thẻ đã chọn vào bộ có thẻ JP_VN / VN_JP (kanji.KanjiKem).
 Thẻ suspend/bury không tính. Thẻ JP_LS nằm chung một deck: nhóm của nó xét cả theo thẻ JP_VN tương ứng
 (NhomTheoCap).
 
@@ -54,7 +54,7 @@ from .hop_thoai_chung import (
     ten_cap,
     ten_loai,
 )
-from .kanji import KanjiKem, o_kem
+from .kanji import cac_kanji, goi_y, kem, o_kem, tom_tat
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (chữ hiện, điều kiện)
@@ -64,7 +64,7 @@ DIEU_KIEN_SAN = [
     ("Mới hoặc đến hạn", "(is:new or is:due)"),
     ("Tất cả thẻ", ""),
 ]
-_TU_GO = "Tự gõ…"
+_TU_GO = "Tự gõ"
 
 # (chữ hiện, khoá config)
 THU_TU = [
@@ -177,6 +177,9 @@ class ChonTach(QComboBox):
         super().__init__()
         self.cac = cach_tach(loai)
         self.addItems([ten_tach(t) for t in self.cac])
+        # luôn hiện đủ chữ, không rút gọn thành "…"
+        self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.view().setTextElideMode(Qt.TextElideMode.ElideNone)
         self.setCurrentIndex(_vi_tri_tach(da_luu, self.cac))
         self.setToolTip(
             "Gộp mọi thẻ vào một bộ thẻ lọc, hoặc tách theo loại: mỗi phần ngăn bởi | là một bộ "
@@ -368,8 +371,8 @@ class BangChon(QWidget):
     tích lấy hết (mọi thẻ của nhóm, bỏ qua số); khoa_cot: khoá lưu độ rộng cột; mo_theo_cid: nháy đúp mở
     đúng các thẻ đã đếm (khi số đếm đã qua lọc mà câu tìm không có, vd lọc theo điểm) thay vì câu tìm;
     tach() -> [[loại]] hoặc None: tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại (cach_tach), None = một bộ;
-    kanji() -> kanji.KanjiKem hoặc None: thêm thẻ kanji của các chữ kanji trong thẻ đã chọn vào bộ có thẻ JP_VN,
-    None = không kèm.
+    kanji() -> [kanji.KanjiKem] các loại thẻ kanji đang kèm: thêm thẻ kanji của các chữ kanji trong thẻ đã chọn
+    vào bộ có loại từ đi cặp (JP_KJ: JP_VN, VN_KJ: VN_JP).
     Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
 
     def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
@@ -586,28 +589,22 @@ class BangChon(QWidget):
         return kq
 
     def _kanji(self, chon, loai_cua):
-        """Thẻ kanji kèm thẻ đã chọn ([(nhóm, [cid])], như _chon): (KanjiKem, các chữ kanji trong mọi thẻ đã chọn,
-        [cid thẻ kanji], các chữ chưa có thẻ kanji); None khi không kèm: tắt, không có thẻ JP_VN nào (thẻ kanji đi
-        cùng JP_VN), hoặc các thẻ không có chữ kanji nào."""
-        k = self.kanji() if self.kanji else None
-        if k is None:
-            return None
-        cids = [cid for _, ds in chon for cid in ds]
-        if not any(loai_cua.get(cid) == k.tu for cid in cids):
-            return None
-        chu, the, thieu = k.kem_the(cids)
-        return (k, chu, the, thieu) if chu else None
+        """Thẻ kanji kèm thẻ đã chọn ([(nhóm, [cid])], như _chon): kanji.kem của các loại kanji đang kèm, vd
+        [(JP_KJ, các chữ kanji trong mọi thẻ đã chọn, [cid thẻ JP_KJ], các chữ chưa có thẻ)]; loại kanji nào không
+        có thẻ của loại từ đi cặp (JP_VN / VN_JP) thì không kèm."""
+        cac = self.kanji() if self.kanji else []
+        return kem(cac, [cid for _, ds in chon for cid in ds], loai_cua) if cac else []
 
-    def _bo(self, chon, loai_cua, kj=None):
+    def _bo(self, chon, loai_cua, kj=()):
         """Chia thẻ đã chọn ([(nhóm, [cid])], như _chon) thành các bộ thẻ lọc theo cách tách (tach): mỗi bộ
-        ([(nhóm, [cid])] chỉ gồm thẻ thuộc các loại của bộ, [cid thẻ kanji]); bỏ nhóm, bỏ bộ không có thẻ.
-        Thẻ kanji (kj, như _kanji) vào bộ có loại JP_VN. Không tách: một bộ gồm mọi thẻ."""
+        ([(nhóm, [cid])] chỉ gồm thẻ thuộc các loại của bộ, [(KanjiKem, [cid thẻ kanji])]); bỏ nhóm, bỏ bộ không
+        có thẻ. Thẻ kanji (kj, như _kanji) vào bộ có loại từ đi cặp. Không tách: một bộ gồm mọi thẻ."""
         bo = []
         for cac in (self.tach() if self.tach else None) or [self.loai]:
             phan = [(tag, [cid for cid in ds if loai_cua.get(cid) in cac]) for tag, ds in chon]
             phan = [(tag, ds) for tag, ds in phan if ds]
             if phan:
-                bo.append((phan, kj[2] if kj and kj[0].tu in cac else []))
+                bo.append((phan, [(k, t) for k, _, t, _ in kj if k.tu in cac and t]))
         return bo
 
     def _ten_loai_bo(self, phan, loai_cua):
@@ -648,13 +645,12 @@ class BangChon(QWidget):
         if len(bo) > 1:  # số thẻ từng bộ, vd "vào 2 bộ: JP 89, VN+LS 177", có kanji: "JP 89 + KJ 75"
             chia = f" vào {len(bo)} bộ: " + ", ".join(
                 f"<b>{html.escape(self._ten_loai_bo(p, loai_cua))} {sum(len(ds) for _, ds in p)}"
-                + (f" + {html.escape(kj[0].ngan)} {len(t)}" if t else "")
+                + "".join(f" + {html.escape(k.ngan)} {len(t)}" for k, t in kj_bo)
                 + "</b>"
-                for p, t in bo
+                for p, kj_bo in bo
             )
-        kanji = kj[0].tom_tat(*kj[1:]) if kj else ""
-        self.tong.setText(f"Sẽ lấy <b>{tong} thẻ</b>{kanji}{chia} — {'; '.join(phan) or 'chưa chọn số lượng'}")
-        self.tong.setToolTip(kj[0].goi_y(kj[3]) if kj else "")
+        self.tong.setText(f"Sẽ lấy <b>{tong} thẻ</b>{tom_tat(kj)}{chia} — {'; '.join(phan) or 'chưa chọn số lượng'}")
+        self.tong.setToolTip(goi_y(kj))
         self.nut_tao.setText(f"Tạo {len(bo)} bộ thẻ lọc…" if len(bo) > 1 else "Tạo bộ thẻ lọc…")
         self.nut_tao.setEnabled(tong > 0)
 
@@ -665,18 +661,19 @@ class BangChon(QWidget):
         self.luu()
         loai_cua = self._loai_cua()
         kj = self._kanji(chon, loai_cua)
-        # mỗi bộ một tên: tác vụ + loại có thẻ trong bộ (JP / VN+LS / JP+VN+LS; +KJ khi có thẻ kanji) + cấp các
-        # nhóm có thẻ trong bộ (+ "hết" khi các nhóm đó đều tích lấy hết) + giờ, vd "Mới JP+VN+LS N2-3 08:30",
-        # "Mới JP N2-5 hết 08:31"; tách JP_VN | VN_JP + JP_LS: "Mới JP+KJ N2-5 08:30" và "Mới VN+LS N2-5 08:30"
+        # mỗi bộ một tên: tác vụ + loại có thẻ trong bộ (JP / VN+LS / JP+VN+LS; +KJ / +VN_KJ khi có thẻ JP_KJ /
+        # VN_KJ) + cấp các nhóm có thẻ trong bộ (+ "hết" khi các nhóm đó đều tích lấy hết) + giờ, vd
+        # "Mới JP+VN+LS N2-3 08:30", "Mới JP N2-5 hết 08:31"; tách JP_VN | VN_JP + JP_LS: "Mới JP+KJ N2-5 08:30" và
+        # "Mới VN+LS+VN_KJ N2-5 08:30"
         cac_bo = []
-        for phan, the_kanji in self._bo(chon, loai_cua, kj):
+        for phan, kj_bo in self._bo(chon, loai_cua, kj):
             ten = ten_bo_loc(
                 self._ten_bo(),
-                self._ten_loai_bo(phan, loai_cua) + (f"+{kj[0].ngan}" if the_kanji else ""),
+                self._ten_loai_bo(phan, loai_cua) + "".join(f"+{k.ngan}" for k, _ in kj_bo),
                 ten_cap([tag for tag, _ in phan]),
                 "hết" if all(self.o_het[tag].isChecked() for tag, _ in phan) else "",
             )
-            cids = [cid for _, ds in phan for cid in ds] + the_kanji
+            cids = [cid for _, ds in phan for cid in ds] + [c for _, t in kj_bo for c in t]
             cac_bo.append((f"cid:{','.join(map(str, cids))}", ten))
         tao_nhieu_bo_loc(cac_bo, parent=self.window())
 
@@ -691,8 +688,7 @@ class BangChon(QWidget):
         """Mở trong Browser mọi thẻ sẽ vào bộ thẻ lọc, kể cả thẻ kanji kèm theo."""
         chon = self._chon()
         cids = [cid for _, ds in chon for cid in ds]
-        kj = self._kanji(chon, self._loai_cua())
-        cids += kj[2] if kj else []
+        cids += [c for _, _, t, _ in self._kanji(chon, self._loai_cua()) for c in t]
         if cids:
             _browser(f"cid:{','.join(map(str, cids))}")
 
@@ -721,7 +717,7 @@ class TabTheMoi(QWidget):
         self.loai = cac_loai(cau_hinh)
         self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
         self.nhom = NhomTheoCap(cau_hinh)
-        self.kanji = KanjiKem(cau_hinh)
+        self.kanji = cac_kanji(cau_hinh)
         self._dung_giao_dien()
 
     # ---------- giao diện ----------
@@ -751,9 +747,11 @@ class TabTheMoi(QWidget):
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại; nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.loai, c.get("moi_tach"))
         qconnect(self.chon_tach.activated, self._doi_tach)
-        # thêm thẻ kanji của các chữ kanji trong thẻ đã chọn vào bộ có thẻ JP_VN; nằm sau ô tách
-        self.o_kanji = o_kem(self.kanji, c.get("moi_kanji", True))
-        qconnect(self.o_kanji.toggled, self._doi_kanji)
+        # "Kèm JP_KJ", "Kèm VN_KJ": thêm thẻ kanji của các chữ kanji trong thẻ đã chọn vào bộ có loại từ đi cặp
+        # (JP_VN, VN_JP); nằm sau ô tách
+        self.o_kanji = [o_kem(k, c.get(f"moi_{k.khoa_o}", True)) for k in self.kanji]
+        for o in self.o_kanji:
+            qconnect(o.toggled, self._doi_kanji)
 
         hang_dk = QHBoxLayout()
         hang_dk.addWidget(QLabel("Điều kiện:"))
@@ -774,7 +772,8 @@ class TabTheMoi(QWidget):
             lay_het=c.get("moi_lay_het"), tach=self.chon_tach.tach, kanji=self._kanji,
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
-        self.bang_thuong.hang_nut.insertWidget(2, self.o_kanji)
+        for i, o in enumerate(self.o_kanji):
+            self.bang_thuong.hang_nut.insertWidget(2 + i, o)
         self.bang_thuong.dat_loai(self._loai_hien())
 
         bo_cuc = QVBoxLayout(self)
@@ -801,7 +800,8 @@ class TabTheMoi(QWidget):
         self.luu()
 
     def _kanji(self):
-        return self.kanji if self.o_kanji.isChecked() and self.kanji.co() else None
+        """Các loại thẻ kanji đang kèm (ô tích đang bật)."""
+        return [k for k, o in zip(self.kanji, self.o_kanji) if o.isChecked() and k.co()]
 
     def _doi_kanji(self, _bat):
         self.bang_thuong._cap_nhat_tong()
@@ -830,7 +830,8 @@ class TabTheMoi(QWidget):
         if mw.col is None:
             return
         self.nhom.lam_moi()
-        self.kanji.lam_moi()
+        for k in self.kanji:
+            k.lam_moi()
         if self.bang_thuong.dem():
             self.luu()
 
@@ -841,5 +842,6 @@ class TabTheMoi(QWidget):
         self.c["moi_so_luong"] = self.bang_thuong.so_luong()
         self.c["moi_lay_het"] = self.bang_thuong.lay_het_luu()
         self.c["moi_tach"] = self.chon_tach.luu()
-        self.c["moi_kanji"] = self.o_kanji.isChecked()
+        for k, o in zip(self.kanji, self.o_kanji):
+            self.c[f"moi_{k.khoa_o}"] = o.isChecked()
         self.luu_cau_hinh(self.c)
