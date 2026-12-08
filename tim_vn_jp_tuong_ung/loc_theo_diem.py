@@ -32,8 +32,7 @@ class HopThoaiLocTheoDiem(QDialog):
         super().__init__(parent)
         self.diem, self.cap, self.ten_goc, self.dich, self.khoang = diem, cap, ten_goc, dich, khoang
         self.dat_ten = dat_ten
-        # khi bấm Tạo: (nids lấy, ten(kj) = phần tên bộ lọc sau "Tìm", các note gốc trong nids lấy, khoảng điểm
-        # trong tên)
+        # khi bấm Tạo: (nids lấy, ten(kj) = phần tên bộ lọc sau "Tìm")
         self.ket_qua = None
         self.setWindowTitle("Tạo bộ thẻ lọc theo điểm")
 
@@ -135,7 +134,7 @@ class HopThoaiLocTheoDiem(QDialog):
         self.nut_tao.setEnabled(bool(lay))
 
     def _tao(self):
-        goc, lay = self._chon()
+        lay = self._chon()[1]
         if not lay:
             return
         # phần tên bộ lọc sau "Tìm", vd "VN 3.txt ≥4.5" (khoảng trùng nút chọn nhanh), "JP gốc 0-2",
@@ -146,5 +145,5 @@ class HopThoaiLocTheoDiem(QDialog):
         def ten(kj=False):
             return " ".join(p for p in (dat_ten(loai_lay, kem_goc, kj=kj), khoang) if p)
 
-        self.ket_qua = (lay, ten, goc if kem_goc else [], khoang)
+        self.ket_qua = (lay, ten)
         self.accept()

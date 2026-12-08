@@ -38,13 +38,14 @@ Mọi loại: thẻ thoả điều kiện của mọi loại, mỗi thẻ tìm t
 chung (JP_VN → VN_JP + JP_LS, VN_JP → JP_VN + JP_LS, JP_LS → JP_VN + VN_JP); vd điều kiện "Đã ôn hôm nay" rồi
 Tạo bộ thẻ lọc > "Thẻ JP_VN + VN_JP + JP_LS tương ứng" = mặt kia của mọi thẻ đã ôn hôm nay, trong một bộ lọc.
 Menu "Tạo bộ thẻ lọc…" luôn theo đúng loại gốc / các loại đang tích: từng loại tương ứng, tất cả, thẻ gốc,
-thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm.
+thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm (khi **tim_tach** là Gộp 1 bộ).
 
-**tim_tach**: ô chọn cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách note của mục
-menu đã chọn theo loại (tag) thành nhiều bộ. Mục nào ra nhiều bộ thì menu ghi thêm, vd
-`Thẻ JP_VN + VN_JP + JP_LS tương ứng (120 note) → 2 bộ…`. Tên mỗi bộ theo loại của nó, vd tìm chéo:
-`Tìm chéo JP 22:07` và `Tìm chéo VN+LS 22:07`; JP_VN gốc kèm tương ứng: `Tìm JP gốc 22:07` và `Tìm VN+LS 22:07`.
-Add-on tự lưu.
+**tim_tach**: ô chọn cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách theo loại (tag)
+thành nhiều bộ. Đang tách thì menu chỉ còn một mục: thẻ tương ứng của mọi loại đã tìm, ra nhiều bộ thì ghi thêm,
+vd `Thẻ JP_VN + VN_JP + JP_LS tương ứng (120 note) → 2 bộ…`; muốn tạo bộ thẻ gốc, thẻ không có cặp, theo điểm
+thì chọn Gộp 1 bộ. Tên mỗi bộ theo loại của nó, vd tìm chéo: `Tìm chéo JP 22:07` và `Tìm chéo VN+LS 22:07`.
+Một loại gốc thì thẻ tương ứng không có loại gốc, vd JP_VN gốc tách `JP_VN | VN_JP + JP_LS` chỉ ra một bộ
+`Tìm VN+LS 22:07`. Add-on tự lưu.
 
 **moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
 
