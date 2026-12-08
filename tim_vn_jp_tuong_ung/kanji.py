@@ -15,15 +15,14 @@ import unicodedata
 
 from anki.utils import ids2str
 from aqt import mw
-from aqt.qt import QCheckBox
 
 from .hop_thoai_chung import cac_loai, ten_loai
 
 # chữ Hán: CJK Unified Ideographs, mở rộng A, chữ tương thích, mở rộng B trở đi (không tính 々)
 _RE_KANJI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f]")
 _RE_THE = re.compile(r"<[^>]*>")
-# (khoá config tag thẻ kanji, khoá tag loại từ đi cặp, đuôi khoá config ô tích "Kèm …" của mỗi tab, vd moi_kanji)
-CAP_KANJI = (("tag_jp_kj", "tag_jp_vn", "kanji"), ("tag_vn_kj", "tag_vn_jp", "kanji_vn"))
+# (khoá config tag thẻ kanji, khoá tag loại từ đi cặp)
+CAP_KANJI = (("tag_jp_kj", "tag_jp_vn"), ("tag_vn_kj", "tag_vn_jp"))
 
 
 def _chu_thuan(noi_dung):
@@ -48,14 +47,13 @@ class KanjiKem:
     """Tìm thẻ kanji của một loại (vd tag_jp_kj, đi cặp với tag_jp_vn; xem CAP_KANJI) của các chữ kanji trong các
     thẻ / note từ. Đọc note một lần rồi nhớ; gọi lam_moi trước mỗi lần đếm / tìm để đọc lại."""
 
-    def __init__(self, c, khoa_kj="tag_jp_kj", khoa_tu="tag_jp_vn", khoa_o="kanji"):
+    def __init__(self, c, khoa_kj="tag_jp_kj", khoa_tu="tag_jp_vn"):
         self.kj = (c.get(khoa_kj) or "").strip()  # tag thẻ kanji, vd JP_KJ
         self.tu = c.get(khoa_tu) or ""  # loại từ đi cặp: thẻ kanji vào cùng bộ với loại này, vd JP_VN
-        self.khoa_o = khoa_o  # ô tích "Kèm …" của tab lưu ở config "<tab>_<khoa_o>", vd moi_kanji
         self.truong_tu = c.get("truong_tu") or ""
         self.truong_kanji = c.get("truong_kanji") or ""
         # tên ngắn trong tên bộ thẻ lọc, như ten_loai: JP_KJ -> KJ (JP đã là của JP_VN), VN_KJ -> VN_KJ
-        moi = [*cac_loai(c), *((c.get(k) or "").strip() for k, _, _ in CAP_KANJI)]
+        moi = [*cac_loai(c), *((c.get(k) or "").strip() for k, _ in CAP_KANJI)]
         self.ngan = ten_loai([self.kj], list(dict.fromkeys(t for t in moi if t))) if self.kj else ""
         self.lam_moi()
 
@@ -141,7 +139,7 @@ class KanjiKem:
 
 def cac_kanji(c):
     """Các loại thẻ kanji theo config, thứ tự CAP_KANJI: [JP_KJ, VN_KJ]."""
-    return [KanjiKem(c, kj, tu, o) for kj, tu, o in CAP_KANJI]
+    return [KanjiKem(c, kj, tu) for kj, tu in CAP_KANJI]
 
 
 def kem(cac, ds, loai_cua, theo_the=True):
@@ -189,17 +187,3 @@ def goi_y(kem_):
         if k.khong_ro
     ]
     return "\n".join(dong)
-
-
-def o_kem(kanji, bat, nguon="các thẻ đã chọn"):
-    """Ô tích "Kèm JP_KJ" / "Kèm VN_KJ" (đặt cạnh nút tạo bộ thẻ lọc); ẩn khi config không có tag của loại đó."""
-    o = QCheckBox(f"Kèm {kanji.kj}")
-    o.setChecked(bool(bat))
-    o.setToolTip(
-        f"Thêm thẻ {kanji.kj} của mọi chữ kanji (không trùng) có trong {nguon} (trường {kanji.truong_tu or 'sắp xếp'}),"
-        f" vào cùng bộ thẻ lọc với thẻ {kanji.tu}; chỉ khi có thẻ {kanji.tu}. Lấy mọi thẻ {kanji.kj}, mới hay đã"
-        " học, trừ thẻ suspend/bury."
-    )
-    if not kanji.co():  # chỉ ẩn: show() khi chưa nằm trong cửa sổ nào sẽ mở nó thành cửa sổ riêng
-        o.hide()
-    return o

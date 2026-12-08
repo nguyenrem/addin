@@ -6,8 +6,8 @@ Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 t
   các ô điều kiện (mặc định Again/Hard hôm nay; có mẫu hôm qua); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn hôm nay / hôm qua / N ngày qua có điểm quên trong một khoảng.
 - Tìm + Tạo (Nghe): lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
-3 tab đầu có ô "Kèm JP_KJ", "Kèm VN_KJ" (kanji): bộ thẻ lọc có thẻ JP_VN / VN_JP thì kèm thẻ JP_KJ / VN_KJ của mọi
-chữ kanji trong các thẻ đã chọn.
+3 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ: bộ có thẻ JP_VN /
+VN_JP thì kèm thẻ JP_KJ / VN_KJ của mọi chữ kanji trong các thẻ đã chọn.
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
@@ -27,12 +27,15 @@ _KHOANG_MOI = [
 ]
 # Khoảng gợi ý của cách tính cũ (Again + Hard) / 2
 _KHOANG_CU = [[0, 0.5], [1, 1.5], [2, 3.5], [4, None]]
+# ô tách mặc định: gộp một bộ, kèm thẻ JP_KJ và VN_KJ
+_GOP_KEM_KANJI = ("JP_VN", "VN_JP", "JP_LS", "JP_KJ", "VN_KJ")
 
 _MAC_DINH = {
     "tag_jp_vn": "JP_VN",
     "tag_vn_jp": "VN_JP",
     "tag_jp_ls": "JP_LS",  # để trống = bỏ loại này
-    # thẻ kanji (mỗi note một chữ kanji), đi cặp với JP_VN: kèm vào bộ thẻ lọc có thẻ JP_VN; để trống = không kèm
+    # thẻ kanji (mỗi note một chữ kanji), đi cặp với JP_VN: kèm vào bộ thẻ lọc có thẻ JP_VN (chọn ở ô tách, vd
+    # JP_VN + JP_KJ | VN_JP + JP_LS); để trống = không có lựa chọn kèm loại này
     "tag_jp_kj": "JP_KJ",
     "tag_vn_kj": "VN_KJ",  # như tag_jp_kj, đi cặp với VN_JP: kèm vào bộ thẻ lọc có thẻ VN_JP
     "truong_tu": "Japan",  # trường chứa từ tiếng Nhật của thẻ JP_VN / VN_JP / JP_LS: lấy chữ kanji từ đây
@@ -44,9 +47,7 @@ _MAC_DINH = {
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
     # tab Tìm tương ứng: loại gốc ("*" = Mọi loại); trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
     "tim_goc": "",
-    "tim_tach": [],  # tab Tìm tương ứng: tách bộ thẻ lọc theo loại, như moi_tach
-    "tim_kanji": True,  # tab Tìm tương ứng: ô "Kèm JP_KJ", như moi_kanji
-    "tim_kanji_vn": True,  # tab Tìm tương ứng: ô "Kèm VN_KJ", như moi_kanji_vn
+    "tim_tach": [list(_GOP_KEM_KANJI)],  # tab Tìm tương ứng: như moi_tach
     # deck chứa mọi bộ thẻ lọc add-on tạo ra (tên đầy đủ "<deck>::<tên bộ lọc>"); "" = ngoài cùng
     "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
@@ -68,11 +69,9 @@ _MAC_DINH = {
     # khoá dòng -> số thẻ lấy, chọn chung trong các loại đang tích (config cũ {loại: số} được cộng lại)
     "moi_so_luong": {},
     "moi_lay_het": [],  # các dòng đang tích lấy hết: mọi thẻ của dòng, bỏ qua số
-    # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, vd [["JP_VN"], ["VN_JP", "JP_LS"]]; [] = gộp một bộ
-    "moi_tach": [],
-    # ô "Kèm JP_KJ": thêm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn vào bộ có thẻ JP_VN
-    "moi_kanji": True,
-    "moi_kanji_vn": True,  # ô "Kèm VN_KJ": như moi_kanji, thẻ VN_KJ vào bộ có thẻ VN_JP
+    # ô tách: mỗi phần một bộ thẻ lọc, gồm các loại từ và tag kanji kèm theo (nằm cùng loại từ đi cặp), vd
+    # [["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS", "VN_KJ"]]; một phần = gộp một bộ; [] = gộp một bộ, không kèm kanji
+    "moi_tach": [list(_GOP_KEM_KANJI)],
     # tab "Tìm theo điểm": cùng các dòng moi_dong, thẻ đã ôn hôm nay / hôm qua / trong diem_ngay ngày qua,
     # điểm trong [diem_tu, diem_den]. diem_thoi_gian: "hom_nay" / "hom_qua" / "n_ngay"; "" = theo diem_ngay
     # (config cũ: 1 = hôm nay, hơn 1 = N ngày qua)
@@ -85,9 +84,7 @@ _MAC_DINH = {
     "diem_loai": [],
     "diem_so_luong": {},
     "diem_lay_het": [],
-    "diem_tach": [],  # như moi_tach
-    "diem_kanji": True,  # như moi_kanji
-    "diem_kanji_vn": True,  # như moi_kanji_vn
+    "diem_tach": [list(_GOP_KEM_KANJI)],  # như moi_tach
 }
 
 
@@ -113,6 +110,26 @@ def _doi_ten_cu(conf):
         if [[d[0], d[1]] for d in nhom] == _KHOANG_CU:
             conf["nhom_xuat"] = [[moi[0], moi[1], cu[2], moi[3]] for cu, moi in zip(nhom, _KHOANG_MOI)]
         conf["cach_tinh_diem"] = 2
+    _kanji_vao_tach(conf)
+
+
+def _kanji_vao_tach(conf):
+    """Ô tích "Kèm JP_KJ" / "Kèm VN_KJ" cũ (moi_kanji / moi_kanji_vn, tim_…, diem_…; thiếu = bật) nay nằm trong ô
+    tách (moi_tach…): tag kanji vào phần có loại từ đi cặp; tách cũ [] = gộp một bộ = một phần gồm mọi loại. Vd
+    [["JP_VN"], ["VN_JP", "JP_LS"]] + cả hai ô bật -> [["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS", "VN_KJ"]]."""
+    loai = list(dict.fromkeys(t for t in (conf.get(k) for k in ("tag_jp_vn", "tag_vn_jp", "tag_jp_ls")) if t))
+    for tab in ("tim", "moi", "diem"):
+        bat = [conf.pop(f"{tab}_{o}", None) for o in ("kanji", "kanji_vn")]
+        if bat == [None, None]:
+            continue
+        tach = [list(p) for p in conf.get(f"{tab}_tach") or [] if isinstance(p, list)] or [list(loai)]
+        for (khoa_kj, khoa_tu), b in zip((("tag_jp_kj", "tag_jp_vn"), ("tag_vn_kj", "tag_vn_jp")), bat):
+            kj, tu = (conf.get(khoa_kj) or "").strip(), conf.get(khoa_tu)
+            if b is not False and kj and tu and kj != tu:
+                for p in tach:
+                    if tu in p and kj not in p:
+                        p.append(kj)
+        conf[f"{tab}_tach"] = [] if tach == [loai] else tach
 
 
 def _menu_rieng():

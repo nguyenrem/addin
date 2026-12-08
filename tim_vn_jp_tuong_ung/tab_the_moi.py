@@ -1,9 +1,9 @@
 """Tab "Tạo thẻ mới": chọn số thẻ lấy theo nhóm (tag N2..N5, hoặc thẻ không tag cấp độ trong deck
 N2-N3 / N4-N5; xem config moi_dong), lấy chung trong các loại đang tích (JP_VN / VN_JP / JP_LS) theo
 thứ tự đã chọn (vd ngẫu nhiên), rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều bộ
-(vd JP_VN | VN_JP + JP_LS: thẻ đã chọn chia theo loại, mỗi phần một bộ; config moi_tach).
-Ô "Kèm JP_KJ" / "Kèm VN_KJ" (config moi_kanji / moi_kanji_vn): thêm thẻ JP_KJ / VN_KJ của mọi chữ kanji trong các
-thẻ đã chọn vào bộ có thẻ JP_VN / VN_JP (kanji.KanjiKem).
+(vd JP_VN | VN_JP + JP_LS: thẻ đã chọn chia theo loại, mỗi phần một bộ; config moi_tach). Ô tách có cả lựa chọn
+kèm thẻ kanji, vd JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ: thêm thẻ JP_KJ / VN_KJ của mọi chữ kanji trong các thẻ đã
+chọn vào bộ có thẻ JP_VN / VN_JP (kanji.KanjiKem).
 Thẻ suspend/bury không tính. Thẻ JP_LS nằm chung một deck: nhóm của nó xét cả theo thẻ JP_VN tương ứng
 (NhomTheoCap).
 
@@ -54,7 +54,7 @@ from .hop_thoai_chung import (
     ten_cap,
     ten_loai,
 )
-from .kanji import cac_kanji, goi_y, kem, o_kem, tom_tat
+from .kanji import cac_kanji, goi_y, kem, tom_tat
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (chữ hiện, điều kiện)
@@ -105,26 +105,47 @@ def loc_loai(loai):
     return f'"tag:{cac[0]}"' if len(cac) == 1 else "(" + " or ".join(f'"tag:{l}"' for l in cac) + ")"
 
 
-def cach_tach(loai):
-    """Các cách chia các loại thành bộ thẻ lọc, mỗi cách là [[loại của bộ 1], [loại của bộ 2], …]: gộp một
-    bộ; một loại riêng, các loại còn lại chung một bộ; mỗi loại một bộ."""
+def cach_tach(loai, cap=()):
+    """Các lựa chọn của ô tách, mỗi cái là [[tag của bộ 1], [tag của bộ 2], …]: mỗi cách chia các loại từ (gộp một
+    bộ; một loại riêng, các loại còn lại chung một bộ; mỗi loại một bộ) đủ các tổ hợp loại thẻ kanji kèm theo (không
+    kèm, từng loại, mọi loại). cap: [(tag kanji, loại từ đi cặp)], vd [("JP_KJ", "JP_VN"), ("VN_KJ", "VN_JP")]; tag
+    kanji nằm trong bộ có loại từ đi cặp, vd JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ."""
     loai = list(loai)
-    kq = [[loai]]
+    chia = [[loai]]
     if len(loai) == 2:
-        kq.append([[l] for l in loai])
+        chia.append([[l] for l in loai])
     elif len(loai) > 2:
-        kq += [[[l], [x for x in loai if x != l]] for l in loai]
-        kq.append([[l] for l in loai])
+        chia += [[[l], [x for x in loai if x != l]] for l in loai]
+        chia.append([[l] for l in loai])
+    cap = [(kj, tu) for kj, tu in cap if tu in loai]
+    kq = []
+    for cach in chia:
+        for n in range(2 ** len(cap)):  # bit i bật = kèm loại kanji thứ i
+            kem_ = [cap[i] for i in range(len(cap)) if n >> i & 1]
+            kq.append([[*p, *(kj for kj, tu in kem_ if tu in p)] for p in cach])
     return kq
 
 
 def ten_tach(tach):
-    """Chữ hiện của một cách tách, vd "JP_VN | VN_JP + JP_LS"."""
-    return "Gộp 1 bộ" if len(tach) < 2 else " | ".join(" + ".join(p) for p in tach)
+    """Chữ hiện của một lựa chọn, vd "JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ"; không có | = gộp một bộ."""
+    return " | ".join(" + ".join(p) for p in tach)
+
+
+def _chu_thich_tach(tach, tags_kanji, nguon):
+    """Chú thích khi rê chuột lên một lựa chọn: các bộ sẽ tạo, thẻ kanji lấy chữ từ đâu."""
+    if len(tach) > 1:
+        dong = [f"{len(tach)} bộ thẻ lọc:", *(f"{i}. {' + '.join(p)}" for i, p in enumerate(tach, 1))]
+    else:
+        dong = [f"1 bộ thẻ lọc: {' + '.join(tach[0])}"]
+    kj = [l for p in tach for l in p if l in tags_kanji]
+    if kj:
+        dong.append(f"{' / '.join(kj)}: thẻ kanji của mọi chữ kanji trong {nguon}")
+    return "\n".join(dong)
 
 
 def _vi_tri_tach(da_luu, cac):
-    """Vị trí cách tách đã lưu (moi_tach) trong `cac`; không khớp (vd đã đổi tag loại) thì gộp."""
+    """Vị trí lựa chọn đã lưu (moi_tach…) trong `cac`; [] hoặc không khớp (vd đã đổi tag loại) thì gộp, không kèm
+    kanji (lựa chọn đầu)."""
     if isinstance(da_luu, list):
         khoa = {frozenset(p) for p in da_luu if isinstance(p, list)}
         for i, tach in enumerate(cac):
@@ -170,31 +191,63 @@ class ChonLoai(QWidget):
 
 
 class ChonTach(QComboBox):
-    """Ô chọn gộp mọi thẻ vào một bộ thẻ lọc hay tách theo loại thành nhiều bộ (cach_tach), đặt cạnh nút
-    tạo bộ thẻ lọc. da_luu: giá trị config (moi_tach / diem_tach / tim_tach)."""
+    """Ô chọn cách tạo bộ thẻ lọc (cach_tach), đặt cạnh nút tạo: gộp mọi thẻ vào một bộ hay tách theo loại thành
+    nhiều bộ (mỗi phần ngăn bởi | là một bộ), kèm loại thẻ kanji nào (JP_KJ vào bộ có JP_VN, VN_KJ vào bộ có VN_JP).
+    loai: các loại từ; da_luu: giá trị config (moi_tach / diem_tach / tim_tach); kanji: [kanji.KanjiKem];
+    nguon: thẻ kanji lấy chữ từ đâu (để chú thích)."""
 
-    def __init__(self, loai, da_luu):
+    def __init__(self, loai, da_luu, kanji=(), nguon="các thẻ đã chọn"):
         super().__init__()
-        self.cac = cach_tach(loai)
-        self.addItems([ten_tach(t) for t in self.cac])
-        # luôn hiện đủ chữ, không rút gọn thành "…"
+        cap = [(k.kj, k.tu) for k in kanji if k.co() and k.tu in loai]
+        self.tags_kanji = {kj for kj, _ in cap}
+        self.cac = cach_tach(loai, cap)
+        moi_cach = 2 ** len(cap)  # số lựa chọn của mỗi cách chia loại từ; giữa hai cách chia có vạch ngăn
+        nguon_chu = f"{nguon} (trường {kanji[0].truong_tu or 'sắp xếp'}, mọi loại)" if cap else nguon
+        for i, t in enumerate(self.cac):
+            if i and i % moi_cach == 0:
+                self.insertSeparator(self.count())
+            self.addItem(ten_tach(t), i)
+            self.setItemData(
+                self.count() - 1, _chu_thich_tach(t, self.tags_kanji, nguon_chu), Qt.ItemDataRole.ToolTipRole
+            )
+        # luôn hiện đủ chữ, không rút gọn thành "…"; danh sách mở ra hiện đủ mọi lựa chọn, không phải cuộn
         self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.view().setTextElideMode(Qt.TextElideMode.ElideNone)
-        self.setCurrentIndex(_vi_tri_tach(da_luu, self.cac))
-        self.setToolTip(
-            "Gộp mọi thẻ vào một bộ thẻ lọc, hoặc tách theo loại: mỗi phần ngăn bởi | là một bộ "
-            "(vd JP_VN | VN_JP + JP_LS: thẻ JP_VN một bộ, thẻ VN_JP và JP_LS một bộ)"
+        self.setMaxVisibleItems(self.count())
+        self.chon(_vi_tri_tach(da_luu, self.cac))
+        goi_y = (
+            "Mỗi phần ngăn bởi | là một bộ thẻ lọc, không có | = gộp 1 bộ (vd JP_VN | VN_JP + JP_LS: thẻ JP_VN một "
+            "bộ, thẻ VN_JP và JP_LS một bộ)."
         )
+        if cap:
+            goi_y += (
+                f"\n{', '.join(f'{kj} đi cùng {tu}' for kj, tu in cap)}: thẻ kanji của mọi chữ kanji (không trùng) "
+                f"trong {nguon_chu}; lấy mọi thẻ kanji, mới hay đã học, trừ thẻ suspend/bury."
+            )
+        self.setToolTip(goi_y)
         self.setEnabled(len(self.cac) > 1)
 
+    def chon(self, i):
+        """Chọn lựa chọn thứ i của self.cac (vị trí trong ô khác i vì có vạch ngăn)."""
+        self.setCurrentIndex(self.findData(i))
+
+    def _dang_chon(self):
+        i = self.currentData()
+        return self.cac[i if isinstance(i, int) else 0]
+
     def tach(self):
-        """Cách tách đang chọn ([[loại]]), None = gộp một bộ."""
-        tach = self.cac[self.currentIndex()]
-        return tach if len(tach) > 1 else None
+        """Cách tách đang chọn ([[loại từ]], bỏ tag kanji), None = gộp một bộ."""
+        tach = self._dang_chon()
+        return [[l for l in p if l not in self.tags_kanji] for p in tach] if len(tach) > 1 else None
+
+    def kanji(self):
+        """Các tag kanji kèm theo lựa chọn đang chọn, vd {"JP_KJ", "VN_KJ"}."""
+        return {l for p in self._dang_chon() for l in p if l in self.tags_kanji}
 
     def luu(self):
-        """Giá trị lưu config: [] = gộp, hoặc [[loại]]."""
-        return [list(p) for p in self.tach() or []]
+        """Giá trị lưu config: [] = gộp một bộ, không kèm kanji; không thì [[tag]] (cả tag kanji)."""
+        tach = self._dang_chon()
+        return [] if len(tach) < 2 and not self.kanji() else [list(p) for p in tach]
 
 
 class NhomTheoCap:
@@ -744,14 +797,10 @@ class TabTheMoi(QWidget):
         self.chon_loai = ChonLoai(self.loai, c.get("moi_loai"))
         qconnect(self.chon_loai.doi, self._doi_loai)
 
-        # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại; nằm ngay sau nút tạo
-        self.chon_tach = ChonTach(self.loai, c.get("moi_tach"))
+        # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji vào bộ có loại từ đi cặp (JP_KJ: JP_VN,
+        # VN_KJ: VN_JP); nằm ngay sau nút tạo
+        self.chon_tach = ChonTach(self.loai, c.get("moi_tach"), self.kanji)
         qconnect(self.chon_tach.activated, self._doi_tach)
-        # "Kèm JP_KJ", "Kèm VN_KJ": thêm thẻ kanji của các chữ kanji trong thẻ đã chọn vào bộ có loại từ đi cặp
-        # (JP_VN, VN_JP); nằm sau ô tách
-        self.o_kanji = [o_kem(k, c.get(f"moi_{k.khoa_o}", True)) for k in self.kanji]
-        for o in self.o_kanji:
-            qconnect(o.toggled, self._doi_kanji)
 
         hang_dk = QHBoxLayout()
         hang_dk.addWidget(QLabel("Điều kiện:"))
@@ -772,8 +821,6 @@ class TabTheMoi(QWidget):
             lay_het=c.get("moi_lay_het"), tach=self.chon_tach.tach, kanji=self._kanji,
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
-        for i, o in enumerate(self.o_kanji):
-            self.bang_thuong.hang_nut.insertWidget(2 + i, o)
         self.bang_thuong.dat_loai(self._loai_hien())
 
         bo_cuc = QVBoxLayout(self)
@@ -800,12 +847,9 @@ class TabTheMoi(QWidget):
         self.luu()
 
     def _kanji(self):
-        """Các loại thẻ kanji đang kèm (ô tích đang bật)."""
-        return [k for k, o in zip(self.kanji, self.o_kanji) if o.isChecked() and k.co()]
-
-    def _doi_kanji(self, _bat):
-        self.bang_thuong._cap_nhat_tong()
-        self.luu()
+        """Các loại thẻ kanji đang kèm (theo lựa chọn của ô tách)."""
+        kem_ = self.chon_tach.kanji()
+        return [k for k in self.kanji if k.co() and k.kj in kem_]
 
     def _go_dieu_kien(self, chu):
         san = [d for _, d in DIEU_KIEN_SAN]
@@ -842,6 +886,4 @@ class TabTheMoi(QWidget):
         self.c["moi_so_luong"] = self.bang_thuong.so_luong()
         self.c["moi_lay_het"] = self.bang_thuong.lay_het_luu()
         self.c["moi_tach"] = self.chon_tach.luu()
-        for k, o in zip(self.kanji, self.o_kanji):
-            self.c[f"moi_{k.khoa_o}"] = o.isChecked()
         self.luu_cau_hinh(self.c)

@@ -15,9 +15,7 @@
         "MP4"
     ],
     "tim_goc": "",
-    "tim_tach": [],
-    "tim_kanji": true,
-    "tim_kanji_vn": true,
+    "tim_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ", "VN_KJ"]],
     "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
@@ -85,9 +83,7 @@
     ],
     "moi_so_luong": {},
     "moi_lay_het": [],
-    "moi_tach": [],
-    "moi_kanji": true,
-    "moi_kanji_vn": true,
+    "moi_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ", "VN_KJ"]],
     "diem_thoi_gian": "",
     "diem_ngay": 1,
     "diem_dieu_kien": "",
@@ -97,7 +93,5 @@
     "diem_loai": [],
     "diem_so_luong": {},
     "diem_lay_het": [],
-    "diem_tach": [],
-    "diem_kanji": true,
-    "diem_kanji_vn": true
+    "diem_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ", "VN_KJ"]]
 }

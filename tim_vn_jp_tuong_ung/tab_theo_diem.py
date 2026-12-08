@@ -1,8 +1,7 @@
 """Tab "Tìm theo điểm": thẻ đã ôn hôm nay / hôm qua / trong N ngày qua có điểm (hop_thoai_chung.Diem, tính
 riêng từng thẻ, chỉ từ các lần bấm trong chừng ấy ngày) trong một khoảng; chọn số thẻ theo nhóm, lấy chung
 trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều
-bộ (config diem_tach, như moi_tach). Ô "Kèm JP_KJ" / "Kèm VN_KJ" (config diem_kanji / diem_kanji_vn) như tab Tạo thẻ
-mới.
+bộ (config diem_tach, như moi_tach; có cả lựa chọn kèm thẻ kanji JP_KJ / VN_KJ như tab Tạo thẻ mới).
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
 from aqt import mw
@@ -20,7 +19,7 @@ from aqt.qt import (
 )
 
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, ten_ngay, tinh_diem
-from .kanji import cac_kanji, o_kem
+from .kanji import cac_kanji
 from .tab_on_hom_nay import _chu_so, _gon, _so
 from .tab_the_moi import THU_TU, BangChon, ChonLoai, ChonTach, NhomTheoCap, _nut, loc_loai, xep_the
 
@@ -129,12 +128,9 @@ class TabTheoDiem(QWidget):
         hang_thu_tu.addWidget(self.chon_thu_tu)
         hang_thu_tu.addStretch()
 
-        # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại; nằm ngay sau nút tạo
-        self.chon_tach = ChonTach(self.loai, c.get("diem_tach"))
+        # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji; nằm ngay sau nút tạo
+        self.chon_tach = ChonTach(self.loai, c.get("diem_tach"), self.kanji)
         qconnect(self.chon_tach.activated, self._doi_tach)
-        self.o_kanji = [o_kem(k, c.get(f"diem_{k.khoa_o}", True)) for k in self.kanji]
-        for o in self.o_kanji:
-            qconnect(o.toggled, self._doi_kanji)
 
         self.bang = BangChon(
             c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, self._ten_bo,
@@ -142,8 +138,6 @@ class TabTheoDiem(QWidget):
             kanji=self._kanji,
         )
         self.bang.hang_nut.insertWidget(1, self.chon_tach)
-        for i, o in enumerate(self.o_kanji):
-            self.bang.hang_nut.insertWidget(2 + i, o)
         self.bang.dat_loai(self._loai_hien())
 
         bo_cuc = QVBoxLayout(self)
@@ -214,12 +208,9 @@ class TabTheoDiem(QWidget):
         self.luu()
 
     def _kanji(self):
-        """Các loại thẻ kanji đang kèm (ô tích đang bật)."""
-        return [k for k, o in zip(self.kanji, self.o_kanji) if o.isChecked() and k.co()]
-
-    def _doi_kanji(self, _bat):
-        self.bang._cap_nhat_tong()
-        self.luu()
+        """Các loại thẻ kanji đang kèm (theo lựa chọn của ô tách)."""
+        kem_ = self.chon_tach.kanji()
+        return [k for k in self.kanji if k.co() and k.kj in kem_]
 
     # ---------- xử lý ----------
 
@@ -294,6 +285,4 @@ class TabTheoDiem(QWidget):
         c["diem_so_luong"] = self.bang.so_luong()
         c["diem_lay_het"] = self.bang.lay_het_luu()
         c["diem_tach"] = self.chon_tach.luu()
-        for k, o in zip(self.kanji, self.o_kanji):
-            c[f"diem_{k.khoa_o}"] = o.isChecked()
         self.luu_cau_hinh(c)

@@ -4,8 +4,9 @@
   cần tìm (mặc định mọi loại khác) + các điều kiện; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - "Tìm theo điểm": như Tạo thẻ mới nhưng lấy thẻ đã ôn có điểm quên trong một khoảng.
 - "Tìm + Tạo (Nghe)": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên.
-3 tab đầu có ô "Kèm JP_KJ", "Kèm VN_KJ": bộ thẻ lọc có thẻ JP_VN / VN_JP thì kèm thẻ JP_KJ / VN_KJ của mọi chữ
-kanji trong các thẻ đã chọn (kanji.KanjiKem)."""
+3 tab đầu: ô tách bộ thẻ lọc (tab_the_moi.ChonTach) có cả lựa chọn kèm thẻ kanji, vd JP_VN + JP_KJ | VN_JP +
+JP_LS + VN_KJ: bộ có thẻ JP_VN / VN_JP thì kèm thẻ JP_KJ / VN_KJ của mọi chữ kanji trong các thẻ đã chọn
+(kanji.KanjiKem)."""
 
 import html
 from collections import Counter
@@ -40,7 +41,7 @@ from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, 
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai, ten_ngay
 from .hop_thoai_chung import vua_tieu_de
-from .kanji import cac_kanji, kem, o_kem
+from .kanji import cac_kanji, kem
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
 from .tab_the_moi import ChonTach, TabTheMoi
@@ -220,20 +221,14 @@ class HopThoaiTimThe(QDialog):
         self.menu_bo_loc.setToolTipsVisible(True)  # rê chuột vào mục: các bộ sẽ tạo (_chu_thich)
         qconnect(self.menu_bo_loc.aboutToShow, self._dung_menu_bo_loc)
         self.nut_bo_loc.setMenu(self.menu_bo_loc)
-        # tách note của bộ thẻ lọc theo loại thành nhiều bộ; nằm ngay sau nút tạo
-        self.chon_tach = ChonTach(self.cac_loai, c.get("tim_tach"))
+        # tách note của bộ thẻ lọc theo loại thành nhiều bộ, kèm thẻ kanji của các chữ kanji trong các note của mục
+        # menu vào bộ có loại từ đi cặp (JP_KJ: JP_VN, VN_KJ: VN_JP); nằm ngay sau nút tạo
+        self.chon_tach = ChonTach(self.cac_loai, c.get("tim_tach"), self.kanji, "các note của mục menu đã chọn")
         self.chon_tach.setToolTip(
-            f"{self.chon_tach.toolTip()}.\nĐang tách thì menu chỉ có thẻ tương ứng; thẻ gốc, thẻ không có cặp, "
-            "theo điểm: chọn Gộp 1 bộ"
+            f"{self.chon_tach.toolTip()}\nCó | (tách) thì menu chỉ có thẻ tương ứng; thẻ gốc, thẻ không có cặp, "
+            "theo điểm: chọn lựa chọn không có |."
         )
         qconnect(self.chon_tach.activated, self._doi_tach)
-        # "Kèm JP_KJ", "Kèm VN_KJ": kèm thẻ kanji của các chữ kanji trong các note của mục menu, vào bộ có loại từ
-        # đi cặp (JP_VN, VN_JP)
-        self.o_kanji = [
-            o_kem(k, c.get(f"tim_{k.khoa_o}", True), "các note của mục menu đã chọn") for k in self.kanji
-        ]
-        for o in self.o_kanji:
-            qconnect(o.toggled, self._doi_kanji)
         self.nut_xoa_bo_loc = QPushButton("Xoá bộ thẻ lọc…")
         for nut, ham in (
             (self.nut_mo_dich, self._mo_dich),
@@ -246,8 +241,7 @@ class HopThoaiTimThe(QDialog):
         self._bat_nut()
         hang_nut = QHBoxLayout()
         for nut in (
-            self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, *self.o_kanji,
-            self.nut_xoa_bo_loc,
+            self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, self.nut_xoa_bo_loc,
         ):
             hang_nut.addWidget(nut)
         hang_nut.addStretch()
@@ -634,7 +628,7 @@ class HopThoaiTimThe(QDialog):
             tooltip(f"{len(thieu)} thẻ {self._chu_goc()} không có cặp.", parent=b)
 
     def _dung_menu_bo_loc(self):
-        """Menu theo đúng loại gốc / loại đích đang chọn. Gộp 1 bộ (ô chọn cạnh nút): mọi tổ hợp lấy được từ
+        """Menu theo đúng loại gốc / loại đích đang chọn. Gộp 1 bộ (ô tách không có |): mọi tổ hợp lấy được từ
         chúng, rồi "Theo điểm"; mục nào có kèm thẻ kanji thì ghi thêm số thẻ kanji. Đang tách theo loại: chỉ một
         mục, thẻ tương ứng của mọi loại đã tìm, chữ là các bộ sẽ tạo (_chu_phan_bo). Chữ luôn đủ, không "…"; rê
         chuột vào một mục: tên và số thẻ từng loại của các bộ sẽ tạo (_chu_thich)."""
@@ -705,20 +699,17 @@ class HopThoaiTimThe(QDialog):
         self.c["tim_tach"] = self.chon_tach.luu()
         self.luu_cau_hinh(self.c)
 
-    def _doi_kanji(self, _bat):
-        for k, o in zip(self.kanji, self.o_kanji):
-            self.c[f"tim_{k.khoa_o}"] = o.isChecked()
-        self.luu_cau_hinh(self.c)
-
     def _kem_kanji(self):
-        """Các loại thẻ kanji đang kèm (ô tích "Kèm JP_KJ", "Kèm VN_KJ" đang bật)."""
-        return [k for k, o in zip(self.kanji, self.o_kanji) if o.isChecked() and k.co()]
+        """Các loại thẻ kanji đang kèm (theo lựa chọn của ô tách, vd JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ)."""
+        kem_ = self.chon_tach.kanji()
+        return [k for k in self.kanji if k.co() and k.kj in kem_]
 
     def _cac_bo(self, nids, ten, loai_cua=None):
         """Các bộ thẻ lọc sẽ tạo từ note `nids`: [(nids của bộ, [(KanjiKem, [cid thẻ kanji])], [loại có trong bộ],
         phần tên sau "Tìm")]. Gộp 1 bộ: một bộ, tên ten(các loại kanji có thẻ trong bộ); đang tách theo loại (ô
-        chọn cạnh nút): mỗi phần một bộ (bỏ phần rỗng), tên theo các loại của nó (_ten_lay). Thẻ kanji của các loại
-        đang kèm (kanji.kem: mọi chữ kanji trong các note) vào bộ có loại từ đi cặp (JP_KJ: JP_VN, VN_KJ: VN_JP).
+        tách cạnh nút có |): mỗi phần một bộ (bỏ phần rỗng), tên theo các loại của nó (_ten_lay). Thẻ kanji của các
+        loại đang kèm (theo ô tách; kanji.kem: mọi chữ kanji trong các note) vào bộ có loại từ đi cặp (JP_KJ: JP_VN,
+        VN_KJ: VN_JP).
         loai_cua: {nid: loại} đã đọc (None = đọc)."""
         tach = self.chon_tach.tach()
         if loai_cua is None:
