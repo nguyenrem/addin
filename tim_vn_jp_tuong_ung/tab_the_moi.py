@@ -166,6 +166,31 @@ class ChonLoai(QWidget):
         return [] if len(chon) == len(self.cac) else chon
 
 
+class ChonTach(QComboBox):
+    """Ô chọn gộp mọi thẻ vào một bộ thẻ lọc hay tách theo loại thành nhiều bộ (cach_tach), đặt cạnh nút
+    tạo bộ thẻ lọc. da_luu: giá trị config (moi_tach / diem_tach / tim_tach)."""
+
+    def __init__(self, loai, da_luu):
+        super().__init__()
+        self.cac = cach_tach(loai)
+        self.addItems([ten_tach(t) for t in self.cac])
+        self.setCurrentIndex(_vi_tri_tach(da_luu, self.cac))
+        self.setToolTip(
+            "Gộp mọi thẻ vào một bộ thẻ lọc, hoặc tách theo loại: mỗi phần ngăn bởi | là một bộ "
+            "(vd JP_VN | VN_JP + JP_LS: thẻ JP_VN một bộ, thẻ VN_JP và JP_LS một bộ)"
+        )
+        self.setEnabled(len(self.cac) > 1)
+
+    def tach(self):
+        """Cách tách đang chọn ([[loại]]), None = gộp một bộ."""
+        tach = self.cac[self.currentIndex()]
+        return tach if len(tach) > 1 else None
+
+    def luu(self):
+        """Giá trị lưu config: [] = gộp, hoặc [[loại]]."""
+        return [list(p) for p in self.tach() or []]
+
+
 class NhomTheoCap:
     """Thẻ JP_LS nằm chung một deck, không chia deck theo cấp như JP_VN / VN_JP, nên dòng lọc theo deck
     (vd "N4-N5 khác") không thấy chúng. Thẻ JP_LS thuộc một dòng khi chính nó khớp câu tìm của dòng, hoặc
@@ -696,15 +721,7 @@ class TabTheMoi(QWidget):
         qconnect(self.chon_loai.doi, self._doi_loai)
 
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại; nằm ngay sau nút tạo
-        self.cac_tach = cach_tach(self.loai)
-        self.chon_tach = QComboBox()
-        self.chon_tach.addItems([ten_tach(t) for t in self.cac_tach])
-        self.chon_tach.setCurrentIndex(_vi_tri_tach(c.get("moi_tach"), self.cac_tach))
-        self.chon_tach.setToolTip(
-            "Gộp mọi thẻ đã chọn vào một bộ thẻ lọc, hoặc tách theo loại: mỗi phần ngăn bởi | là một bộ "
-            "(vd JP_VN | VN_JP + JP_LS: thẻ JP_VN một bộ, thẻ VN_JP và JP_LS một bộ)"
-        )
-        self.chon_tach.setEnabled(len(self.cac_tach) > 1)
+        self.chon_tach = ChonTach(self.loai, c.get("moi_tach"))
         qconnect(self.chon_tach.activated, self._doi_tach)
 
         hang_dk = QHBoxLayout()
@@ -723,7 +740,7 @@ class TabTheMoi(QWidget):
 
         self.bang_thuong = BangChon(
             c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Mới",
-            lay_het=c.get("moi_lay_het"), tach=self._tach,
+            lay_het=c.get("moi_lay_het"), tach=self.chon_tach.tach,
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.dat_loai(self._loai_hien())
@@ -746,11 +763,6 @@ class TabTheMoi(QWidget):
     def _doi_loai(self):
         self.bang_thuong.dat_loai(self._loai_hien())
         self.luu()
-
-    def _tach(self):
-        """Cách tách đang chọn ([[loại]]), None = gộp một bộ."""
-        tach = self.cac_tach[self.chon_tach.currentIndex()]
-        return tach if len(tach) > 1 else None
 
     def _doi_tach(self, _i):
         self.bang_thuong._cap_nhat_tong()
@@ -788,5 +800,5 @@ class TabTheMoi(QWidget):
         self.c["moi_loai"] = self.chon_loai.luu()
         self.c["moi_so_luong"] = self.bang_thuong.so_luong()
         self.c["moi_lay_het"] = self.bang_thuong.lay_het_luu()
-        self.c["moi_tach"] = [list(p) for p in self._tach() or []]
+        self.c["moi_tach"] = self.chon_tach.luu()
         self.luu_cau_hinh(self.c)

@@ -11,6 +11,7 @@
         "MP4"
     ],
     "tim_goc": "",
+    "tim_tach": [],
     "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
@@ -87,5 +88,6 @@
     "diem_thu_tu": "diem",
     "diem_loai": [],
     "diem_so_luong": {},
-    "diem_lay_het": []
+    "diem_lay_het": [],
+    "diem_tach": []
 }

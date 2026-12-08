@@ -36,6 +36,27 @@ def cac_loai(c):
     return list(dict.fromkeys(t for t in (c.get("tag_jp_vn"), c.get("tag_vn_jp"), c.get("tag_jp_ls")) if t))
 
 
+def loai_cua_note(nids, cac):
+    """{nid: loại (tag) của note}; note mang nhiều tag loại thì lấy loại đứng trước theo thứ tự `cac`."""
+    kq = {}
+    if nids:
+        ds = "nid:" + ",".join(map(str, nids))
+        for l in cac:
+            for n in mw.col.find_notes(f'{ds} "tag:{l}"'):
+                kq.setdefault(n, l)
+    return kq
+
+
+def chia_theo_tach(ids, loai_cua, tach):
+    """Chia ids (thẻ hoặc note) theo cách tách [[loại]]: mỗi phần gồm các id có loại thuộc phần đó, giữ thứ
+    tự; id không thuộc loại nào vào phần đầu (không bỏ sót). Bỏ phần rỗng."""
+    phan = [[] for _ in tach]
+    for i in ids:
+        l = loai_cua.get(i)
+        phan[next((k for k, p in enumerate(tach) if l in p), 0)].append(i)
+    return [p for p in phan if p]
+
+
 def loai_da_luu(gia_tri, cac):
     """Các loại đang hiện, từ config (moi_loai / diem_loai): [] hoặc "" = mọi loại; list tag; một tag
     (config cũ). Không còn loại nào hợp lệ thì hiện mọi loại."""

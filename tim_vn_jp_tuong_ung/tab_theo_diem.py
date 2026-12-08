@@ -1,6 +1,7 @@
 """Tab "Tìm theo điểm": thẻ đã ôn hôm nay / hôm qua / trong N ngày qua có điểm (hop_thoai_chung.Diem, tính
 riêng từng thẻ, chỉ từ các lần bấm trong chừng ấy ngày) trong một khoảng; chọn số thẻ theo nhóm, lấy chung
-trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới.
+trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều
+bộ (config diem_tach, như moi_tach).
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
 from aqt import mw
@@ -19,7 +20,7 @@ from aqt.qt import (
 
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, ten_ngay, tinh_diem
 from .tab_on_hom_nay import _chu_so, _gon, _so
-from .tab_the_moi import THU_TU, BangChon, ChonLoai, NhomTheoCap, _nut, loc_loai, xep_the
+from .tab_the_moi import THU_TU, BangChon, ChonLoai, ChonTach, NhomTheoCap, _nut, loc_loai, xep_the
 
 # (chữ hiện, khoá config)
 THU_TU_DIEM = [("Điểm cao trước", "diem"), *THU_TU]
@@ -125,10 +126,15 @@ class TabTheoDiem(QWidget):
         hang_thu_tu.addWidget(self.chon_thu_tu)
         hang_thu_tu.addStretch()
 
+        # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại; nằm ngay sau nút tạo
+        self.chon_tach = ChonTach(self.loai, c.get("diem_tach"))
+        qconnect(self.chon_tach.activated, self._doi_tach)
+
         self.bang = BangChon(
             c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, self._ten_bo,
-            lay_het=c.get("diem_lay_het"), khoa_cot="chon_diem_gop", mo_theo_cid=True,
+            lay_het=c.get("diem_lay_het"), khoa_cot="chon_diem_gop", mo_theo_cid=True, tach=self.chon_tach.tach,
         )
+        self.bang.hang_nut.insertWidget(1, self.chon_tach)
         self.bang.dat_loai(self._loai_hien())
 
         bo_cuc = QVBoxLayout(self)
@@ -192,6 +198,10 @@ class TabTheoDiem(QWidget):
 
     def _doi_thu_tu(self, _i):
         self._loc()  # bảng xếp lại thứ tự chọn theo cách mới
+        self.luu()
+
+    def _doi_tach(self, _i):
+        self.bang._cap_nhat_tong()
         self.luu()
 
     # ---------- xử lý ----------
@@ -264,4 +274,5 @@ class TabTheoDiem(QWidget):
         c["diem_loai"] = self.chon_loai.luu()
         c["diem_so_luong"] = self.bang.so_luong()
         c["diem_lay_het"] = self.bang.lay_het_luu()
+        c["diem_tach"] = self.chon_tach.luu()
         self.luu_cau_hinh(c)

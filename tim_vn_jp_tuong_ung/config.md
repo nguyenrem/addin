@@ -23,6 +23,12 @@ Tạo bộ thẻ lọc > "Thẻ JP_VN + VN_JP + JP_LS tương ứng" = mặt kia
 Menu "Tạo bộ thẻ lọc…" luôn theo đúng loại gốc / các loại đang tích: từng loại tương ứng, tất cả, thẻ gốc,
 thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm.
 
+**tim_tach**: ô chọn cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách note của mục
+menu đã chọn theo loại (tag) thành nhiều bộ. Mục nào ra nhiều bộ thì menu ghi thêm, vd
+`Thẻ JP_VN + VN_JP + JP_LS tương ứng (120 note) → 2 bộ…`. Tên mỗi bộ theo loại của nó, vd tìm chéo:
+`Tìm chéo JP 22:07` và `Tìm chéo VN+LS 22:07`; JP_VN gốc kèm tương ứng: `Tìm JP gốc 22:07` và `Tìm VN+LS 22:07`.
+Add-on tự lưu.
+
 **moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
 
 **moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
@@ -59,7 +65,7 @@ bộ thứ hai không tạo. Add-on tự lưu.
 `diem_ngay` (config cũ: 1 = hôm nay);
 `diem_dieu_kien` = điều kiện thêm (không bắt buộc); `diem_tu` / `diem_den` = khoảng điểm (`null` = 0 / không giới hạn),
 điểm tính riêng từng thẻ theo công thức ở **nhom_xuat**; `diem_thu_tu`: `diem` (điểm cao trước) hoặc như `moi_thu_tu`;
-`diem_loai`, `diem_so_luong`, `diem_lay_het`: như `moi_loai`, `moi_so_luong`, `moi_lay_het` (dòng của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
+`diem_loai`, `diem_so_luong`, `diem_lay_het`, `diem_tach`: như `moi_loai`, `moi_so_luong`, `moi_lay_het`, `moi_tach` (dòng của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
 
 **on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`.
 

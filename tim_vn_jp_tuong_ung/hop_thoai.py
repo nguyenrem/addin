@@ -36,10 +36,11 @@ from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import chu_thuan as _chu_thuan
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser as _mo_browser
-from .hop_thoai_chung import mo_tao_bo_loc, ten_bo_loc, ten_loai, ten_ngay, vua_tieu_de
+from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai, ten_ngay
+from .hop_thoai_chung import vua_tieu_de
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
-from .tab_the_moi import TabTheMoi
+from .tab_the_moi import ChonTach, TabTheMoi
 from .tab_theo_diem import TabTheoDiem
 from .xoa_bo_loc import mo_xoa_bo_loc
 
@@ -199,6 +200,9 @@ class HopThoaiTimThe(QDialog):
         self.menu_bo_loc = QMenu(self.nut_bo_loc)
         qconnect(self.menu_bo_loc.aboutToShow, self._dung_menu_bo_loc)
         self.nut_bo_loc.setMenu(self.menu_bo_loc)
+        # tách note của bộ thẻ lọc theo loại thành nhiều bộ; nằm ngay sau nút tạo
+        self.chon_tach = ChonTach(self.cac_loai, c.get("tim_tach"))
+        qconnect(self.chon_tach.activated, self._doi_tach)
         self.nut_xoa_bo_loc = QPushButton("Xoá bộ thẻ lọc…")
         for nut, ham in (
             (self.nut_mo_dich, self._mo_dich),
@@ -210,7 +214,9 @@ class HopThoaiTimThe(QDialog):
             qconnect(nut.clicked, ham)
         self._bat_nut()
         hang_nut = QHBoxLayout()
-        for nut in (self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.nut_xoa_bo_loc):
+        for nut in (
+            self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, self.nut_xoa_bo_loc
+        ):
             hang_nut.addWidget(nut)
         hang_nut.addStretch()
 
@@ -408,16 +414,23 @@ class HopThoaiTimThe(QDialog):
         """Cách gọi thẻ gốc trong chữ hiện ra: "JP_VN gốc", hoặc "gốc (mọi loại)" khi tìm mọi loại."""
         return "gốc (mọi loại)" if self.tim_cheo else f"{self.goc_tag} gốc"
 
-    def _ten_lay(self, t, kem_goc=False):
-        """Phần tên bộ thẻ lọc sau "Tìm"; t: các loại thẻ tương ứng lấy, kem_goc: lấy cả thẻ gốc.
+    def _ten_lay(self, t, kem_goc=False, goc=None):
+        """Phần tên bộ thẻ lọc sau "Tìm"; t: các loại thẻ tương ứng lấy, kem_goc: lấy cả thẻ gốc; goc: loại
+        của thẻ gốc (mặc định các loại gốc đã tìm).
         Một loại gốc: "VN+LS" (VN, LS tương ứng), "JP gốc", "JP+VN+LS" (JP gốc + VN, LS tương ứng).
         Mọi loại: "chéo JP+VN+LS", "JP+VN+LS gốc", "chéo JP+VN+LS kèm gốc"."""
         cac = self.cac_loai
+        goc = self.nguon if goc is None else goc
         if not t:
-            return f"{ten_loai(self.nguon, cac)} gốc"
+            return f"{ten_loai(goc, cac)} gốc"
         if self.tim_cheo:
             return f"chéo {ten_loai(t, cac)}" + (" kèm gốc" if kem_goc else "")
-        return ten_loai([*self.nguon, *t] if kem_goc else t, cac)
+        return ten_loai([*goc, *t] if kem_goc else t, cac)
+
+    def _ten_phan(self, goc, dich):
+        """Phần tên sau "Tìm" của một bộ khi tách theo loại, cùng kiểu _ten_lay: goc / dich = loại của các
+        note gốc / note tương ứng có trong bộ, vd "chéo JP", "chéo VN+LS kèm gốc", "JP gốc", "VN+LS"."""
+        return self._ten_lay(dich, kem_goc=bool(goc), goc=goc)
 
     def _an_cot_dich(self):
         """Chỉ hiện cột thẻ tương ứng của các loại đã tìm (chưa tìm: các loại đang tích)."""
@@ -592,7 +605,8 @@ class HopThoaiTimThe(QDialog):
             tooltip(f"{len(thieu)} thẻ {self._chu_goc()} không có cặp.", parent=b)
 
     def _dung_menu_bo_loc(self):
-        """Menu theo đúng loại gốc / loại đích đang chọn: mọi tổ hợp lấy được từ chúng."""
+        """Menu theo đúng loại gốc / loại đích đang chọn: mọi tổ hợp lấy được từ chúng. Đang tách theo loại
+        (ô chọn cạnh nút) thì mục nào ra nhiều bộ ghi thêm số bộ."""
         self._tim_neu_doi()
         menu = self.menu_bo_loc
         menu.clear()
@@ -602,28 +616,38 @@ class HopThoaiTimThe(QDialog):
         nids_goc = self._nids_goc()
         # các nhóm loại đích: từng loại, rồi tất cả (khi tìm nhiều loại)
         nhom = [[l] for l in dich] + ([list(dich)] if len(dich) > 1 else [])
-        # (chữ trong menu, nids, phần tên bộ lọc sau "Tìm", vd "Tìm VN 08:30", "Tìm chéo JP+VN+LS 08:30");
-        # None = vạch ngăn
-        lua_chon = [(f"Thẻ {' + '.join(t)} tương ứng", self._nids_dich(t), self._ten_lay(t)) for t in nhom]
-        lua_chon += [None, (f"Thẻ {g}", nids_goc, self._ten_lay([]))]
+        # (chữ trong menu, nids, phần tên bộ lọc sau "Tìm", vd "Tìm VN 08:30", "Tìm chéo JP+VN+LS 08:30",
+        # các note gốc trong nids, cách đặt tên mỗi bộ khi tách: None = _ten_phan); None = vạch ngăn
+        lua_chon = [(f"Thẻ {' + '.join(t)} tương ứng", self._nids_dich(t), self._ten_lay(t), (), None) for t in nhom]
+        lua_chon += [None, (f"Thẻ {g}", nids_goc, self._ten_lay([]), nids_goc, None)]
         lua_chon += [
             (
                 f"Cả {g} + {' + '.join(t)} tương ứng",
                 list(dict.fromkeys([*nids_goc, *self._nids_dich(t)])),
                 self._ten_lay(t, kem_goc=True),
+                nids_goc,
+                None,
             )
             for t in nhom
         ]
+        thieu = self._thieu()
         khong_cap = f"{ten_loai(self.nguon, self.cac_loai)} không cặp"
-        lua_chon += [None, (f"Thẻ {g} không có cặp", self._thieu(), khong_cap), None]
+        ten_khong_cap = lambda goc, _dich: f"{ten_loai(goc, self.cac_loai)} không cặp"
+        lua_chon += [None, (f"Thẻ {g} không có cặp", thieu, khong_cap, thieu, ten_khong_cap), None]
+        tach = self.chon_tach.tach()
+        loai_cua = loai_cua_note({n for m in lua_chon if m for n in m[1]}, self.cac_loai) if tach else {}
         for muc in lua_chon:
             if muc is None:
                 menu.addSeparator()
                 continue
-            chu, nids, ten = muc
-            action = menu.addAction(f"{chu} ({len(nids)} note)…")
+            chu, nids, ten, goc, dat_ten = muc
+            so_bo = len(chia_theo_tach(nids, loai_cua, tach)) if tach else 1
+            action = menu.addAction(f"{chu} ({len(nids)} note)" + (f" → {so_bo} bộ" if so_bo > 1 else "") + "…")
             action.setEnabled(bool(nids))
-            qconnect(action.triggered, lambda _c=False, n=nids, t=ten: self._tao_bo_loc(n, t))
+            qconnect(
+                action.triggered,
+                lambda _c=False, n=nids, t=ten, gc=goc, d=dat_ten: self._tao_bo_loc(n, t, gc, d),
+            )
         qconnect(menu.addAction("Theo điểm…").triggered, self._loc_theo_diem)
 
     def _loc_theo_diem(self):
@@ -634,13 +658,44 @@ class HopThoaiTimThe(QDialog):
             self.c.get("nhom_xuat") or [], self.pham_vi, self._ten_lay,
         )
         if hop.exec() and hop.ket_qua:
-            self._tao_bo_loc(*hop.ket_qua)
+            lay, ten, goc, khoang = hop.ket_qua
+            # tách theo loại: tên mỗi bộ theo loại của nó, giữ khoảng điểm, vd "chéo VN+LS 2.txt 2.5-4"
+            self._tao_bo_loc(
+                lay, ten, goc, lambda g, d: " ".join(p for p in (self._ten_phan(g, d), khoang) if p)
+            )
 
-    def _tao_bo_loc(self, nids, ten):
-        if mw.col is not None and nids:
-            tim = "nid:" + ",".join(str(n) for n in nids)
-            # tên kèm ngày khi không phải hôm nay, vd "Tìm VN hôm qua 08:30", "Tìm VN 7 ngày 08:30"
-            mo_tao_bo_loc(tim, ten_bo_loc("Tìm", ten, ten_ngay(self.khoang)), parent=self)
+    def _doi_tach(self, _i):
+        self.c["tim_tach"] = self.chon_tach.luu()
+        self.luu_cau_hinh(self.c)
+
+    def _tao_bo_loc(self, nids, ten, goc=(), dat_ten=None):
+        """Tạo bộ thẻ lọc từ các note `nids`; ten: phần tên sau "Tìm".
+        Đang tách theo loại (ô chọn cạnh nút): chia note theo loại (tag), mỗi phần một bộ, mở lần lượt hộp
+        tạo của từng bộ. Tên mỗi bộ = dat_ten(loại các note gốc trong bộ, loại các note tương ứng trong bộ)
+        (mặc định _ten_phan); note thuộc `goc` là thẻ gốc."""
+        if mw.col is None or not nids:
+            return
+        cac_bo = [(nids, ten)]
+        tach = self.chon_tach.tach()
+        if tach:
+            loai_cua = loai_cua_note(nids, self.cac_loai)
+            phan = chia_theo_tach(nids, loai_cua, tach)
+            if len(phan) > 1:
+                goc, dat_ten = set(goc), dat_ten or self._ten_phan
+
+                def loai(ns):
+                    co = {loai_cua.get(n) for n in ns}
+                    return [l for l in self.cac_loai if l in co]
+
+                cac_bo = [
+                    (ns, dat_ten(loai([n for n in ns if n in goc]), loai([n for n in ns if n not in goc])))
+                    for ns in phan
+                ]
+        # tên kèm ngày khi không phải hôm nay, vd "Tìm VN hôm qua 08:30", "Tìm VN 7 ngày 08:30"
+        ngay = ten_ngay(self.khoang)
+        tao_nhieu_bo_loc(
+            [("nid:" + ",".join(map(str, ns)), ten_bo_loc("Tìm", t, ngay)) for ns, t in cac_bo], parent=self
+        )
 
     def _mo_goc(self):
         self._tim_neu_doi()

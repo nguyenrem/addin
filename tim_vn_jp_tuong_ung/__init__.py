@@ -35,6 +35,7 @@ _MAC_DINH = {
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
     # tab Tìm tương ứng: loại gốc ("*" = Mọi loại); trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
     "tim_goc": "",
+    "tim_tach": [],  # tab Tìm tương ứng: tách bộ thẻ lọc theo loại, như moi_tach
     # deck chứa mọi bộ thẻ lọc add-on tạo ra (tên đầy đủ "<deck>::<tên bộ lọc>"); "" = ngoài cùng
     "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
@@ -70,6 +71,7 @@ _MAC_DINH = {
     "diem_loai": [],
     "diem_so_luong": {},
     "diem_lay_het": [],
+    "diem_tach": [],  # như moi_tach
 }
 
 
