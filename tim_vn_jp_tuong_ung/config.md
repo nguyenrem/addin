@@ -41,11 +41,12 @@ Menu "Tạo bộ thẻ lọc…" luôn theo đúng loại gốc / các loại đ
 thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm (khi **tim_tach** là Gộp 1 bộ).
 
 **tim_tach**: ô chọn cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách theo loại (tag)
-thành nhiều bộ. Đang tách thì menu chỉ còn một mục: thẻ tương ứng của mọi loại đã tìm, ra nhiều bộ thì ghi thêm,
-vd `Thẻ JP_VN + VN_JP + JP_LS tương ứng (120 note) → 2 bộ…`; muốn tạo bộ thẻ gốc, thẻ không có cặp, theo điểm
-thì chọn Gộp 1 bộ. Tên mỗi bộ theo loại của nó, vd tìm chéo: `Tìm chéo JP 22:07` và `Tìm chéo VN+LS 22:07`.
-Một loại gốc thì thẻ tương ứng không có loại gốc, vd JP_VN gốc tách `JP_VN | VN_JP + JP_LS` chỉ ra một bộ
-`Tìm VN+LS 22:07`. Add-on tự lưu.
+thành nhiều bộ. Đang tách thì menu chỉ còn một mục: thẻ tương ứng của mọi loại đã tìm, ghi các bộ sẽ tạo là
+`các loại (số thẻ)` ngăn bởi `|`, vd tìm chéo tách `JP_VN | VN_JP + JP_LS`:
+`JP_VN + JP_KJ (1041) | VN_JP + JP_LS (1108)…` (số thẻ không tính thẻ suspend / bury, phần không có thẻ thì
+không tạo bộ); muốn tạo bộ thẻ gốc, thẻ không có cặp, theo điểm thì chọn Gộp 1 bộ. Tên mỗi bộ theo loại của nó,
+vd `Tìm chéo JP+KJ 22:07` và `Tìm chéo VN+LS 22:07`. Một loại gốc thì thẻ tương ứng không có loại gốc, vd JP_VN
+gốc cùng cách tách trên chỉ ra `VN_JP + JP_LS (780)…`, một bộ `Tìm VN+LS 22:07`. Add-on tự lưu.
 
 **moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
 

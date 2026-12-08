@@ -620,56 +620,57 @@ class HopThoaiTimThe(QDialog):
 
     def _dung_menu_bo_loc(self):
         """Menu theo đúng loại gốc / loại đích đang chọn. Gộp 1 bộ (ô chọn cạnh nút): mọi tổ hợp lấy được từ
-        chúng, rồi "Theo điểm…". Đang tách theo loại: chỉ một mục, thẻ tương ứng của mọi loại đã tìm, chia theo
-        cách tách, ra nhiều bộ thì ghi thêm số bộ. Đang kèm kanji thì mục nào có note JP_VN ghi thêm số thẻ kanji."""
+        chúng, rồi "Theo điểm…"; đang kèm kanji thì mục nào có note JP_VN ghi thêm số thẻ kanji. Đang tách theo
+        loại: chỉ một mục, thẻ tương ứng của mọi loại đã tìm, chữ là các bộ sẽ tạo (_chu_phan_bo)."""
         self._tim_neu_doi()
         menu = self.menu_bo_loc
         menu.clear()
         if not self.kq:
             return
-        dich, tach = self.dich_tags, self.chon_tach.tach()
-        # các nhóm loại đích: từng loại, rồi tất cả (khi tìm nhiều loại); đang tách: chỉ tất cả
-        nhom = [list(dich)] if tach else [[l] for l in dich] + ([list(dich)] if len(dich) > 1 else [])
+        dich = self.dich_tags
+        if self.chon_tach.tach():
+            nids = self._nids_dich()
+            chu = self._chu_phan_bo(self._phan_bo(nids)) if nids else f"{' + '.join(dich)} (0)"
+            action = menu.addAction(f"{chu}…")
+            action.setEnabled(bool(nids))
+            ten = lambda kj: self._ten_lay(list(dich), kj=kj)
+            qconnect(action.triggered, lambda _c=False, n=nids: self._tao_bo_loc(n, ten))
+            return
+        g, nids_goc, thieu = self._chu_goc(), self._nids_goc(), self._thieu()
+        # các nhóm loại đích: từng loại, rồi tất cả (khi tìm nhiều loại)
+        nhom = [[l] for l in dich] + ([list(dich)] if len(dich) > 1 else [])
         # (chữ trong menu, nids, ten(kj) = phần tên bộ lọc sau "Tìm" (kj: có kèm thẻ kanji), vd "Tìm VN 08:30",
         # "Tìm chéo JP+VN+LS 08:30"); None = vạch ngăn
         lua_chon = [
             (f"Thẻ {' + '.join(t)} tương ứng", self._nids_dich(t), lambda kj, t=t: self._ten_lay(t, kj=kj))
             for t in nhom
         ]
-        if not tach:
-            g, nids_goc, thieu = self._chu_goc(), self._nids_goc(), self._thieu()
-            lua_chon += [None, (f"Thẻ {g}", nids_goc, lambda kj: self._ten_lay([], kj=kj))]
-            lua_chon += [
-                (
-                    f"Cả {g} + {' + '.join(t)} tương ứng",
-                    list(dict.fromkeys([*nids_goc, *self._nids_dich(t)])),
-                    lambda kj, t=t: self._ten_lay(t, kem_goc=True, kj=kj),
-                )
-                for t in nhom
-            ]
-            them = lambda kj: f"+{self.kanji.ngan}" if kj else ""
-            khong_cap = lambda kj: f"{ten_loai(self.nguon, self.cac_loai)}{them(kj)} không cặp"
-            lua_chon += [None, (f"Thẻ {g} không có cặp", thieu, khong_cap), None]
+        lua_chon += [None, (f"Thẻ {g}", nids_goc, lambda kj: self._ten_lay([], kj=kj))]
+        lua_chon += [
+            (
+                f"Cả {g} + {' + '.join(t)} tương ứng",
+                list(dict.fromkeys([*nids_goc, *self._nids_dich(t)])),
+                lambda kj, t=t: self._ten_lay(t, kem_goc=True, kj=kj),
+            )
+            for t in nhom
+        ]
+        them = lambda kj: f"+{self.kanji.ngan}" if kj else ""
+        khong_cap = lambda kj: f"{ten_loai(self.nguon, self.cac_loai)}{them(kj)} không cặp"
+        lua_chon += [None, (f"Thẻ {g} không có cặp", thieu, khong_cap), None]
         loai_cua = (
-            loai_cua_note({n for m in lua_chon if m for n in m[1]}, self.cac_loai)
-            if tach or self._kem_kanji()
-            else {}
+            loai_cua_note({n for m in lua_chon if m for n in m[1]}, self.cac_loai) if self._kem_kanji() else {}
         )
         for muc in lua_chon:
             if muc is None:
                 menu.addSeparator()
                 continue
             chu, nids, ten = muc
-            so_bo = len(chia_theo_tach(nids, loai_cua, tach)) if tach else 1
             the_kanji = self._the_kanji(nids, loai_cua)
             kanji = f" + {len(the_kanji)} {self.kanji.kj}" if the_kanji else ""
-            action = menu.addAction(
-                f"{chu} ({len(nids)} note{kanji})" + (f" → {so_bo} bộ" if so_bo > 1 else "") + "…"
-            )
+            action = menu.addAction(f"{chu} ({len(nids)} note{kanji})…")
             action.setEnabled(bool(nids))
             qconnect(action.triggered, lambda _c=False, n=nids, t=ten: self._tao_bo_loc(n, t))
-        if not tach:  # theo điểm chỉ khi gộp 1 bộ
-            qconnect(menu.addAction("Theo điểm…").triggered, self._loc_theo_diem)
+        qconnect(menu.addAction("Theo điểm…").triggered, self._loc_theo_diem)
 
     def _loc_theo_diem(self):
         if not self.kq:
@@ -699,26 +700,41 @@ class HopThoaiTimThe(QDialog):
             return []
         return self.kanji.kem_note(nids)[1]
 
-    def _tao_bo_loc(self, nids, ten):
-        """Tạo bộ thẻ lọc từ các note `nids`; ten(kj): phần tên sau "Tìm", kj = bộ có thẻ kanji.
-        Đang kèm kanji (ô "Kèm JP_KJ") và có note JP_VN: thêm thẻ JP_KJ của mọi chữ kanji trong các note, vào bộ
-        có note JP_VN. Đang tách theo loại (ô chọn cạnh nút; menu khi đó chỉ có thẻ tương ứng): chia note theo
-        loại (tag), mỗi phần một bộ tên theo các loại của nó (_ten_lay), mở lần lượt hộp tạo của từng bộ."""
-        if mw.col is None or not nids:
-            return
+    def _phan_bo(self, nids):
+        """Các bộ thẻ lọc sẽ tạo từ note `nids`: [(nids của bộ, [cid thẻ kanji kèm], [loại có trong bộ])].
+        Gộp 1 bộ: một bộ; đang tách theo loại (ô chọn cạnh nút): mỗi phần một bộ, bỏ phần rỗng. Đang kèm kanji
+        (ô "Kèm JP_KJ") và có note JP_VN: thẻ JP_KJ của mọi chữ kanji trong các note, vào bộ có note JP_VN."""
         tach = self.chon_tach.tach()
         loai_cua = loai_cua_note(nids, self.cac_loai) if tach or self._kem_kanji() else {}
         the_kanji = self._the_kanji(nids, loai_cua)
-        cac_bo = [(nids, the_kanji, ten(bool(the_kanji)))]
-        if tach:
-            phan = chia_theo_tach(nids, loai_cua, tach)
-            if len(phan) > 1:
-                cac_bo = []
-                for ns in phan:
-                    # mọi note JP_VN cùng một bộ: thẻ kanji vào bộ đó
-                    kj = the_kanji if any(loai_cua.get(n) == self.kanji.tu for n in ns) else []
-                    co = {loai_cua.get(n) for n in ns}
-                    cac_bo.append((ns, kj, self._ten_lay([l for l in self.cac_loai if l in co], kj=bool(kj))))
+        kq = []
+        for ns in chia_theo_tach(nids, loai_cua, tach) if tach else [nids]:
+            co = {loai_cua.get(n) for n in ns}
+            kq.append((ns, the_kanji if self.kanji.tu in co else [], [l for l in self.cac_loai if l in co]))
+        return kq
+
+    def _chu_phan_bo(self, cac_bo):
+        """Chữ các bộ sẽ tạo (_phan_bo): mỗi bộ "các loại (số thẻ)", ngăn bởi " | ", vd
+        "JP_VN + JP_KJ (1041) | VN_JP + JP_LS (1108)"; số thẻ = thẻ vào bộ (không tính thẻ suspend / bury)."""
+        nids = [n for ns, _, _ in cac_bo for n in ns]
+        so = dict(
+            mw.col.db.all(f"select nid, count() from cards where queue >= 0 and nid in {ids2str(nids)} group by nid")
+        )
+        return " | ".join(
+            f"{' + '.join([*loai, self.kanji.kj] if kj else loai)} ({sum(so.get(n, 0) for n in ns) + len(kj)})"
+            for ns, kj, loai in cac_bo
+        )
+
+    def _tao_bo_loc(self, nids, ten):
+        """Tạo các bộ thẻ lọc từ note `nids` (_phan_bo), mở lần lượt hộp tạo của từng bộ; ten(kj): phần tên sau
+        "Tìm" khi gộp 1 bộ (kj: bộ có thẻ kanji). Đang tách: tên mỗi bộ theo các loại của nó (_ten_lay)."""
+        if mw.col is None or not nids:
+            return
+        tach = self.chon_tach.tach()
+        cac_bo = [
+            (ns, kj, self._ten_lay(loai, kj=bool(kj)) if tach and loai else ten(bool(kj)))
+            for ns, kj, loai in self._phan_bo(nids)
+        ]
         # tên kèm ngày khi không phải hôm nay, vd "Tìm VN hôm qua 08:30", "Tìm VN 7 ngày 08:30"
         ngay = ten_ngay(self.khoang)
         tao_nhieu_bo_loc([(_cau_tim(ns, kj), ten_bo_loc("Tìm", t, ngay)) for ns, kj, t in cac_bo], parent=self)
