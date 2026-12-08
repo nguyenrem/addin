@@ -1,5 +1,6 @@
 {
-    "tu_dong": true,
+    "quy_tac": "giu",
+    "truong_expression": "Expression",
     "bo_qua": "",
     "loai": [
         {"kieu_note": "Japanese_JP-KJ", "truong": "Japan", "tag": "JP_KJ", "bo": "Kanji::JP_KJ"},

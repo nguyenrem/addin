@@ -1,69 +1,57 @@
-"""Add-on: thêm toàn bộ kanji có trong collection.media vào kiểu note Japanese_JP-KJ và Japanese_VN-KJ.
+"""Add-on Thẻ kanji (JP_KJ / VN_KJ): cửa sổ thêm note kanji còn thiếu và điền trường Expression dạng furigana 漢[かん]
+(như "Python Fill > Furigana" của dự án TextToImageWebAPI, xem furigana.py).
 
-Mỗi chữ kanji có file tên đúng một chữ (vd 漢.gif, 漢.svg do tao_gif_kanji tạo) thành một note mỗi kiểu note: chỉ
-điền trường Japan, tag JP_KJ / VN_KJ (add-on Tìm tương ứng tìm thẻ kanji theo tag này), bộ Kanji::JP_KJ /
-Kanji::VN_KJ. Chữ đã có note thì bỏ qua. Tự chạy mỗi lần mở hồ sơ (config tu_dong), chạy tay ở menu JP_VN >
-"Thêm kanji vào JP_KJ / VN_KJ". Chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
+Mở ở menu JP_VN > "Thẻ kanji: thêm note, điền Expression". Không tự chạy khi mở Anki: chỉ ghi khi bấm Ghi trong cửa sổ.
+Chữ kanji lấy từ tên file trong collection.media (vd 漢.gif, 漢.svg do tao_gif_kanji tạo) và từ note đã có.
+Chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
-from aqt import gui_hooks, mw
-from aqt.operations import CollectionOp
-from aqt.qt import QAction, QMenu, qconnect
-from aqt.utils import showInfo, tooltip
+import sys
 
-from . import them
+from aqt import gui_hooks, mw
+from aqt.qt import QAction, QMenu, qconnect
 
 _MAC_DINH = {
-    "tu_dong": True,
+    "quy_tac": "giu",
+    "truong_expression": "Expression",
     "bo_qua": "",
     "loai": [
         {"kieu_note": "Japanese_JP-KJ", "truong": "Japan", "tag": "JP_KJ", "bo": "Kanji::JP_KJ"},
         {"kieu_note": "Japanese_VN-KJ", "truong": "Japan", "tag": "VN_KJ", "bo": "Kanji::VN_KJ"},
     ],
 }
+_BO = ("tu_dong",)  # khoá của bản cũ (tự thêm kanji mỗi lần mở hồ sơ): bỏ
 
-_dang_chay = False  # đang thêm ở luồng phụ: không chạy chồng (hai lần cùng đọc rồi cùng thêm sẽ trùng note)
 
-
-def _cau_hinh():
+def cau_hinh():
     conf = dict(_MAC_DINH)
     conf.update(mw.addonManager.getConfig(__name__) or {})
+    for khoa in _BO:
+        conf.pop(khoa, None)
     return conf
 
 
-def chay(tu_dong=False):
-    """Thêm kanji còn thiếu ở luồng phụ. Chạy tay: luôn báo kết quả; tự động: chỉ báo khi có thêm hoặc có lỗi."""
-    global _dang_chay
+def luu_cau_hinh(**khoa):
+    """Ghi các lựa chọn của cửa sổ vào config, giữ nguyên các khoá khác như người dùng đã viết."""
+    conf = dict(mw.addonManager.getConfig(__name__) or {})
+    conf.update(khoa)
+    for k in _BO:
+        conf.pop(k, None)
+    mw.addonManager.writeConfig(__name__, conf)
+
+
+def _mo():
     if mw.col is None:
         return
-    if _dang_chay:
-        if not tu_dong:
-            tooltip("Đang thêm kanji, đợi chút")
-        return
-    _dang_chay = True
-    cfg, kq = _cau_hinh(), {}
+    from . import hop_thoai
 
-    def op(col):
-        global _dang_chay
-        try:
-            changes, kq["so_kanji"], kq["loai"] = them.them(col, cfg)
-            return changes
-        finally:
-            _dang_chay = False
-
-    def xong(_changes):
-        chu = them.bao_cao(kq["so_kanji"], kq["loai"])
-        if not tu_dong:
-            showInfo(chu, parent=mw, title="Thêm kanji")
-        elif any(so or gan or loi for _, so, _, _, _, gan, loi in kq["loai"]):
-            tooltip(chu.replace("\n", "<br>"), period=8000)
-
-    CollectionOp(parent=mw, op=op).success(xong).run_in_background()
+    hop_thoai.mo(cau_hinh, luu_cau_hinh)
 
 
-def _khi_mo_ho_so():
-    if _cau_hinh().get("tu_dong", True):
-        mw.progress.single_shot(1500, lambda: chay(tu_dong=True))
+def _dong_cua_so():
+    hop_thoai = sys.modules.get(__name__ + ".hop_thoai")
+    if hop_thoai is not None:
+        hop_thoai.dong()
 
 
 def _menu_rieng():
@@ -73,6 +61,7 @@ def _menu_rieng():
         menu = QMenu("&JP_VN", mw)
         mw.form.menubar.insertMenu(mw.form.menuHelp.menuAction(), menu)
         mw._menu_jp_vn = menu
+    menu.setToolTipsVisible(True)
     return menu
 
 
@@ -80,10 +69,14 @@ def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    action = QAction("Thêm kanji vào JP_KJ / VN_KJ", mw)
-    qconnect(action.triggered, lambda: chay(tu_dong=False))
+    action = QAction("Thẻ kanji: thêm note, điền Expression", mw)
+    action.setToolTip(
+        "Cửa sổ JP_KJ / VN_KJ: thêm note cho kanji mới trong collection.media, điền Expression 漢[かん] "
+        "(furigana như code cũ), chọn cách đọc. Chỉ ghi khi bấm Ghi."
+    )
+    qconnect(action.triggered, _mo)
     menu.addAction(action)
 
 
 _them_menu()
-gui_hooks.profile_did_open.append(_khi_mo_ho_so)
+gui_hooks.profile_will_close.append(_dong_cua_so)
