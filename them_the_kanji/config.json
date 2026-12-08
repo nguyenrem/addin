@@ -1,0 +1,8 @@
+{
+    "tu_dong": true,
+    "bo_qua": "",
+    "loai": [
+        {"kieu_note": "Japanese_JP-KJ", "truong": "Japan", "tag": "JP_KJ", "bo": "Kanji::JP_KJ"},
+        {"kieu_note": "Japanese_VN-KJ", "truong": "Japan", "tag": "VN_KJ", "bo": "Kanji::VN_KJ"}
+    ]
+}

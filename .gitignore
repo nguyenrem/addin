@@ -7,6 +7,7 @@
 !/tao_gif_kanji/
 !/tao_gif_hanzi/
 !/tao_gif_hanzi_tw/
+!/them_the_kanji/
 
 # Dữ liệu riêng của Anki: config đã lưu (có thể chứa API key), file người dùng, cache
 meta.json
