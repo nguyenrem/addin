@@ -60,7 +60,15 @@ chạy** khi mở Anki: chỉ ghi khi bấm **Ghi**.
   thẻ con đó thành thẻ rỗng (Tools > Empty Cards để xoá). Một bước hoàn tác.
 - Số liệu (bản sao collection 2026-12-09): 2887 chữ có âm Kun `.` / `-` → 2887 note, 5003 thẻ con.
 
-**Expression mới** (furigana.py), như **Python Fill > Furigana** của TextToImageWebAPI (`language_tools.py`):
+**Expression mới**:
+- **Thẻ kanji** (`Japan` một chữ) có âm On: **mọi âm On**, hiragana, nối bằng `・`: `降[こう・ご]`, `人[じん・にん]`,
+  `行[こう・ぎょう・あん]`, `海[かい]`.
+  - Âm On lấy từ `Onyomi` của note (trống thì KANJIDIC2).
+  - Áp cho cả quy tắc `giu`: Expression cũ khác dạng này (vd `降[こう]`, `海[うみ]`) → "Sẽ sửa".
+  - Muốn một cách đọc khác cho một chữ: bấm nút ở khung phải (nút 1 ★ = đủ âm On) hoặc gõ tay.
+  - Chữ không có âm On (165 chữ, vd `峠`, `俣`, bộ thủ): như dưới (pykakasi).
+- Còn lại (từ nhiều chữ, chữ không có âm On): furigana.py, như **Python Fill > Furigana** của TextToImageWebAPI
+  (`language_tools.py`):
 - Chưa có `[ ]`: furigana pykakasi từ `Japan` → `漢[かん]`; câu dài: `高[たか]いビルが 多[おお]くなって 木[き]が 少[すく]なくなりました`.
 - Đã có `[ ]` (ô **quy_tac**): `giu` (mặc định, như code cũ) = giữ, chỉ sửa dấu cách; `lai` = điền lại từ `Japan`.
 - **Dấu cách** (như code cũ, cả ô gõ tay):
@@ -68,11 +76,10 @@ chạy** khi mở Anki: chỉ ghi khi bấm **Ghi**.
   - không thêm ở đầu chuỗi, không chen giữa hai kanji;
   - thiếu dấu cách thì Anki đặt furigana lên cả `お茶`;
   - vd `お茶[ちゃ]` → `お 茶[ちゃ]`, `前[まえ]の日[ひ]` → `前[まえ]の 日[ひ]`, `日本[にほん]語[ご]` → `日本[にほん] 語[ご]`, `漢[かん]` giữ nguyên;
-  - thẻ kanji (`Japan` một chữ) → `漢[かん]`, không có dấu cách;
+  - thẻ kanji (`Japan` một chữ) → `漢[かん]` / `降[こう・ご]`, không có dấu cách;
   - dòng chỉ khác dấu cách: "Sẽ sửa dấu cách".
-- `Expression` chỉ ghi một cách đọc (furigana trên chữ); đủ các âm nằm ở khối Âm On / Kun.
-  - pykakasi (như code cũ) lấy cách đầu trong từ điển của nó, có khi không phải cách hay dùng: `人[にん]`, `生[なま]`,
-    `書[かき]`, `行[ぎょう]`.
+- Chữ không có âm On: `Expression` một cách đọc (furigana trên chữ); đủ các âm Kun nằm ở khối Âm On / Kun.
+  - pykakasi (như code cũ) lấy cách đầu trong từ điển của nó, có khi không phải cách hay dùng.
   - Đổi: chọn dòng, bấm nút cách đọc ở khung phải hoặc phím 1–9.
   - Không có cách đọc mà dòng vẫn được tích để điền âm: Ghi không đổi `Expression` của note đã có.
 - Khác code cũ: chữ kanji một mình (không có kana) code cũ coi là tiếng Trung → pinyin; ở đây luôn là furigana.

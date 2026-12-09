@@ -85,8 +85,11 @@ _LOC = (
 _QUY_TAC = (
     ("giu", "Đã có 漢[かん]: giữ, chỉ sửa dấu cách",
      "Như code cũ (Python Fill > Furigana): Expression đã có dạng 漢[かん] thì giữ cách đọc, chỉ thêm dấu cách trước "
-     "cụm kanji[…] đứng sau chữ khác. Chưa có thì điền furigana pykakasi từ Japan"),
-    ("lai", "Đã có 漢[かん]: điền lại từ Japan", "Bỏ Expression cũ, điền furigana pykakasi từ trường Japan cho mọi chữ"),
+     "cụm kanji[…] đứng sau chữ khác. Chưa có thì điền furigana pykakasi từ Japan.\n"
+     "Thẻ kanji (Japan một chữ) có âm On: luôn đủ âm On, vd 降[こう・ご]"),
+    ("lai", "Đã có 漢[かん]: điền lại từ Japan",
+     "Bỏ Expression cũ, điền lại từ trường Japan cho mọi chữ: thẻ kanji có âm On -> 降[こう・ご], còn lại furigana "
+     "pykakasi"),
 )
 # ô "Ghi" (them.PHAM_VI)
 _PHAM_VI = (
@@ -860,7 +863,8 @@ class HopThoaiKanji(QDialog):
         ]
         self.p_thong_tin.setText("<br>".join(dong))
         if d.doc:
-            self.p_doc_nhan.setText("<b>Cách đọc</b> (phím 1–9; ★ = cách pykakasi chọn, như code cũ)")
+            self.p_doc_nhan.setText("<b>Cách đọc</b> (phím 1–9; ★ = đề xuất: "
+                                    + ("đủ âm On)" if d.theo_on else "cách pykakasi chọn, như code cũ)"))
         elif d.nguon != d.k:
             self.p_doc_nhan.setText(f"<b>Cách đọc</b>: Japan có nhiều chữ ({html.escape(d.nguon)}), gõ tay bên dưới")
         else:
@@ -872,7 +876,8 @@ class HopThoaiKanji(QDialog):
             nut.setCheckable(True)
             nut.setChecked(gia_tri == moi)
             nut.setAutoDefault(False)
-            nut.setToolTip(gia_tri + ("\n★ cách pykakasi chọn (như code cũ)" if sao else "") + (
+            sao_chu = "\n★ đề xuất: đủ âm On" if d.theo_on else "\n★ cách pykakasi chọn (như code cũ)"
+            nut.setToolTip(gia_tri + (sao_chu if sao else "") + (
                 f"\nPhím {j + 1}" if j < 9 else ""))
             qconnect(nut.clicked, lambda _c=False, j=j: self._chon_doc(self.p_i, j))
             self.p_doc.addWidget(nut, j // 3, j % 3)
