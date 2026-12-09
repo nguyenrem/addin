@@ -29,8 +29,14 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
 - **Expression** (`kj_expression`) = âm của chữ trong các từ, tách từ furigana của trường `truong_doc_tu` của
   thẻ từ (mặc định `Expression`) theo âm KANJIDIC2: `随[ずい] 分[ぶん]` hay `随分[ずいぶん]` -> `随[ずい]`; nhiều âm
   nối `・` (không trùng, theo thứ tự từ): `生[せい・う]`; okurigana bỏ: `始[はじ]まる` -> `始[はじ]`; biến âm đưa về
-  âm gốc: `一緒[いっしょ]` -> `一[いち]`, `友達[ともだち]` -> `達[たち]`, `日本[にほん]` -> `日[にち]`. Cụm không tách
-  được (今日, 大人, 眼鏡, ateji 天幕[テント]…) thì bỏ; chữ không có âm trong từ nào thì giữ Expression cũ.
+  âm gốc: `一緒[いっしょ]` -> `一[いち]`, `友達[ともだち]` -> `達[たち]`, `日本[にほん]` -> `日[にち]`.
+  Tách hỏng thì thử ghép: chữ / số / kana đứng trước (lỗi dữ liệu, có trong chú thích để sửa note từ:
+  `30 分[さんじゅっぷん]` -> `三十分` -> `分[ふん]`, `お 正月[おしょうがつ]` -> `正[しょう]`), okurigana đứng ngoài mà
+  KANJIDIC2 ghi liền (`其[そ]の` -> `其[その]`, `訳[わ]け` -> `訳[わけ]`), cụm một chữ sát cụm khác
+  (`大[おと] 人[な]しい` -> `大人[おとな]`). Vẫn không tách được (熟字訓 今日, 大人, 部屋; 当て字 檸檬[レモン]…) thì
+  **để nguyên cụm**, sau âm riêng, ngăn bằng `、 `: `今[こん]、 今日[きょう]`, `部[ぶ]、 部屋[へや]`. Chỉ có cụm để
+  nguyên thì đầu là âm riêng trong Expression cũ (không có: âm đứng một mình KANJIDIC2): `昨[さく]、 昨日[きのう]`.
+  Chữ không có furigana trong từ nào thì giữ Expression cũ.
 - **Note_** (`kj_note`) = Expression của các từ có chữ đó (thẻ từ không có Expression: trường `truong_tu`), mỗi từ
   một dòng, không trùng, trong khối `<div class="kj-tu">`; lần lọc sau thay khối đó, chữ khác trong Note_ giữ
   nguyên (khối thêm vào cuối). `kj_note_dang`: `ruby` (mặc định, furigana thành `<ruby>` vì mẫu thẻ JP_KJ hiện

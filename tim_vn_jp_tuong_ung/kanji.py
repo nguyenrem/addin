@@ -12,8 +12,10 @@ trường đó: trường đầu tiên chỉ chứa đúng một chữ kanji, kh
 Điền thẻ kanji theo từ (config moi_dien_kj / tim_dien_kj / diem_dien_kj, ô "✎ KJ" cạnh ô tách): bộ thẻ lọc có thẻ
 kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tác:
 - Expression = âm của chữ trong các từ đã chọn, đưa về âm gốc, nối ・ (随分 -> 随[ずい]; 先生 + 生まれる -> 生[せい・う]);
-  chữ không có âm trong từ nào (熟字訓 今日[きょう]…) giữ Expression cũ. Tách âm: them_the_kanji/theo_tu.py (add-on Thẻ
-  kanji phải đang bật);
+  cụm không tách được (熟字訓, 当て字) để nguyên sau "、 ": 今[こん]、 今日[きょう]; chỉ có cụm để nguyên thì đầu là âm
+  riêng trong Expression cũ (không có: âm đứng một mình KANJIDIC2): 昨[さく]、 昨日[きのう]; lỗi dữ liệu (30 分[さん
+  じゅっぷん]) tự ghép rồi báo. Chữ không có furigana trong từ nào giữ Expression cũ. Tách âm: them_the_kanji/theo_tu.py
+  (add-on Thẻ kanji phải đang bật);
 - Note_ = Expression của các từ có chữ đó, mỗi từ một dòng, trong khối <div class="kj-tu"> (thay khối cũ, chữ ngoài
   khối của người dùng giữ nguyên)."""
 
@@ -256,8 +258,10 @@ class KeHoach(NamedTuple):
     viec: list  # [(nid note kanji, {tên trường: giá trị mới})], chỉ note có đổi
     expr: list  # [(chữ, Expression cũ, Expression mới)] các note đổi Expression
     so_note: int  # số note đổi Note_
-    khong_am: list  # chữ không có âm trong từ nào: giữ Expression
-    loi: list  # cụm furigana có chữ kanji kèm mà không tách được, vd ["今日[きょう]"]
+    khong_am: list  # chữ không có furigana trong từ nào: giữ Expression
+    nguyen: list  # cụm để nguyên (không tách được), vd ["今日[きょう]"]
+    sua: list  # [(cụm gốc, cụm đã ghép)]: nghi lỗi dữ liệu, nên sửa note từ
+    ghep: list  # [(cụm gốc, kết quả)]: okurigana đứng ngoài đã ghép, vd ("其[そ]の", "其[その]")
 
 
 def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
@@ -276,7 +280,7 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
             tu_cua.setdefault(ch, []).append(n)
     nids_kj = list(dict.fromkeys(n for (n,) in mw.col.db.execute(
         f"select nid from cards where id in {ids2str(cids_kj)}")))
-    viec, expr, khong_am, loi = [], [], [], []
+    viec, expr, khong_am, nguyen, sua, ghep = [], [], [], [], [], []
     so_note = 0
     vi_tri = {}
     for nid, mid, flds in mw.col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids_kj)}"):
@@ -292,15 +296,16 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
         cac = flds.split("\x1f")
         moi = {}
         if kieu in ("ca", "expr") and i_e is not None and i_e < len(cac):
-            cac_am = []
+            cac_am, cac_cum = [], []
             for n in tu_cua[ch]:
-                am_, hong = tt.am_trong_tu(k._doc_cua[n][0])
-                for x in am_.get(ch, ()):
-                    if x not in cac_am:
-                        cac_am.append(x)
-                loi += [t.cum for t in hong if ch in t.cum and t.cum not in loi]
-            if cac_am:
-                e_moi = tt.expression_kanji(ch, cac_am)
+                kq = tt.am_trong_tu(k._doc_cua[n][0])
+                cac_am += [x for x in kq.am.get(ch, ()) if x not in cac_am]
+                cac_cum += [x for x in kq.cum.get(ch, ()) if x not in cac_cum]
+                nguyen += [x for x in kq.cum.get(ch, ()) if x not in nguyen]
+                sua += [x for x in kq.sua if ch in x[1] and x not in sua]
+                ghep += [x for x in kq.ghep if ch in x[1] and x not in ghep]
+            if cac_am or cac_cum:
+                e_moi = tt.expression_kanji(ch, cac_am, cac_cum, cac[i_e])
                 if e_moi != cac[i_e]:
                     moi[ten_e] = e_moi
                     expr.append((ch, cac[i_e], e_moi))
@@ -315,7 +320,7 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
                 so_note += 1
         if moi:
             viec.append((nid, moi))
-    return KeHoach(viec, expr, so_note, khong_am, loi)
+    return KeHoach(viec, expr, so_note, khong_am, nguyen, sua, ghep)
 
 
 def xem_truoc(kh):
@@ -329,10 +334,17 @@ def xem_truoc(kh):
         dong += ["  ".join(f"{e_moi}" for _, _, e_moi in kh.expr[i: i + 12]) for i in range(0, len(kh.expr), 12)]
     if kh.so_note:
         dong.append(f"✎ Note_ sẽ đổi: {kh.so_note} note kanji (Expression của các từ có chữ đó)")
+    if kh.nguyen:
+        dong.append(f"Cụm để nguyên (熟字訓 / 当て字, không tách được theo âm KANJIDIC2) ({len(kh.nguyen)}):")
+        dong += ["  ".join(kh.nguyen[i: i + 10]) for i in range(0, len(kh.nguyen), 10)]
+    if kh.sua:
+        dong.append(f"Nghi lỗi dữ liệu, đã tự ghép, nên sửa note từ ({len(kh.sua)}):")
+        dong += [f"  {a} ⇒ {b}" for a, b in kh.sua]
+    if kh.ghep:
+        dong.append(f"Okurigana đứng ngoài, đã ghép ({len(kh.ghep)}): "
+                    + "  ".join(f"{a} ⇒ {b}" for a, b in kh.ghep))
     if kh.khong_am:
-        dong.append(f"Giữ Expression (không có âm trong từ nào) ({len(kh.khong_am)}): {' '.join(kh.khong_am)}")
-    if kh.loi:
-        dong.append(f"Cụm không tách được theo âm KANJIDIC2 ({len(kh.loi)}): {' '.join(kh.loi)}")
+        dong.append(f"Giữ Expression (không có furigana trong từ nào) ({len(kh.khong_am)}): {' '.join(kh.khong_am)}")
     return chu, dong
 
 

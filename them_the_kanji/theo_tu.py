@@ -8,14 +8,18 @@ về âm gốc theo KANJIDIC2 (am.py), chỉ phần âm của chữ (không okur
   (一緒: 一 いっ -> いち), renjō (反応 はんのう: 応 のう -> おう), okurigana viết tắt (割引 わりびき: 割 わり -> わ,
   引 びき -> ひ), 々 (人々 ひとびと: 々 không phải chữ riêng), ヶ (一ヶ月 いっかげつ), cắt âm On cuối ち / つ / く / き ở
   chữ không đứng cuối cụm (日本 にほん: 日 に -> にち; 蜜柑 みかん: 蜜 み -> みつ);
-- không tách được (熟字訓 今日[きょう], 大人[おとな], 土産[みやげ]; ateji 天幕[テント]; âm ngoài KANJIDIC2; nhiều cách
-  tách ngang nhau): bỏ qua, ghi lý do.
+- tách hỏng thì thử ghép: chữ / số / kana đứng trước (lỗi dữ liệu: 30 分[さんじゅっぷん] -> 三十分 -> 分 ふん; báo lại),
+  okurigana đứng sau mà KANJIDIC2 ghi liền (其[そ]の -> その), cụm một chữ nằm sát cụm khác (大[おと] 人[な]しい ->
+  大人[おとな]);
+- vẫn không tách được (熟字訓 今日[きょう], 大人[おとな]; ateji 天幕[テント]; âm ngoài KANJIDIC2; nhiều cách tách ngang
+  nhau): để nguyên cả cụm, Expression thẻ kanji ghi sau âm riêng: 今[こん]、 今日[きょう].
 Không ghi gì vào collection: chỉ tính (xem tim_vn_jp_tuong_ung/kanji.py).
 """
 
 import html
 import re
 import unicodedata
+from typing import NamedTuple
 
 from . import am
 
@@ -199,19 +203,125 @@ def _tach(goc, doc):
     return tot[0][1]
 
 
+def _chu_tach(expression):
+    """Chữ thuần của Expression để tìm cụm furigana: dòng (<br>, <div>) -> dấu cách, bỏ thẻ HTML, &nbsp; -> dấu cách."""
+    chu = html.unescape(_RE_THE.sub("", _RE_KHOI.sub(" ", expression or "")))
+    return unicodedata.normalize("NFC", chu).replace("\u00a0", " ")
+
+
 def cac_cum(expression):
     """Các cụm furigana trong Expression (HTML): [(cụm, cách đọc)]; bỏ [sound:…]."""
-    chu = html.unescape(_RE_KHOI.sub(" ", expression or ""))
-    chu = _RE_THE.sub("", chu)
-    return [(m.group(1), m.group(2)) for m in _RE_FURI.finditer(chu) if not m.group(2).startswith("sound:")]
+    return [(m.group(1), m.group(2)) for m in _RE_FURI.finditer(_chu_tach(expression))
+            if not m.group(2).startswith("sound:")]
 
 
-_DA_TACH = {}  # Expression -> kết quả am_trong_tu (Expression giống nhau ở JP_VN / VN_JP / JP_LS)
+_CHU_SO = "〇一二三四五六七八九"
+
+
+def so_kanji(so):
+    """Số Ả Rập (tối đa 4 chữ số, cả chữ số toàn góc) -> số kanji: 1 -> 一, 30 -> 三十, 100 -> 百, 2024 -> 二千二十四."""
+    n = int(unicodedata.normalize("NFKC", so))
+    if not n:
+        return "〇"
+    ra = ""
+    for gia_tri, chu in ((1000, "千"), (100, "百"), (10, "十")):
+        q, n = divmod(n, gia_tri)
+        if q:
+            ra += ("" if q == 1 else _CHU_SO[q]) + chu
+    return ra + (_CHU_SO[n] if n else "")
+
+
+_RE_TRUOC = re.compile(r"[0-9０-９\u3040-\u309f\u30a0-\u30ff々\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+$")
+_RE_KANA_SAU = re.compile(r"[\u3040-\u309f\u30a0-\u30ff]+")
+
+
+def _tien_to(truoc):
+    """Bước 2a: các tiền tố thử ghép vào trước cụm hỏng, ngắn trước: [(chữ gốc, chữ ghép)]. Lấy chuỗi số / kana /
+    kanji không furigana liền trước cụm (qua dấu cách; dừng ở "]" của cụm trước); số viết lại bằng kanji, không cắt giữa
+    số (30 分 -> 三十分, 役に 立 -> 役に立, お 正月 -> お正月)."""
+    truoc = truoc.rstrip(" ")
+    m = _RE_TRUOC.search(truoc) if truoc and not truoc.endswith("]") else None
+    if not m:
+        return []
+    tok, ra = m.group()[-6:], []
+    for i in range(len(tok) - 1, -1, -1):
+        if tok[i].isdigit() and i and tok[i - 1].isdigit():
+            continue
+        p = tok[i:]
+        if re.search("[0-9０-９]{5,}", p):
+            continue
+        ra.append((p, re.sub("[0-9０-９]+", lambda s: so_kanji(s.group()), p)))
+    return ra
+
+
+def _tach_doc(goc, d):
+    """Bước 1: tách một cách đọc d của cụm goc (bỏ kana đứng trước nếu cần): [(chữ, âm, gốc)] hoặc None."""
+    dau = _RE_KANJI.search(goc).start()
+    for g in [goc] + ([goc[dau:]] if dau else []):
+        kq = _tach(g, d)
+        if kq not in (None, "ngang"):
+            return kq
+    return None
+
+
+def _sua_truoc(truoc, goc, d):
+    """Bước 2a, furigana gồm cả chữ đứng trước (lỗi dữ liệu): (tiền tố gốc, tiền tố ghép, [(chữ, âm, gốc)] chỉ các
+    chữ của cụm) hoặc None. 30 分[さんじゅっぷん] -> 三十分 -> 分 ふん."""
+    so = len(_RE_KANJI.findall(goc))
+    for p, p_kj in _tien_to(truoc):
+        kq = _tach(p_kj + goc, d)
+        if kq not in (None, "ngang") and len(kq) >= so:
+            return p, p_kj, kq[len(kq) - so:]
+    return None
+
+
+def _am_lien(k):
+    """Âm KANJIDIC2 không có "." của chữ k (chữ gánh cả âm), hiragana, bỏ "-": 其 -> {"それ", "その", "き", …}."""
+    on, kun = am.tra(k)
+    ra = {hira(x.replace("-", "").strip()) for x in _TACH_AM.split(on) if x.strip()}
+    ra |= {x.replace("-", "").strip() for x in _TACH_AM.split(kun) if x.strip() and "." not in x}
+    ra.discard("")
+    return ra
+
+
+def _ghep_sau(sau, goc, d):
+    """Bước 2b, okurigana đứng ngoài mà KANJIDIC2 ghi liền: cụm một chữ (chữ đứng cuối cụm), kana dính ngay sau "]"
+    ghép với cách đọc thành đúng một âm KANJIDIC2 không có ".": (kana đã ghép, âm) hoặc None. 其[そ]の -> その."""
+    ks = _RE_KANJI.findall(goc)
+    m = _RE_KANA_SAU.match(sau)
+    if len(ks) != 1 or goc[-1] != ks[0] or not m:
+        return None
+    lien = _am_lien(ks[0])
+    for n in range(1, min(len(m.group()), 4) + 1):
+        r = hira(d) + hira(m.group()[:n])
+        if r in lien:
+            return m.group()[:n], r
+    return None
+
+
+def _nen(goc, d):
+    """Chữ nền của cụm để nguyên: bỏ kana / dấu đứng trước chữ kanji đầu tiên nếu cách đọc không có (お可[か] -> 可)."""
+    dau = _RE_KANJI.search(goc).start()
+    if dau and not hira(d).startswith(hira(goc[:dau])):
+        return goc[dau:]
+    return goc
+
+
+class KetQua(NamedTuple):
+    """Âm các chữ kanji trong một Expression (am_trong_tu)."""
+
+    am: dict  # chữ -> [âm gốc], theo thứ tự, không trùng
+    cum: dict  # chữ -> [cụm để nguyên chứa chữ đó, vd "今日[きょう]"]
+    nguyen: list  # các cụm để nguyên
+    sua: list  # [(cụm gốc, cụm đã ghép)]: nghi lỗi dữ liệu, vd ("30 分[さんじゅっぷん]", "三十分[さんじゅっぷん]")
+    ghep: list  # [(cụm gốc, kết quả)]: okurigana ghép, vd ("其[そ]の", "其[その]")
+
+
+_DA_TACH = {}  # Expression -> KetQua (Expression giống nhau ở JP_VN / VN_JP / JP_LS)
 
 
 def am_trong_tu(expression):
-    """Âm của từng chữ kanji trong một Expression: ({chữ: [âm gốc, theo thứ tự, không trùng]}, [Tach lỗi]).
-    Không sửa kết quả trả về (được nhớ lại)."""
+    """Âm từng chữ kanji trong một Expression (KetQua). Không sửa kết quả trả về (được nhớ lại)."""
     if expression in _DA_TACH:
         return _DA_TACH[expression]
     if len(_DA_TACH) > 50000:
@@ -221,22 +331,121 @@ def am_trong_tu(expression):
 
 
 def _am_trong_tu(expression):
-    am_, loi = {}, []
-    for goc, doc in cac_cum(expression):
-        t = tach_cum(goc, doc)
-        if t.am is None:
-            loi.append(t)
+    """Mỗi cụm furigana, mỗi cách đọc (描く[えがく／かく]): 1. tách theo KANJIDIC2; 2a. ghép chữ / số / kana đứng trước
+    (lỗi dữ liệu); 2b. ghép okurigana đứng sau (其[そ]の); 3. cụm một chữ vẫn hỏng nằm sát cụm khác (chỉ cách dấu
+    cách): ghép thành một cụm (大[おと] 人[な]しい -> 大人[おとな]); 4. còn lại: để nguyên cụm (今日[きょう])."""
+    chu = _chu_tach(expression)
+    nhom = []  # [đầu, cuối, goc, [(cách đọc, [(chữ, âm, gốc)] | None)]]
+    sua, ghep = [], []
+    for m in _RE_FURI.finditer(chu):
+        goc, doc = m.group(1), m.group(2)
+        if doc.startswith("sound:") or not _RE_KANJI.search(goc):
             continue
-        for c, _r, g in t.am:
-            ds = am_.setdefault(c, [])
-            if g not in ds:
-                ds.append(g)
-    return am_, loi
+        cac = []
+        for d in [x.strip() for x in re.split("[／/・、,]", doc) if x.strip()]:
+            kq = _tach_doc(goc, hira(d))
+            if kq is None:
+                s = _sua_truoc(chu[:m.start(1)], goc, hira(d))
+                if s:
+                    p, p_kj, kq = s
+                    sua.append((f"{p} {goc}[{d}]", f"{p_kj}{goc}[{d}]"))
+            if kq is None:
+                g = _ghep_sau(chu[m.end():], goc, d)
+                if g:
+                    k = _RE_KANJI.findall(goc)[0]
+                    kq = [(k, g[1], g[1])]
+                    ghep.append((f"{goc}[{d}]{g[0]}", f"{k}[{g[1]}]"))
+            cac.append((d, kq))
+        if cac:
+            nhom.append([m.start(1), m.end(), goc, cac])
+
+    def hong_mot(i):  # cụm một chữ, một cách đọc, không tách được
+        _, _, goc, cac = nhom[i]
+        return len(cac) == 1 and cac[0][1] is None and len(_RE_KANJI.findall(goc)) == 1
+
+    def sat(i):  # cụm i và i + 1 chỉ cách nhau bởi dấu cách, cụm sau chỉ có một cách đọc
+        return not chu[nhom[i][1]:nhom[i + 1][0]].strip() and len(nhom[i][3]) == 1 and len(nhom[i + 1][3]) == 1
+
+    goc_cua = list(range(len(nhom)))  # bước 3: gộp cụm (union-find)
+
+    def tim(i):
+        while goc_cua[i] != i:
+            i = goc_cua[i]
+        return i
+
+    for i in range(len(nhom)):
+        if hong_mot(i):
+            if i and sat(i - 1):
+                goc_cua[tim(i)] = tim(i - 1)
+            if i + 1 < len(nhom) and sat(i):
+                goc_cua[tim(i + 1)] = tim(i)
+    am_, cum, nguyen = {}, {}, []
+
+    def them_am(ds):
+        for c, _r, g in ds:
+            if g not in am_.setdefault(c, []):
+                am_[c].append(g)
+
+    def them_cum(nen, doc):
+        x = f"{nen}[{doc}]"
+        if x not in nguyen:
+            nguyen.append(x)
+        for c in _RE_KANJI.findall(nen):
+            if x not in cum.setdefault(c, []):
+                cum[c].append(x)
+
+    da = set()
+    for i, (_, _, goc, cac) in enumerate(nhom):
+        r = tim(i)
+        if r in da:
+            continue
+        thanh = [j for j in range(len(nhom)) if tim(j) == r]
+        if len(thanh) > 1:  # bước 3: một cụm ghép
+            da.add(r)
+            nen = "".join(_nen(nhom[j][2], nhom[j][3][0][0]) if j == thanh[0] else nhom[j][2] for j in thanh)
+            doc = "".join(nhom[j][3][0][0] for j in thanh)
+            kq = _tach(nen, hira(doc))
+            if kq not in (None, "ngang"):
+                them_am(kq)
+            else:
+                them_cum(nen, doc)
+            continue
+        for d, kq in cac:
+            if kq is not None:
+                them_am(kq)
+            else:  # bước 4: để nguyên cụm
+                them_cum(_nen(goc, d), d)
+    return KetQua(am_, cum, nguyen, sua, ghep)
 
 
-def expression_kanji(k, cac_am):
-    """Expression của thẻ kanji: 随[ずい], nhiều âm nối ・: 生[せい・う]."""
-    return f"{k}[{'・'.join(cac_am)}]"
+def _dau_cu(k, cu):
+    """Cụm k[…] trong Expression cũ của thẻ kanji (âm riêng của chữ, vd 昨[さく] trong "昨[さく]、 昨日[きのう]"); ""."""
+    for goc, doc in cac_cum(cu):
+        if goc.strip() == k:
+            return f"{k}[{doc}]"
+    return ""
+
+
+def am_dung_rieng(k):
+    """k[âm đứng một mình] theo KANJIDIC2 như add-on Thẻ kanji (them.doc_kun / doc_on): 昨[さく], 海[うみ]; ""."""
+    from .them import doc_kun, doc_on
+
+    on, kun = am.tra(k)
+    r = doc_kun(kun) or doc_on(on)
+    return f"{k}[{r}]" if r else ""
+
+
+TACH_CUM = "、 "  # ngăn âm riêng và các cụm để nguyên; dấu cách để furigana của cụm sau đúng chỗ
+
+
+def expression_kanji(k, cac_am, cac_cum=(), cu=""):
+    """Expression của thẻ kanji: 随[ずい]; nhiều âm nối ・: 生[せい・う]; cụm để nguyên đứng sau, ngăn bằng "、 ":
+    今[こん]、 今日[きょう]. Không có âm riêng nào mà có cụm: đầu là k[…] của Expression cũ `cu`, không có thì âm đứng
+    một mình KANJIDIC2 (昨[さく]、 昨日[きのう])."""
+    dau = f"{k}[{'・'.join(cac_am)}]" if cac_am else ""
+    if not dau and cac_cum:
+        dau = _dau_cu(k, cu) or am_dung_rieng(k)
+    return TACH_CUM.join(dict.fromkeys(x for x in [dau, *cac_cum] if x))
 
 
 # ---------- trường Note_ của thẻ kanji: Expression của các thẻ từ ----------
