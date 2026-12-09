@@ -61,13 +61,19 @@ chạy** khi mở Anki: chỉ ghi khi bấm **Ghi**.
 - Số liệu (bản sao collection 2026-12-09): 2887 chữ có âm Kun `.` / `-` → 2887 note, 5003 thẻ con.
 
 **Expression mới**:
-- **Thẻ kanji** (`Japan` một chữ) có âm On: **mọi âm On**, hiragana, nối bằng `・`: `降[こう・ご]`, `人[じん・にん]`,
-  `行[こう・ぎょう・あん]`, `海[かい]`.
-  - Âm On lấy từ `Onyomi` của note (trống thì KANJIDIC2).
-  - Áp cho cả quy tắc `giu`: Expression cũ khác dạng này (vd `降[こう]`, `海[うみ]`) → "Sẽ sửa".
-  - Muốn một cách đọc khác cho một chữ: bấm nút ở khung phải (nút 1 ★ = đủ âm On) hoặc gõ tay.
-  - Chữ không có âm On (165 chữ, vd `峠`, `俣`, bộ thủ): như dưới (pykakasi).
-- Còn lại (từ nhiều chữ, chữ không có âm On): furigana.py, như **Python Fill > Furigana** của TextToImageWebAPI
+- **Thẻ kanji** (`Japan` một chữ): cách đọc khi chữ **đứng một mình**, nối bằng `・`:
+  - **âm Kun đứng một mình** = âm Kun không có `.` (cần okurigana: `お.りる` = 降りる, đã có thẻ Cloze âm Kun) và
+    không có `-` (tiền / hậu tố): `海[うみ]`, `人[ひと]`, `上[うえ・かみ]`, `生[き・なま]`;
+  - âm chỉ là âm có `.` viết liền bị bỏ (`生`: `うまれ` = `う.まれ`);
+  - chữ không có âm Kun đứng một mình: **mọi âm On**, hiragana: `降[こう・ご]`, `書[しょ]`, `漢[かん]`,
+    `行[こう・ぎょう・あん]`;
+  - âm lấy từ `Onyomi` / `Kunyomi` của note (trống thì KANJIDIC2);
+  - ngoại lệ: chữ đứng một mình đọc âm On mà KANJIDIC2 có âm Kun, vd `本` → `本[もと]` (hay dùng `ほん`): bấm nút
+    cách đọc ở khung phải hoặc gõ tay;
+  - áp cho cả quy tắc `giu`: Expression cũ khác dạng này (vd `降[こう]`, `人[にん]`) → "Sẽ sửa";
+  - khung phải: nút 1 ★ = đề xuất, rồi đủ âm On, từng âm Kun đứng một mình, cách của pykakasi;
+  - chữ không có cả hai (bộ thủ, chữ mở rộng): như dưới (pykakasi).
+- Còn lại (từ nhiều chữ, chữ không có âm): furigana.py, như **Python Fill > Furigana** của TextToImageWebAPI
   (`language_tools.py`):
 - Chưa có `[ ]`: furigana pykakasi từ `Japan` → `漢[かん]`; câu dài: `高[たか]いビルが 多[おお]くなって 木[き]が 少[すく]なくなりました`.
 - Đã có `[ ]` (ô **quy_tac**): `giu` (mặc định, như code cũ) = giữ, chỉ sửa dấu cách; `lai` = điền lại từ `Japan`.

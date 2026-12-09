@@ -83,6 +83,19 @@ def doc_on(on):
     return "・".join(ra)
 
 
+def doc_kun(kun):
+    """Ô Kunyomi -> âm Kun đứng một mình (chữ kanji tự là một từ): âm không có "." (cần okurigana) và "-" (tiền / hậu
+    tố), nối bằng ・, không trùng; bỏ âm chỉ là âm có "." viết liền (うまれ = う.まれ). Vd 上 "うえ、-うえ、うわ-、かみ、
+    あ.げる…" -> "うえ・かみ"; 降 "お.りる、ふ.る…" -> ""."""
+    ds = tach_am(kun)
+    co_cham = {x.strip("-").replace(".", "") for x in ds if "." in x}
+    ra = []
+    for x in ds:
+        if "." not in x and "-" not in x and x not in co_cham and x not in ra:
+            ra.append(x)
+    return "・".join(ra)
+
+
 def kanji_trong_media(thu_muc):
     """Các chữ kanji có file tên đúng một chữ trong thư mục, không trùng, theo mã Unicode (= theo bộ thủ).
     漢_zh.gif, 漢_tw.gif (GIF tiếng Trung / Đài Loan), 漢字.gif, 嬉1.gif… bị bỏ."""
@@ -168,7 +181,7 @@ class Dong:
     """Một chữ kanji: các note của từng kiểu note, đề xuất Expression, lựa chọn trong cửa sổ."""
 
     __slots__ = ("k", "media", "notes", "thieu_tag", "nguon", "furi", "doc", "sua_cach", "tay", "am", "am_cu", "_am",
-                 "bo", "bo_cu", "theo_on")
+                 "bo", "bo_cu", "theo_am")
 
     def __init__(self, k, so_loai):
         self.k = k
@@ -176,8 +189,10 @@ class Dong:
         self.notes = [[] for _ in range(so_loai)]  # mỗi kiểu note: [(nid, Expression)]
         self.thieu_tag = []  # vị trí kiểu note có note thiếu tag của kiểu đó (Ghi sẽ gắn)
         self.nguon = k  # chữ để điền furigana: trường Japan của note đầu tiên, chưa có note thì chính chữ đó
-        self.furi = ""  # Expression đề xuất: thẻ kanji có âm On -> 降[こう・ご] (doc_on), không thì add_furigana(nguon)
-        self.theo_on = False  # furi theo âm On (thẻ kanji một chữ có âm On)
+        # Expression đề xuất: thẻ kanji -> âm Kun đứng một mình 上[うえ・かみ] (doc_kun), không có thì mọi âm On
+        # 降[こう・ご] (doc_on); còn lại add_furigana(nguon)
+        self.furi = ""
+        self.theo_am = ""  # furi theo "kun" / "on" của thẻ kanji; "": theo pykakasi
         self.doc = []  # các cách đọc để chọn (cách của furi đứng đầu); [] nếu nguon không phải một chữ
         self.sua_cach = None  # fix_furigana_spaces(Expression đầu tiên đã có [ ]), None nếu không note nào có
         self.tay = None  # Expression chọn / gõ tay trong cửa sổ
@@ -220,9 +235,9 @@ class Dong:
         return "dung"
 
     def de_xuat(self, quy_tac):
-        """Thẻ kanji có âm On: luôn mọi âm On (降[こう・ご]). Còn lại theo quy_tac: "giu" (như code cũ) đã có [ ] thì chỉ
-        sửa dấu cách; "lai": điền lại furigana từ Japan."""
-        if quy_tac == "giu" and self.sua_cach is not None and not self.theo_on:
+        """Thẻ kanji có âm Kun đứng một mình / âm On: luôn theo âm đó (上[うえ・かみ], 降[こう・ご]). Còn lại theo quy_tac:
+        "giu" (như code cũ) đã có [ ] thì chỉ sửa dấu cách; "lai": điền lại furigana từ Japan."""
+        if quy_tac == "giu" and self.sua_cach is not None and not self.theo_am:
             return self.sua_cach
         return self.furi
 
@@ -296,12 +311,16 @@ def doc(col, cfg):
         d.am = am.tra(d.k)
         d.bo = am.bo(d.k, cfg.get("dang_bo"))
         d.furi = furigana.add_furigana(d.nguon)
-        if d.nguon == d.k:  # thẻ kanji: mọi âm On (Onyomi của note, chưa có thì KANJIDIC2) -> 降[こう・ご]
+        if d.nguon == d.k:  # thẻ kanji: âm Kun đứng một mình, không có thì mọi âm On (âm của note, trống thì KANJIDIC2)
             dau = d.furi[len(d.k) + 1:-1] if d.furi.startswith(d.k + "[") and d.furi.endswith("]") else ""
-            on = doc_on(d.am_moi()[0])
-            if on:
-                d.furi, d.theo_on = f"{d.k}[{on}]", True
-            d.doc = list(dict.fromkeys(x for x in [on, dau] + furigana.cach_doc(d.k) if x))
+            on_kun = d.am_moi()
+            kun, on = doc_kun(on_kun[1]), doc_on(on_kun[0])
+            if kun or on:
+                d.theo_am = "kun" if kun else "on"
+                d.furi = f"{d.k}[{kun or on}]"
+            # nút chọn: đề xuất, âm On, từng âm Kun đứng một mình, cách pykakasi
+            d.doc = list(dict.fromkeys(x for x in [kun or on, on] + kun.split("・") + [dau] + furigana.cach_doc(d.k)
+                                       if x))
         for e in d.cu():
             if furigana.co_furigana(e):
                 d.sua_cach = furigana.fix_furigana_spaces(e)
