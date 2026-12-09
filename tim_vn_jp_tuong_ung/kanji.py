@@ -1,7 +1,7 @@
 """Thẻ kanji đi kèm thẻ từ, cho 3 tab tạo bộ thẻ lọc: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm.
 
-Mỗi note kanji là một chữ kanji duy nhất. Hai loại, mỗi loại đi cặp với một loại từ (CAP_KANJI): JP_KJ (tag config
-tag_jp_kj) với JP_VN, VN_KJ (tag_vn_kj) với VN_JP. Khi bộ thẻ lọc có thẻ của loại từ đi cặp, add-on lấy mọi chữ
+Mỗi note kanji là một chữ kanji duy nhất. Thẻ kanji đi cặp với một loại từ (CAP_KANJI): JP_KJ (tag config
+tag_jp_kj) với JP_VN. Khi bộ thẻ lọc có thẻ của loại từ đi cặp, add-on lấy mọi chữ
 kanji (không trùng) trong các thẻ từ đã chọn (mọi loại: JP_VN, VN_JP, JP_LS; đọc ở trường truong_tu, mặc định
 Japan), rồi thêm thẻ kanji của các chữ đó vào cùng bộ với loại từ đi cặp. Thẻ kanji lấy mọi trạng thái (mới hay
 đã học), trừ thẻ suspend/bury.
@@ -22,7 +22,7 @@ from .hop_thoai_chung import cac_loai, ten_loai
 _RE_KANJI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f]")
 _RE_THE = re.compile(r"<[^>]*>")
 # (khoá config tag thẻ kanji, khoá tag loại từ đi cặp)
-CAP_KANJI = (("tag_jp_kj", "tag_jp_vn"), ("tag_vn_kj", "tag_vn_jp"))
+CAP_KANJI = (("tag_jp_kj", "tag_jp_vn"),)
 
 
 def _chu_thuan(noi_dung):
@@ -52,7 +52,7 @@ class KanjiKem:
         self.tu = c.get(khoa_tu) or ""  # loại từ đi cặp: thẻ kanji vào cùng bộ với loại này, vd JP_VN
         self.truong_tu = c.get("truong_tu") or ""
         self.truong_kanji = c.get("truong_kanji") or ""
-        # tên ngắn trong tên bộ thẻ lọc, như ten_loai: JP_KJ -> KJ (JP đã là của JP_VN), VN_KJ -> VN_KJ
+        # tên ngắn trong tên bộ thẻ lọc, như ten_loai: JP_KJ -> KJ (JP đã là của JP_VN)
         moi = [*cac_loai(c), *((c.get(k) or "").strip() for k, _ in CAP_KANJI)]
         self.ngan = ten_loai([self.kj], list(dict.fromkeys(t for t in moi if t))) if self.kj else ""
         self.lam_moi()
@@ -138,7 +138,7 @@ class KanjiKem:
 
 
 def cac_kanji(c):
-    """Các loại thẻ kanji theo config, thứ tự CAP_KANJI: [JP_KJ, VN_KJ]."""
+    """Các loại thẻ kanji theo config, thứ tự CAP_KANJI: [JP_KJ]."""
     return [KanjiKem(c, kj, tu) for kj, tu in CAP_KANJI]
 
 
@@ -159,8 +159,8 @@ def kem(cac, ds, loai_cua, theo_the=True):
 
 
 def tom_tat(kem_):
-    """Phần về thẻ kanji trong dòng tổng (kem_ như kem()), vd " + <b>75 thẻ JP_KJ</b> + <b>70 thẻ VN_KJ</b>
-    (120 chữ kanji, chưa có thẻ: 45 JP_KJ, 50 VN_KJ)"."""
+    """Phần về thẻ kanji trong dòng tổng (kem_ như kem()), vd " + <b>75 thẻ JP_KJ</b> (120 chữ kanji,
+    chưa có thẻ: 45 JP_KJ)"."""
     if not kem_:
         return ""
     the = "".join(f" + <b>{len(t)} thẻ {html.escape(k.kj)}</b>" for k, _, t, _ in kem_)

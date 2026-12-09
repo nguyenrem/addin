@@ -1,7 +1,7 @@
 """Tab "Tìm theo điểm": thẻ đã ôn hôm nay / hôm qua / trong N ngày qua có điểm (hop_thoai_chung.Diem, tính
 riêng từng thẻ, chỉ từ các lần bấm trong chừng ấy ngày) trong một khoảng; chọn số thẻ theo nhóm, lấy chung
 trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều
-bộ (config diem_tach, như moi_tach; có cả lựa chọn kèm thẻ kanji JP_KJ / VN_KJ như tab Tạo thẻ mới).
+bộ (config diem_tach, như moi_tach; có cả lựa chọn kèm thẻ kanji JP_KJ như tab Tạo thẻ mới).
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
 from aqt import mw

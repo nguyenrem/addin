@@ -5,8 +5,7 @@
 - "Tìm theo điểm": như Tạo thẻ mới nhưng lấy thẻ đã ôn có điểm quên trong một khoảng.
 - "Tìm + Tạo (Nghe)": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên.
 3 tab đầu: ô tách bộ thẻ lọc (tab_the_moi.ChonTach) có cả lựa chọn kèm thẻ kanji, vd JP_VN + JP_KJ | VN_JP +
-JP_LS + VN_KJ: bộ có thẻ JP_VN / VN_JP thì kèm thẻ JP_KJ / VN_KJ của mọi chữ kanji trong các thẻ đã chọn
-(kanji.KanjiKem)."""
+JP_LS: bộ có thẻ JP_VN thì kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn (kanji.KanjiKem)."""
 
 import html
 from collections import Counter
@@ -119,7 +118,7 @@ class HopThoaiTimThe(QDialog):
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh
         self.cac_loai = cac_loai(cau_hinh)
-        self.kanji = cac_kanji(cau_hinh)  # JP_KJ, VN_KJ
+        self.kanji = cac_kanji(cau_hinh)  # JP_KJ
         self.kq = None  # {loại gốc: {loại đích: core.KetQua}} của lần tìm gần nhất
         # lần tìm gần nhất: loại gốc đã chọn (hoặc _MOI_LOAI), các loại đích, câu điều kiện đã gộp,
         # các loại thực sự làm gốc (một loại, hoặc mọi loại khi tìm chéo)
@@ -222,7 +221,7 @@ class HopThoaiTimThe(QDialog):
         qconnect(self.menu_bo_loc.aboutToShow, self._dung_menu_bo_loc)
         self.nut_bo_loc.setMenu(self.menu_bo_loc)
         # tách note của bộ thẻ lọc theo loại thành nhiều bộ, kèm thẻ kanji của các chữ kanji trong các note của mục
-        # menu vào bộ có loại từ đi cặp (JP_KJ: JP_VN, VN_KJ: VN_JP); nằm ngay sau nút tạo
+        # menu vào bộ có loại từ đi cặp (JP_KJ: JP_VN); nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.cac_loai, c.get("tim_tach"), self.kanji, "các note của mục menu đã chọn")
         self.chon_tach.setToolTip(
             f"{self.chon_tach.toolTip()}\nCó | (tách) thì menu chỉ có thẻ tương ứng; thẻ gốc, thẻ không có cặp, "
@@ -442,7 +441,7 @@ class HopThoaiTimThe(QDialog):
 
     def _ten_lay(self, t, kem_goc=False, kj=()):
         """Phần tên bộ thẻ lọc sau "Tìm"; t: các loại thẻ tương ứng lấy, kem_goc: lấy cả thẻ gốc; kj: các loại
-        thẻ kanji (KanjiKem) có thẻ trong bộ (thêm "+KJ", "+VN_KJ" sau các loại).
+        thẻ kanji (KanjiKem) có thẻ trong bộ (thêm "+KJ" sau các loại).
         Một loại gốc: "VN+LS" (VN, LS tương ứng), "JP gốc", "JP+VN+LS" (JP gốc + VN, LS tương ứng).
         Mọi loại: "chéo JP+VN+LS", "JP+VN+LS gốc", "chéo JP+VN+LS kèm gốc". Kèm kanji: "JP+KJ gốc"."""
         cac, goc = self.cac_loai, self.nguon
@@ -700,7 +699,7 @@ class HopThoaiTimThe(QDialog):
         self.luu_cau_hinh(self.c)
 
     def _kem_kanji(self):
-        """Các loại thẻ kanji đang kèm (theo lựa chọn của ô tách, vd JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ)."""
+        """Các loại thẻ kanji đang kèm (theo lựa chọn của ô tách, vd JP_VN + JP_KJ | VN_JP + JP_LS)."""
         kem_ = self.chon_tach.kanji()
         return [k for k in self.kanji if k.co() and k.kj in kem_]
 
@@ -708,8 +707,7 @@ class HopThoaiTimThe(QDialog):
         """Các bộ thẻ lọc sẽ tạo từ note `nids`: [(nids của bộ, [(KanjiKem, [cid thẻ kanji])], [loại có trong bộ],
         phần tên sau "Tìm")]. Gộp 1 bộ: một bộ, tên ten(các loại kanji có thẻ trong bộ); đang tách theo loại (ô
         tách cạnh nút có |): mỗi phần một bộ (bỏ phần rỗng), tên theo các loại của nó (_ten_lay). Thẻ kanji của các
-        loại đang kèm (theo ô tách; kanji.kem: mọi chữ kanji trong các note) vào bộ có loại từ đi cặp (JP_KJ: JP_VN,
-        VN_KJ: VN_JP).
+        loại đang kèm (theo ô tách; kanji.kem: mọi chữ kanji trong các note) vào bộ có loại từ đi cặp (JP_KJ: JP_VN).
         loai_cua: {nid: loại} đã đọc (None = đọc)."""
         tach = self.chon_tach.tach()
         if loai_cua is None:
@@ -725,7 +723,7 @@ class HopThoaiTimThe(QDialog):
 
     def _chu_phan_bo(self, cac_bo, so):
         """Chữ các bộ sẽ tạo (_cac_bo): mỗi bộ "các loại (số thẻ)", ngăn bởi " | ", vd
-        "JP_VN + JP_KJ (1041) | VN_JP + JP_LS + VN_KJ (1500)"; so: {nid: số thẻ vào bộ} (_so_the)."""
+        "JP_VN + JP_KJ (1041) | VN_JP + JP_LS (1500)"; so: {nid: số thẻ vào bộ} (_so_the)."""
         phan = []
         for ns, kj, loai, _ in cac_bo:
             n = sum(so.get(x, 0) for x in ns) + sum(len(t) for _, t in kj)

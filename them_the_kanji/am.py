@@ -2,7 +2,7 @@
 
 KANJIDIC2 (c) Electronic Dictionary Research and Development Group, CC BY-SA 4.0
 (https://www.edrdg.org/edrdg/licence.html). On viết katakana, Kun viết hiragana: phần sau "." là okurigana, "-" là
-tiền / hậu tố; các âm nối bằng "、", đúng dạng mẫu thẻ JP-KJ / VN-KJ đọc (khối Âm On / Kun).
+tiền / hậu tố; các âm nối bằng "、". Chỉ dùng để đề xuất Expression của thẻ kanji (them.doc_on / doc_kun).
 Bộ thủ: bộ Khang Hy (214 bộ) của chữ, tên Hán-Việt theo âm "vietnam" của KANJIDIC2, vd 海 -> 水 Thủy (85).
 """
 

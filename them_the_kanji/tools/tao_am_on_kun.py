@@ -3,7 +3,7 @@ from KANJIDIC2.
 
 KANJIDIC2: https://www.edrdg.org/kanjidic/kanjidic2.xml.gz, (c) Electronic Dictionary Research and Development Group,
 CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html). Kept: <reading r_type="ja_on"> and r_type="ja_kun" in
-KANJIDIC2 order, joined with "、" (the format the JP-KJ / VN-KJ card templates parse); <rad_value rad_type="classical">
+KANJIDIC2 order, joined with "、" (used to propose the kanji-card Expression); <rad_value rad_type="classical">
 (Kangxi radical number); for each radical, its first <reading r_type="vietnam"> (Han-Viet name).
 Radical character: NFKC of the Kangxi Radicals block (U+2F00 + n - 1), e.g. 85 -> 水.
 

@@ -2,8 +2,8 @@
 N2-N3 / N4-N5; xem config moi_dong), lấy chung trong các loại đang tích (JP_VN / VN_JP / JP_LS) theo
 thứ tự đã chọn (vd ngẫu nhiên), rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều bộ
 (vd JP_VN | VN_JP + JP_LS: thẻ đã chọn chia theo loại, mỗi phần một bộ; config moi_tach). Ô tách có cả lựa chọn
-kèm thẻ kanji, vd JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ: thêm thẻ JP_KJ / VN_KJ của mọi chữ kanji trong các thẻ đã
-chọn vào bộ có thẻ JP_VN / VN_JP (kanji.KanjiKem).
+kèm thẻ kanji, vd JP_VN + JP_KJ | VN_JP + JP_LS: thêm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn vào bộ
+có thẻ JP_VN (kanji.KanjiKem).
 Thẻ suspend/bury không tính. Thẻ JP_LS nằm chung một deck: nhóm của nó xét cả theo thẻ JP_VN tương ứng
 (NhomTheoCap).
 
@@ -108,8 +108,8 @@ def loc_loai(loai):
 def cach_tach(loai, cap=()):
     """Các lựa chọn của ô tách, mỗi cái là [[tag của bộ 1], [tag của bộ 2], …]: mỗi cách chia các loại từ (gộp một
     bộ; một loại riêng, các loại còn lại chung một bộ; mỗi loại một bộ) đủ các tổ hợp loại thẻ kanji kèm theo (không
-    kèm, từng loại, mọi loại). cap: [(tag kanji, loại từ đi cặp)], vd [("JP_KJ", "JP_VN"), ("VN_KJ", "VN_JP")]; tag
-    kanji nằm trong bộ có loại từ đi cặp, vd JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ."""
+    kèm, từng loại, mọi loại). cap: [(tag kanji, loại từ đi cặp)], vd [("JP_KJ", "JP_VN")]; tag kanji
+    nằm trong bộ có loại từ đi cặp, vd JP_VN + JP_KJ | VN_JP + JP_LS."""
     loai = list(loai)
     chia = [[loai]]
     if len(loai) == 2:
@@ -127,7 +127,7 @@ def cach_tach(loai, cap=()):
 
 
 def ten_tach(tach):
-    """Chữ hiện của một lựa chọn, vd "JP_VN + JP_KJ | VN_JP + JP_LS + VN_KJ"; không có | = gộp một bộ."""
+    """Chữ hiện của một lựa chọn, vd "JP_VN + JP_KJ | VN_JP + JP_LS"; không có | = gộp một bộ."""
     return " | ".join(" + ".join(p) for p in tach)
 
 
@@ -192,7 +192,7 @@ class ChonLoai(QWidget):
 
 class ChonTach(QComboBox):
     """Ô chọn cách tạo bộ thẻ lọc (cach_tach), đặt cạnh nút tạo: gộp mọi thẻ vào một bộ hay tách theo loại thành
-    nhiều bộ (mỗi phần ngăn bởi | là một bộ), kèm loại thẻ kanji nào (JP_KJ vào bộ có JP_VN, VN_KJ vào bộ có VN_JP).
+    nhiều bộ (mỗi phần ngăn bởi | là một bộ), kèm loại thẻ kanji nào (JP_KJ vào bộ có JP_VN).
     loai: các loại từ; da_luu: giá trị config (moi_tach / diem_tach / tim_tach); kanji: [kanji.KanjiKem];
     nguon: thẻ kanji lấy chữ từ đâu (để chú thích)."""
 
@@ -241,7 +241,7 @@ class ChonTach(QComboBox):
         return [[l for l in p if l not in self.tags_kanji] for p in tach] if len(tach) > 1 else None
 
     def kanji(self):
-        """Các tag kanji kèm theo lựa chọn đang chọn, vd {"JP_KJ", "VN_KJ"}."""
+        """Các tag kanji kèm theo lựa chọn đang chọn, vd {"JP_KJ"}."""
         return {l for p in self._dang_chon() for l in p if l in self.tags_kanji}
 
     def luu(self):
@@ -425,7 +425,7 @@ class BangChon(QWidget):
     đúng các thẻ đã đếm (khi số đếm đã qua lọc mà câu tìm không có, vd lọc theo điểm) thay vì câu tìm;
     tach() -> [[loại]] hoặc None: tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại (cach_tach), None = một bộ;
     kanji() -> [kanji.KanjiKem] các loại thẻ kanji đang kèm: thêm thẻ kanji của các chữ kanji trong thẻ đã chọn
-    vào bộ có loại từ đi cặp (JP_KJ: JP_VN, VN_KJ: VN_JP).
+    vào bộ có loại từ đi cặp (JP_KJ: JP_VN).
     Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
 
     def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
@@ -714,10 +714,10 @@ class BangChon(QWidget):
         self.luu()
         loai_cua = self._loai_cua()
         kj = self._kanji(chon, loai_cua)
-        # mỗi bộ một tên: tác vụ + loại có thẻ trong bộ (JP / VN+LS / JP+VN+LS; +KJ / +VN_KJ khi có thẻ JP_KJ /
-        # VN_KJ) + cấp các nhóm có thẻ trong bộ (+ "hết" khi các nhóm đó đều tích lấy hết) + giờ, vd
+        # mỗi bộ một tên: tác vụ + loại có thẻ trong bộ (JP / VN+LS / JP+VN+LS; +KJ khi có thẻ JP_KJ)
+        # + cấp các nhóm có thẻ trong bộ (+ "hết" khi các nhóm đó đều tích lấy hết) + giờ, vd
         # "Mới JP+VN+LS N2-3 08:30", "Mới JP N2-5 hết 08:31"; tách JP_VN | VN_JP + JP_LS: "Mới JP+KJ N2-5 08:30" và
-        # "Mới VN+LS+VN_KJ N2-5 08:30"
+        # "Mới VN+LS N2-5 08:30"
         cac_bo = []
         for phan, kj_bo in self._bo(chon, loai_cua, kj):
             ten = ten_bo_loc(
@@ -797,8 +797,8 @@ class TabTheMoi(QWidget):
         self.chon_loai = ChonLoai(self.loai, c.get("moi_loai"))
         qconnect(self.chon_loai.doi, self._doi_loai)
 
-        # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji vào bộ có loại từ đi cặp (JP_KJ: JP_VN,
-        # VN_KJ: VN_JP); nằm ngay sau nút tạo
+        # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji vào bộ có loại từ đi cặp (JP_KJ: JP_VN);
+        # nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.loai, c.get("moi_tach"), self.kanji)
         qconnect(self.chon_tach.activated, self._doi_tach)
 

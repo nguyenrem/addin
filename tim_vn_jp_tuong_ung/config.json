@@ -3,7 +3,6 @@
     "tag_vn_jp": "VN_JP",
     "tag_jp_ls": "JP_LS",
     "tag_jp_kj": "JP_KJ",
-    "tag_vn_kj": "VN_KJ",
     "truong_tu": "Japan",
     "truong_kanji": "",
     "dieu_kien": "(rated:1:1 or rated:1:2)",
@@ -15,7 +14,7 @@
         "MP4"
     ],
     "tim_goc": "",
-    "tim_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ", "VN_KJ"]],
+    "tim_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ"]],
     "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
@@ -83,7 +82,7 @@
     ],
     "moi_so_luong": {},
     "moi_lay_het": [],
-    "moi_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ", "VN_KJ"]],
+    "moi_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ"]],
     "diem_thoi_gian": "",
     "diem_ngay": 1,
     "diem_dieu_kien": "",
@@ -93,5 +92,5 @@
     "diem_loai": [],
     "diem_so_luong": {},
     "diem_lay_het": [],
-    "diem_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ", "VN_KJ"]]
+    "diem_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ"]]
 }

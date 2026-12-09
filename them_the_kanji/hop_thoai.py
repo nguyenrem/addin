@@ -1,10 +1,11 @@
-"""Cửa sổ "Thẻ kanji" (JP_KJ / VN_KJ): mỗi chữ kanji một dòng. Xem, chọn Expression (furigana 漢[かん], như "Python
-Fill > Furigana" của dự án TextToImageWebAPI) rồi ghi vào mọi note của chữ đó, kèm đủ âm On / Kun và bộ thủ (KANJIDIC2)
-vào ô Onyomi / Kunyomi / Radical đang trống. Chữ có trong collection.media mà thiếu note thì Ghi thêm note; note thiếu tag JP_KJ / VN_KJ
-thì Ghi gắn tag. Ô "Ghi": Expression + âm On/Kun, bộ | chỉ Expression | chỉ âm On/Kun, bộ. Chỉ ghi khi bấm Ghi.
+"""Cửa sổ "Thẻ kanji" (JP_KJ): mỗi chữ kanji một dòng. Xem, chọn Expression (furigana 漢[かん], như "Python Fill >
+Furigana" của dự án TextToImageWebAPI) rồi ghi vào mọi note của chữ đó, kèm bộ thủ (KANJIDIC2) vào ô Radical đang
+trống. Chữ có trong collection.media mà thiếu note thì Ghi thêm note; note thiếu tag JP_KJ thì Ghi gắn tag.
+Ô "Ghi": Expression + bộ thủ | chỉ Expression | chỉ bộ thủ. Chỉ ghi khi bấm Ghi.
 
-Trái: bảng ✓ | Chữ | Note | Expression hiện tại | Expression mới | Âm On / Kun · Bộ | Trạng thái.
-Phải: chữ đang chọn: furigana xem trước, GIF nét (nếu có), âm On / Kun, bộ thủ, các cách đọc để bấm chọn, ô gõ tay.
+Trái: bảng ✓ | Chữ | Note | Expression hiện tại | Expression mới | Bộ thủ | Trạng thái.
+Phải: chữ đang chọn: furigana xem trước, GIF nét (nếu có), âm On / Kun (KANJIDIC2, để chọn cách đọc), bộ thủ, các
+cách đọc để bấm chọn, ô gõ tay.
 Phím trong bảng: 1–9 chọn cách đọc thứ n, Space tích / bỏ tích các dòng đang chọn, Delete về đề xuất.
 """
 
@@ -54,30 +55,29 @@ _MAU_LOI = "#e53935"
 _MAU_MOI = "#43a047"
 _MAU_CHO = "#fb8c00"
 _MAU_NHAT = "#9e9e9e"
-_COT_CHON, _COT_CHU, _COT_NOTE, _COT_CU, _COT_MOI, _COT_AM, _COT_TT = range(7)
-_CAN_LAM = ("them", "dien", "sua", "am")  # trạng thái được tích sẵn
+_COT_CHON, _COT_CHU, _COT_NOTE, _COT_CU, _COT_MOI, _COT_BO, _COT_TT = range(7)
+_CAN_LAM = ("them", "dien", "sua", "bo")  # trạng thái được tích sẵn
 _O_GIF = 120
 _CHUOT = (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick)
 _PHIM_PHU = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.MetaModifier
 
 # ô "Hiện": (khoá, nhãn, chú thích); None = vạch ngăn
 _LOC = (
-    ("can", "Cần làm", "Mọi dòng còn việc theo ô Ghi: thiếu note / tag, sẽ điền, sẽ sửa, ＋ âm On/Kun / bộ, "
+    ("can", "Cần làm", "Mọi dòng còn việc theo ô Ghi: thiếu note / tag, sẽ điền, sẽ sửa, ＋ bộ thủ, "
                        "không có cách đọc"),
     ("tat_ca", "Mọi chữ", "Mọi chữ kanji có file trong collection.media hoặc đã có note"),
     None,
     ("them", "＋ Thiếu note / tag",
-     "Chưa có note JP_KJ / VN_KJ, hoặc note thiếu tag: Ghi sẽ thêm note (Japan = chữ, Expression mới, âm On/Kun, bộ, "
-     "tag, bộ) / gắn tag"),
+     "Chưa có note JP_KJ, hoặc note thiếu tag: Ghi sẽ thêm note (Japan = chữ, Expression mới, bộ thủ, tag, bộ thẻ) / "
+     "gắn tag"),
     ("dien", "Sẽ điền", "Expression đang trống"),
     ("sua", "Sẽ sửa", "Expression đã có nhưng khác Expression mới"),
     ("khong_doc", "Không có cách đọc",
      "pykakasi không biết cách đọc chữ này: gõ tay Expression ở khung bên phải"),
-    ("am", "＋ Âm On/Kun, bộ",
-     "Ô Onyomi / Kunyomi / Radical đang trống, KANJIDIC2 có dữ liệu: Ghi điền đủ mọi âm, bộ thủ (chỉ ô trống)"),
-    ("khong_am", "Không có âm On/Kun",
-     "KANJIDIC2 không có chữ này (bộ thủ, chữ giản thể…) và note chưa có âm: gõ tay trong Browser"),
-    ("dung", "✓ Đã đúng", "Không còn việc theo ô Ghi: đủ note, đủ tag, Expression đúng, âm On/Kun, bộ đã có"),
+    ("bo", "＋ Bộ thủ", "Ô Radical đang trống, KANJIDIC2 có bộ của chữ này: Ghi điền (chỉ ô trống)"),
+    ("khong_bo", "Không có bộ thủ",
+     "KANJIDIC2 không có bộ của chữ này (vd 㔾 仝 喻 𠂊 𧒑) và note chưa có: gõ tay trong Browser"),
+    ("dung", "✓ Đã đúng", "Không còn việc theo ô Ghi: đủ note, đủ tag, Expression đúng, bộ thủ đã có"),
     None,
     ("tay", "✎ Chọn tay", "Các dòng có Expression mới do bạn chọn / gõ"),
     ("tich", "Đang tích", "Các dòng sẽ ghi khi bấm Ghi"),
@@ -94,22 +94,18 @@ _QUY_TAC = (
 )
 # ô "Ghi" (them.PHAM_VI)
 _PHAM_VI = (
-    ("ca", "Ghi: Expression + âm On/Kun, bộ",
-     "Thêm note / tag còn thiếu, ghi Expression mới, điền đủ âm On / Kun và bộ thủ (KANJIDIC2) vào ô Onyomi / Kunyomi "
-     "/ Radical đang trống. Mẫu thẻ JP-KJ / VN-KJ hiện mọi âm, đánh số"),
-    ("expr", "Ghi: chỉ Expression",
-     "Thêm note / tag còn thiếu, ghi Expression mới; không đụng Onyomi / Kunyomi / Radical"),
-    ("am", "Ghi: chỉ âm On/Kun, bộ",
-     "Chỉ điền âm On / Kun và bộ thủ (KANJIDIC2) vào ô Onyomi / Kunyomi / Radical đang trống của note đã có; không đổi "
-     "Expression, "
-     "không thêm note / tag"),
+    ("ca", "Ghi: Expression + bộ thủ",
+     "Thêm note / tag còn thiếu, ghi Expression mới, điền bộ thủ (KANJIDIC2) vào ô Radical đang trống"),
+    ("expr", "Ghi: chỉ Expression", "Thêm note / tag còn thiếu, ghi Expression mới; không đụng Radical"),
+    ("bo", "Ghi: chỉ bộ thủ",
+     "Chỉ điền bộ thủ (KANJIDIC2) vào ô Radical đang trống của note đã có; không đổi Expression, không thêm note / tag"),
 )
 _RE_FURI = re.compile(r" ?([^ >\[\]]+?)\[([^\]]*)\]")
 tach_am = them.tach_am
 
 
 def am_html(chuoi):
-    """Âm -> HTML như trên thẻ: đánh số khi có từ 2 âm, okurigana sau "." chữ nhạt."""
+    """Âm -> HTML: đánh số khi có từ 2 âm, okurigana sau "." chữ nhạt."""
     ds = tach_am(chuoi)
     ra = []
     for j, x in enumerate(ds):
@@ -210,15 +206,15 @@ class HopThoaiKanji(QDialog):
         self.quy_tac = self.cfg.get("quy_tac") if self.cfg.get("quy_tac") in [q[0] for q in _QUY_TAC] else "giu"
         self.pham_vi = self.cfg.get("ghi") if self.cfg.get("ghi") in them.PHAM_VI else "ca"
         self.cac_loai, self.dong, self.so_media, self.bo_qua = [], [], 0, set()
-        # mỗi dòng, theo ô Ghi: Dong.trang_thai, Dong.trang_thai_expr ("dung" khi chỉ ghi âm), Dong.trang_thai_am
+        # mỗi dòng, theo ô Ghi: Dong.trang_thai, Dong.trang_thai_expr ("dung" khi chỉ ghi bộ thủ), Dong.trang_thai_bo
         # ("dung" khi chỉ ghi Expression)
-        self.tt, self.te, self.ta = [], [], []
+        self.tt, self.te, self.tb = [], [], []
         self.tay = {}  # chữ -> Expression chọn tay, giữ qua lần đọc lại
         self.dang_doc = self.dang_ghi = self.da_dong = False
         self.p_i = -1  # dòng khung phải đang hiện
         self.so_hien = 0
         self.thu_muc = mw.col.media.dir()
-        self.setWindowTitle("Thẻ kanji — JP_KJ / VN_KJ")
+        self.setWindowTitle("Thẻ kanji — JP_KJ")
         self._dung_giao_dien()
         self.resize(1200, 720)
         self.chia.setSizes([800, 400])
@@ -250,7 +246,7 @@ class HopThoaiKanji(QDialog):
         self.o_quy_tac.setCurrentIndex([q[0] for q in _QUY_TAC].index(self.quy_tac))
         self.o_quy_tac.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.o_quy_tac.setToolTip("Expression mới khi note đã có Expression dạng 漢[かん]")
-        self.o_quy_tac.setEnabled(self.pham_vi != "am")
+        self.o_quy_tac.setEnabled(self.pham_vi != "bo")
         self.o_pham_vi = QComboBox()
         for khoa, nhan, goi_y in _PHAM_VI:
             self.o_pham_vi.addItem(nhan, khoa)
@@ -279,8 +275,8 @@ class HopThoaiKanji(QDialog):
                      "– chữ trong bo_qua: không thêm"),
             ("Expression hiện tại", "Expression của các note; khác nhau thì ghi từng note"),
             ("Expression mới", "Expression sẽ ghi. ✎ = chọn tay. Phím 1–9: chọn cách đọc; Delete: về đề xuất"),
-            ("Âm On / Kun · Bộ", "Số âm On / Kun thẻ sẽ hiện, bộ thủ (KANJIDIC2, hoặc đã có trong note). ＋ = Ghi điền vào ô "
-                            "Onyomi / Kunyomi đang trống · – = không có dữ liệu. Rê chuột / khung phải: đủ các âm"),
+            ("Bộ thủ", "Bộ thủ (KANJIDIC2, hoặc đã có trong note). ＋ = Ghi điền vào ô Radical đang trống · – = không "
+                       "có dữ liệu"),
             ("Trạng thái", "Việc Ghi sẽ làm với chữ này (theo ô Ghi)"),
         )
         for cot, (chu, goi_y) in enumerate(tieu_de):
@@ -320,8 +316,8 @@ class HopThoaiKanji(QDialog):
         self.p_am.setWordWrap(True)
         self.p_am.setTextFormat(Qt.TextFormat.RichText)
         self.p_am.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.p_am.setToolTip("Âm On / Kun thẻ sẽ hiện (khối Âm On / Kun của mẫu thẻ): đủ mọi âm, đánh số; phần sau "
-                             "dấu \".\" là okurigana, \"-\" là tiền / hậu tố")
+        self.p_am.setToolTip("Âm On / Kun theo KANJIDIC2 (chỉ để chọn cách đọc, không ghi vào note): đủ mọi âm, đánh "
+                             "số; phần sau dấu \".\" là okurigana, \"-\" là tiền / hậu tố. Bộ thủ: ô Radical")
         self.p_doc_nhan = QLabel()
         khung_doc = QWidget()
         self.p_doc = QGridLayout(khung_doc)
@@ -362,7 +358,7 @@ class HopThoaiKanji(QDialog):
         self.nut_browser.setToolTip("Mở các note của các dòng đang chọn trong Browser")
         self.nut_ghi = QPushButton("Ghi")
         self.nut_ghi.setToolTip(
-            "Ghi các dòng đã tích theo ô Ghi: Expression mới vào mọi note, âm On / Kun, bộ thủ vào ô đang trống, thêm note "
+            "Ghi các dòng đã tích theo ô Ghi: Expression mới vào mọi note, bộ thủ vào ô Radical đang trống, thêm note "
             "còn thiếu, gắn tag còn thiếu. Một bước hoàn tác: Edit > Undo"
         )
         nut_dong = QPushButton("Đóng")
@@ -398,7 +394,7 @@ class HopThoaiKanji(QDialog):
     def _ban(self, ban):
         for o in (self.nut_ghi, self.nut_quet, self.o_pham_vi):
             o.setEnabled(not ban)
-        self.o_quy_tac.setEnabled(not ban and self.pham_vi != "am")
+        self.o_quy_tac.setEnabled(not ban and self.pham_vi != "bo")
         if not ban:
             self._cap_nhat_nut()
 
@@ -440,7 +436,7 @@ class HopThoaiKanji(QDialog):
         self.tay = {k: v for k, v in self.tay.items() if k in co}
         for d in self.dong:
             d.tay = self.tay.get(d.k)
-        self.tt, self.te, self.ta = [""] * len(self.dong), [""] * len(self.dong), [""] * len(self.dong)
+        self.tt, self.te, self.tb = [""] * len(self.dong), [""] * len(self.dong), [""] * len(self.dong)
         b = self.bang
         b.blockSignals(True)
         b.setUpdatesEnabled(False)
@@ -498,9 +494,9 @@ class HopThoaiKanji(QDialog):
         dong.append("Phím 1–9: chọn cách đọc · Delete: về đề xuất")
         return "\n".join(dong)
 
-    def _chu_tt(self, d, tt, te, ta):
+    def _chu_tt(self, d, tt, te, tb):
         phan = []
-        if self.pham_vi != "am":
+        if self.pham_vi != "bo":
             thieu = d.thieu(self.cac_loai, self.bo_qua)
             if thieu:
                 phan.append("＋ Thêm " + ", ".join(self.cac_loai[j].nhan for j in thieu))
@@ -512,30 +508,28 @@ class HopThoaiKanji(QDialog):
                 phan.append({"dien": "Sẽ điền", "sua": "Sẽ sửa", "khong_doc": "Không có cách đọc: gõ tay"}[te])
             elif thieu and self._khong_doc(d):
                 phan.append("không có cách đọc")
-        if ta == "dien":
-            phan.append("＋ âm On/Kun, bộ")
-        elif ta == "khong_co":
-            phan.append("không có âm On/Kun")
+        if tb == "dien":
+            phan.append("＋ bộ thủ")
+        elif tb == "khong_co":
+            phan.append("không có bộ thủ")
         if not phan:
             return "✓ Đã đúng", _MAU_NHAT
-        mau = _MAU_LOI if te == "khong_doc" else {"them": _MAU_MOI, "sua": _MAU_CHO, "am": _MAU_MOI,
+        mau = _MAU_LOI if te == "khong_doc" else {"them": _MAU_MOI, "sua": _MAU_CHO, "bo": _MAU_MOI,
                                                    "dung": _MAU_NHAT}.get(tt)
         return " · ".join(phan), mau
 
-    def _chu_am(self, d, ta):
-        """Ô Âm On / Kun · Bộ: (chữ, chú thích)."""
-        on, kun = d.am_moi()
+    def _chu_bo(self, d, tb):
+        """Ô Bộ thủ: (chữ, chú thích)."""
         bo = d.bo_moi()
-        if not on and not kun and not bo:
-            return "–", "KANJIDIC2 không có chữ này (bộ thủ, chữ giản thể…) và note chưa có âm: gõ tay trong Browser"
-        chu = " · ".join([f"{ten} {len(tach_am(x))}" for ten, x in (("On", on), ("Kun", kun)) if tach_am(x)]
-                         + ([bo.split()[0]] if bo else []))
-        goi_y = f"On: {on or '–'}\nKun: {kun or '–'}\nBộ: {bo or '–'}\n"
-        if ta == "dien":
-            return "＋ " + chu, goi_y + f"＋ Ghi điền vào ô trống của {len(d.can_am())} note"
-        if d.can_am():
-            return chu, goi_y + "Ô Ghi đang là chỉ Expression: không điền"
-        return chu, goi_y + "Đã có trong note"
+        if not bo:
+            return "–", "KANJIDIC2 không có bộ của chữ này và note chưa có: gõ tay trong Browser"
+        if tb == "dien":
+            return "＋ " + bo, f"{bo}\n＋ Ghi điền vào ô Radical trống của {len(d.can_bo())} note"
+        if d.can_bo():
+            return bo, f"{bo}\nÔ Ghi đang là chỉ Expression: không điền"
+        if not any(b is not None for b in d.bo_cu.values()):
+            return bo, f"{bo}\nChưa có note (note mới được điền khi ô Ghi có bộ thủ)"
+        return bo, f"{bo}\nĐã có trong note"
 
     def _khong_doc(self, d):
         return d.tay is None and not furigana.co_furigana(d.moi(self.quy_tac))
@@ -548,8 +542,8 @@ class HopThoaiKanji(QDialog):
     def _ve_hang(self, i, dat_tich=False):
         d = self.dong[i]
         tt = self.tt[i] = d.trang_thai(self.cac_loai, self.bo_qua, self.quy_tac, self.pham_vi)
-        te = self.te[i] = d.trang_thai_expr(self.quy_tac) if self.pham_vi != "am" else "dung"
-        ta = self.ta[i] = d.trang_thai_am() if self.pham_vi != "expr" else "dung"
+        te = self.te[i] = d.trang_thai_expr(self.quy_tac) if self.pham_vi != "bo" else "dung"
+        tb = self.tb[i] = d.trang_thai_bo() if self.pham_vi != "expr" else "dung"
         moi = d.moi(self.quy_tac)
         o = self.bang.item(i, _COT_CHON)
         if o is None:
@@ -567,9 +561,9 @@ class HopThoaiKanji(QDialog):
         self._o(i, _COT_CU, chu, chu)
         self._o(i, _COT_MOI, ("✎ " if d.tay is not None else "") + (moi or "(trống)"), self._goi_y_moi(d),
                 font=self.font_dam if d.tay is not None else None)
-        chu, goi_y = self._chu_am(d, ta)
-        self._o(i, _COT_AM, chu, goi_y, _MAU_MOI if ta == "dien" else (_MAU_NHAT if chu == "–" else None))
-        chu, mau = self._chu_tt(d, tt, te, ta)
+        chu, goi_y = self._chu_bo(d, tb)
+        self._o(i, _COT_BO, chu, goi_y, _MAU_MOI if tb == "dien" else (_MAU_NHAT if chu == "–" else None))
+        chu, mau = self._chu_tt(d, tt, te, tb)
         self._o(i, _COT_TT, chu, chu, mau)
 
     def _tich(self, i):
@@ -589,17 +583,17 @@ class HopThoaiKanji(QDialog):
         elif khoa in ("dien", "sua"):
             ok = te == khoa
         elif khoa == "khong_doc":
-            ok = self.pham_vi != "am" and tt != "dung" and self._khong_doc(d)
-        elif khoa == "am":
-            ok = self.ta[i] == "dien"
-        elif khoa == "khong_am":
-            ok = self.ta[i] == "khong_co"
+            ok = self.pham_vi != "bo" and tt != "dung" and self._khong_doc(d)
+        elif khoa == "bo":
+            ok = self.tb[i] == "dien"
+        elif khoa == "khong_bo":
+            ok = self.tb[i] == "khong_co"
         else:
             ok = tt == khoa
         if ok and tim:
             moi = d.moi(self.quy_tac)
             ok = (tim in d.k or tim in moi or any(tim in e for e in d.cu()) or any(tim in x for x in d.doc)
-                  or any(tim in x for x in d.am_moi()))
+                  or any(tim in x for x in d.am) or tim in d.bo_moi())
         return ok
 
     def _loc(self, chon=None):
@@ -636,9 +630,9 @@ class HopThoaiKanji(QDialog):
             dem["dung"] += tt == "dung"
             if te in ("dien", "sua"):
                 dem[te] += 1
-            dem["khong_doc"] += self.pham_vi != "am" and tt != "dung" and self._khong_doc(d)
-            dem["am"] += self.ta[i] == "dien"
-            dem["khong_am"] += self.ta[i] == "khong_co"
+            dem["khong_doc"] += self.pham_vi != "bo" and tt != "dung" and self._khong_doc(d)
+            dem["bo"] += self.tb[i] == "dien"
+            dem["khong_bo"] += self.tb[i] == "khong_co"
             dem["tay"] += d.tay is not None
             dem["tich"] += self._tich(i)
         nhan = {x[0]: x[1] for x in _LOC if x}
@@ -655,27 +649,27 @@ class HopThoaiKanji(QDialog):
                 phan.append(f"<span style='color:{_MAU_LOI}'>{html.escape(l.ten)}: {html.escape(l.loi)}</span>")
             else:
                 phan.append(f"{html.escape(l.nhan)}: {sum(len(d.notes[j]) for d in self.dong)} note")
-        thieu_css = [l.nhan for l in self.cac_loai if not l.loi and (l.i_on >= 0 or l.i_kun >= 0) and not l.co_css]
-        if thieu_css and self.pham_vi != "expr":
-            phan.append(f"<span style='color:{_MAU_CHO}'>mẫu thẻ {html.escape(', '.join(thieu_css))} chưa có CSS khối "
-                        "Âm On / Kun: Ghi sẽ thêm</span>")
+        khong_bo = [l.nhan for l in self.cac_loai if not l.loi and l.i_bo < 0]
+        if khong_bo and self.pham_vi != "expr":
+            phan.append(f"<span style='color:{_MAU_CHO}'>{html.escape(', '.join(khong_bo))} không có trường "
+                        f"{html.escape(self.cfg.get('truong_bo') or 'Radical')}: không điền bộ thủ</span>")
         phan.append(f"đang hiện {self.so_hien}")
         self.thong_tin.setText(" · ".join(phan))
 
     def _ghi_expr(self, i):
-        """Ghi có đổi Expression của note đã có của dòng i không: không khi chỉ ghi âm, hoặc chưa có cách đọc."""
-        return self.pham_vi != "am" and self.te[i] != "khong_doc"
+        """Ghi có đổi Expression của note đã có của dòng i không: không khi chỉ ghi bộ thủ, hoặc chưa có cách đọc."""
+        return self.pham_vi != "bo" and self.te[i] != "khong_doc"
 
     def _so_note(self, i):
-        """Số note Ghi sẽ đụng tới cho dòng i (đổi Expression, điền âm On / Kun, thêm note)."""
+        """Số note Ghi sẽ đụng tới cho dòng i (đổi Expression, điền bộ thủ, thêm note)."""
         d = self.dong[i]
         doi = set()
         if self._ghi_expr(i):
             moi = d.moi(self.quy_tac)
             doi = {n for ds in d.notes for n, e in ds if e != moi}
         if self.pham_vi != "expr":
-            doi.update(d.can_am())
-        return len(doi) + (len(d.thieu(self.cac_loai, self.bo_qua)) if self.pham_vi != "am" else 0)
+            doi.update(d.can_bo())
+        return len(doi) + (len(d.thieu(self.cac_loai, self.bo_qua)) if self.pham_vi != "bo" else 0)
 
     def _cap_nhat_nut(self):
         chon = [i for i in range(len(self.dong)) if self._tich(i)]
@@ -770,7 +764,7 @@ class HopThoaiKanji(QDialog):
         self.pham_vi = self.o_pham_vi.itemData(idx)
         self.cfg["ghi"] = self.pham_vi
         self.luu_cau_hinh(ghi=self.pham_vi)
-        self.o_quy_tac.setEnabled(self.pham_vi != "am" and not (self.dang_doc or self.dang_ghi))
+        self.o_quy_tac.setEnabled(self.pham_vi != "bo" and not (self.dang_doc or self.dang_ghi))
         self._ve_lai()
 
     def _ve_lai(self):
@@ -803,25 +797,24 @@ class HopThoaiKanji(QDialog):
         return phim
 
     def _am_chi_tiet(self, i):
-        """Khung phải: âm On / Kun thẻ sẽ hiện, nguồn, việc Ghi sẽ làm."""
+        """Khung phải: âm On / Kun (KANJIDIC2, để chọn cách đọc), bộ thủ, việc Ghi sẽ làm với ô Radical."""
         d = self.dong[i]
-        on, kun = d.am_moi()
-        if not on and not kun and not d.bo_moi():
-            return (f"<b>Âm On / Kun</b>: <span style='color:{_MAU_NHAT}'>KANJIDIC2 không có chữ này (bộ thủ, chữ giản "
-                    "thể…): gõ tay trong Browser</span>")
-        tu_note = any(them.chu_thuan(o) or them.chu_thuan(k) for o, k in d.am_cu.values())
-        n = len(d.can_am())
-        if self.ta[i] == "dien":
-            viec = f"<span style='color:{_MAU_MOI}'>＋ Ghi điền vào ô trống của {n} note</span>"
+        on, kun = d.am
+        bo = d.bo_moi()
+        n = len(d.can_bo())
+        if not bo:
+            viec = f"<span style='color:{_MAU_NHAT}'>KANJIDIC2 không có bộ của chữ này: gõ tay trong Browser</span>"
+        elif self.tb[i] == "dien":
+            viec = f"<span style='color:{_MAU_MOI}'>＋ Ghi điền vào ô Radical trống của {n} note</span>"
         elif n:
             viec = f"<span style='color:{_MAU_NHAT}'>Ô Ghi đang là chỉ Expression: không điền</span>"
-        else:
+        elif any(b is not None for b in d.bo_cu.values()):
             viec = f"<span style='color:{_MAU_NHAT}'>✓ Đã có trong note</span>"
-        nguon = "theo note đã có" if tu_note else "KANJIDIC2"
-        bo = html.escape(d.bo_moi()) or "–"
+        else:
+            viec = f"<span style='color:{_MAU_NHAT}'>chưa có note</span>"
         return (f"<b>On</b>&nbsp; {am_html(on) or '–'}<br><b>Kun</b>&nbsp; {am_html(kun) or '–'}<br>"
-                f"<b>Bộ</b>&nbsp; {bo}<br>"
-                f"<span style='color:{_MAU_NHAT}'>{nguon}</span> · {viec}")
+                f"<span style='color:{_MAU_NHAT}'>âm On / Kun: KANJIDIC2, chỉ để chọn cách đọc</span><br>"
+                f"<b>Bộ</b>&nbsp; {html.escape(bo) or '–'} · {viec}")
 
     def _hien_chi_tiet(self):
         i = self.bang.currentRow()
@@ -854,7 +847,7 @@ class HopThoaiKanji(QDialog):
             else:
                 self.p_gif.setText(f"<span style='color:{_MAU_NHAT}'>chưa có GIF</span>")
         self.p_am.setText(self._am_chi_tiet(i))
-        chu_tt, mau = self._chu_tt(d, self.tt[i], self.te[i], self.ta[i])
+        chu_tt, mau = self._chu_tt(d, self.tt[i], self.te[i], self.tb[i])
         dong = [
             f"Japan: <b>{html.escape(d.nguon)}</b> · U+{ord(d.k):04X}",
             f"Note: {html.escape(self._chu_note(d))}",
@@ -919,25 +912,23 @@ class HopThoaiKanji(QDialog):
         def xong(_changes):
             self.dang_ghi = False
             r = kq["r"]
-            if pham_vi != "am":
+            if pham_vi != "bo":
                 for k, _moi, ghi_expr in viec:  # đã ghi: Expression chọn tay thành Expression hiện tại
                     if ghi_expr:
                         self.tay.pop(k, None)
             phan = []
-            if pham_vi != "am":
+            if pham_vi != "bo":
                 phan.append(f"Expression {r.so_expr} note")
             if pham_vi != "expr":
-                phan.append(f"âm On/Kun, bộ {r.so_am} note")
+                phan.append(f"bộ thủ {r.so_bo} note")
             if r.so_them:
                 phan.append(f"thêm {r.so_them} note")
             if r.so_tag:
                 phan.append(f"gắn tag {r.so_tag} note")
-            if r.css:
-                phan.append("thêm CSS khối Âm On / Kun vào mẫu thẻ " + ", ".join(r.css))
             bao = "✓ Đã ghi: " + ", ".join(phan) + "."
             if r.loi:
                 bao += " ⚠ " + "; ".join(r.loi) + "."
-            if r.so_expr or r.so_them or r.so_tag or r.so_am or r.css:
+            if r.so_expr or r.so_them or r.so_tag or r.so_bo:
                 bao += " Hoàn tác: Edit > Undo."
             if self.da_dong:
                 tooltip(bao, parent=mw)

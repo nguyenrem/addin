@@ -1,6 +1,6 @@
 """Phần xử lý chính (không giao diện): giữ nội dung các note tương ứng giống nhau.
 
-Nhóm: các note tương ứng của một dòng config "nhom", mỗi tag một note, vd JP_VN + VN_JP + JP_LS, JP_KJ + VN_KJ.
+Nhóm: các note tương ứng của một dòng config "nhom", mỗi tag một note, vd JP_VN + VN_JP + JP_LS.
 Ghép nhóm như add-on Tìm tương ứng: hai note ghép được khi chung ít nhất một trường ghép (media so theo tên file,
 chữ so sau khi bỏ HTML) và không trường ghép nào cả hai cùng có dữ liệu mà lại khác nhau. Nhóm đã ghép thì nhớ
 theo id note, nên sửa cả trường ghép (vd Audio_JP) vẫn lan đúng.

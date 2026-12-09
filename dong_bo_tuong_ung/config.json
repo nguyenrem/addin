@@ -4,10 +4,6 @@
         {
             "tags": ["JP_VN", "VN_JP", "JP_LS"],
             "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"]
-        },
-        {
-            "tags": ["JP_KJ", "VN_KJ"],
-            "truong_ghep": ["Japan"]
         }
     ],
     "dong_bo_tag": true,

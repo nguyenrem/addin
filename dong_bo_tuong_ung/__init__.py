@@ -1,6 +1,6 @@
 """Add-on: đồng bộ nội dung các thẻ tương ứng.
 
-JP_VN, VN_JP, JP_LS là một nhóm; JP_KJ, VN_KJ là một nhóm (config "nhom"): nội dung các note trong nhóm giống nhau,
+JP_VN, VN_JP, JP_LS là một nhóm (config "nhom"): nội dung các note trong nhóm giống nhau,
 chỉ khác kiểu note. Sửa một note ở đâu cũng được (editor, Browser > Find and Replace, import CSV, add-on khác...):
 các trường vừa sửa và tag được chép sang các note cùng nhóm, gộp vào cùng bước hoàn tác (Ctrl+Z hoàn tác cả nhóm).
 Menu JP_VN > "Đồng bộ thẻ tương ứng": xem / sửa các chỗ lệch từ trước, bật tắt tự đồng bộ.
@@ -22,7 +22,6 @@ _MAC_DINH = {
     "tu_dong": True,
     "nhom": [
         {"tags": ["JP_VN", "VN_JP", "JP_LS"], "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"]},
-        {"tags": ["JP_KJ", "VN_KJ"], "truong_ghep": ["Japan"]},
     ],
     "dong_bo_tag": True,
     "tag_rieng": ["leech", "marked"],
@@ -33,6 +32,11 @@ _MAC_DINH = {
 def cau_hinh():
     conf = dict(_MAC_DINH)
     conf.update(mw.addonManager.getConfig(__name__) or {})
+    # thẻ VN_KJ đã bỏ: config cũ còn nhóm JP_KJ + VN_KJ thì bỏ tag VN_KJ (nhóm còn một tag: doc_loai bỏ qua)
+    conf["nhom"] = [
+        dict(m, tags=[t for t in m.get("tags") or [] if t != "VN_KJ"]) if isinstance(m, dict) else m
+        for m in conf.get("nhom") or []
+    ]
     return conf
 
 
@@ -275,7 +279,7 @@ def _them_menu():
         menu.addSeparator()
     a = QAction("Đồng bộ thẻ tương ứng", mw)
     a.setToolTip(
-        "JP_VN = VN_JP = JP_LS, JP_KJ = VN_KJ: xem và sửa các chỗ nội dung đang lệch giữa các note tương ứng"
+        "JP_VN = VN_JP = JP_LS: xem và sửa các chỗ nội dung đang lệch giữa các note tương ứng"
     )
     qconnect(a.triggered, mo_hop_thoai)
     menu.addAction(a)
