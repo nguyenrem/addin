@@ -1,10 +1,10 @@
 """Cửa sổ "Thẻ kanji" (JP_KJ / VN_KJ): mỗi chữ kanji một dòng. Xem, chọn Expression (furigana 漢[かん], như "Python
-Fill > Furigana" của dự án TextToImageWebAPI) rồi ghi vào mọi note của chữ đó, kèm đủ âm On / Kun (KANJIDIC2) vào ô
-Onyomi / Kunyomi đang trống. Chữ có trong collection.media mà thiếu note thì Ghi thêm note; note thiếu tag JP_KJ / VN_KJ
-thì Ghi gắn tag. Ô "Ghi": Expression + âm On/Kun | chỉ Expression | chỉ âm On/Kun. Chỉ ghi khi bấm Ghi.
+Fill > Furigana" của dự án TextToImageWebAPI) rồi ghi vào mọi note của chữ đó, kèm đủ âm On / Kun và bộ thủ (KANJIDIC2)
+vào ô Onyomi / Kunyomi / Radical đang trống. Chữ có trong collection.media mà thiếu note thì Ghi thêm note; note thiếu tag JP_KJ / VN_KJ
+thì Ghi gắn tag. Ô "Ghi": Expression + âm On/Kun, bộ | chỉ Expression | chỉ âm On/Kun, bộ. Chỉ ghi khi bấm Ghi.
 
-Trái: bảng ✓ | Chữ | Note | Expression hiện tại | Expression mới | Âm On / Kun | Trạng thái.
-Phải: chữ đang chọn: furigana xem trước, GIF nét (nếu có), âm On / Kun, các cách đọc để bấm chọn, ô gõ tay.
+Trái: bảng ✓ | Chữ | Note | Expression hiện tại | Expression mới | Âm On / Kun · Bộ | Trạng thái.
+Phải: chữ đang chọn: furigana xem trước, GIF nét (nếu có), âm On / Kun, bộ thủ, các cách đọc để bấm chọn, ô gõ tay.
 Phím trong bảng: 1–9 chọn cách đọc thứ n, Space tích / bỏ tích các dòng đang chọn, Delete về đề xuất.
 """
 
@@ -62,21 +62,22 @@ _PHIM_PHU = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifie
 
 # ô "Hiện": (khoá, nhãn, chú thích); None = vạch ngăn
 _LOC = (
-    ("can", "Cần làm", "Mọi dòng còn việc theo ô Ghi: thiếu note / tag, sẽ điền, sẽ sửa, ＋ âm On/Kun, "
+    ("can", "Cần làm", "Mọi dòng còn việc theo ô Ghi: thiếu note / tag, sẽ điền, sẽ sửa, ＋ âm On/Kun / bộ, "
                        "không có cách đọc"),
     ("tat_ca", "Mọi chữ", "Mọi chữ kanji có file trong collection.media hoặc đã có note"),
     None,
     ("them", "＋ Thiếu note / tag",
-     "Chưa có note JP_KJ / VN_KJ, hoặc note thiếu tag: Ghi sẽ thêm note (Japan = chữ, Expression mới, âm On/Kun, "
+     "Chưa có note JP_KJ / VN_KJ, hoặc note thiếu tag: Ghi sẽ thêm note (Japan = chữ, Expression mới, âm On/Kun, bộ, "
      "tag, bộ) / gắn tag"),
     ("dien", "Sẽ điền", "Expression đang trống"),
     ("sua", "Sẽ sửa", "Expression đã có nhưng khác Expression mới"),
     ("khong_doc", "Không có cách đọc",
      "pykakasi không biết cách đọc chữ này: gõ tay Expression ở khung bên phải"),
-    ("am", "＋ Âm On/Kun", "Ô Onyomi / Kunyomi đang trống, KANJIDIC2 có âm: Ghi điền đủ mọi âm (chỉ ô trống)"),
+    ("am", "＋ Âm On/Kun, bộ",
+     "Ô Onyomi / Kunyomi / Radical đang trống, KANJIDIC2 có dữ liệu: Ghi điền đủ mọi âm, bộ thủ (chỉ ô trống)"),
     ("khong_am", "Không có âm On/Kun",
      "KANJIDIC2 không có chữ này (bộ thủ, chữ giản thể…) và note chưa có âm: gõ tay trong Browser"),
-    ("dung", "✓ Đã đúng", "Không còn việc theo ô Ghi: đủ note, đủ tag, Expression đúng, âm On/Kun đã có"),
+    ("dung", "✓ Đã đúng", "Không còn việc theo ô Ghi: đủ note, đủ tag, Expression đúng, âm On/Kun, bộ đã có"),
     None,
     ("tay", "✎ Chọn tay", "Các dòng có Expression mới do bạn chọn / gõ"),
     ("tich", "Đang tích", "Các dòng sẽ ghi khi bấm Ghi"),
@@ -89,22 +90,18 @@ _QUY_TAC = (
 )
 # ô "Ghi" (them.PHAM_VI)
 _PHAM_VI = (
-    ("ca", "Ghi: Expression + âm On/Kun",
-     "Thêm note / tag còn thiếu, ghi Expression mới, điền đủ âm On / Kun (KANJIDIC2) vào ô Onyomi / Kunyomi đang "
-     "trống. Mẫu thẻ JP-KJ / VN-KJ hiện mọi âm, đánh số"),
-    ("expr", "Ghi: chỉ Expression", "Thêm note / tag còn thiếu, ghi Expression mới; không đụng Onyomi / Kunyomi"),
-    ("am", "Ghi: chỉ âm On/Kun",
-     "Chỉ điền âm On / Kun (KANJIDIC2) vào ô Onyomi / Kunyomi đang trống của note đã có; không đổi Expression, "
+    ("ca", "Ghi: Expression + âm On/Kun, bộ",
+     "Thêm note / tag còn thiếu, ghi Expression mới, điền đủ âm On / Kun và bộ thủ (KANJIDIC2) vào ô Onyomi / Kunyomi "
+     "/ Radical đang trống. Mẫu thẻ JP-KJ / VN-KJ hiện mọi âm, đánh số"),
+    ("expr", "Ghi: chỉ Expression",
+     "Thêm note / tag còn thiếu, ghi Expression mới; không đụng Onyomi / Kunyomi / Radical"),
+    ("am", "Ghi: chỉ âm On/Kun, bộ",
+     "Chỉ điền âm On / Kun và bộ thủ (KANJIDIC2) vào ô Onyomi / Kunyomi / Radical đang trống của note đã có; không đổi "
+     "Expression, "
      "không thêm note / tag"),
 )
 _RE_FURI = re.compile(r" ?([^ >\[\]]+?)\[([^\]]*)\]")
-_RE_DONG_AM = re.compile(r"<br\s*/?>|</(?:div|p|li)>", re.IGNORECASE)
-_RE_TACH_AM = re.compile("[、,，;；/／・]")
-
-
-def tach_am(chuoi):
-    """Nội dung ô Onyomi / Kunyomi -> danh sách âm (tách như mẫu thẻ: 、 , ; / ・ và xuống dòng)."""
-    return [x.strip() for x in _RE_TACH_AM.split(them.chu_thuan(_RE_DONG_AM.sub("、", chuoi or ""))) if x.strip()]
+tach_am = them.tach_am
 
 
 def am_html(chuoi):
@@ -278,7 +275,7 @@ class HopThoaiKanji(QDialog):
                      "– chữ trong bo_qua: không thêm"),
             ("Expression hiện tại", "Expression của các note; khác nhau thì ghi từng note"),
             ("Expression mới", "Expression sẽ ghi. ✎ = chọn tay. Phím 1–9: chọn cách đọc; Delete: về đề xuất"),
-            ("Âm On / Kun", "Số âm On / Kun thẻ sẽ hiện (KANJIDIC2, hoặc âm đã có trong note). ＋ = Ghi điền vào ô "
+            ("Âm On / Kun · Bộ", "Số âm On / Kun thẻ sẽ hiện, bộ thủ (KANJIDIC2, hoặc đã có trong note). ＋ = Ghi điền vào ô "
                             "Onyomi / Kunyomi đang trống · – = không có dữ liệu. Rê chuột / khung phải: đủ các âm"),
             ("Trạng thái", "Việc Ghi sẽ làm với chữ này (theo ô Ghi)"),
         )
@@ -361,7 +358,7 @@ class HopThoaiKanji(QDialog):
         self.nut_browser.setToolTip("Mở các note của các dòng đang chọn trong Browser")
         self.nut_ghi = QPushButton("Ghi")
         self.nut_ghi.setToolTip(
-            "Ghi các dòng đã tích theo ô Ghi: Expression mới vào mọi note, âm On / Kun vào ô đang trống, thêm note "
+            "Ghi các dòng đã tích theo ô Ghi: Expression mới vào mọi note, âm On / Kun, bộ thủ vào ô đang trống, thêm note "
             "còn thiếu, gắn tag còn thiếu. Một bước hoàn tác: Edit > Undo"
         )
         nut_dong = QPushButton("Đóng")
@@ -512,7 +509,7 @@ class HopThoaiKanji(QDialog):
             elif thieu and self._khong_doc(d):
                 phan.append("không có cách đọc")
         if ta == "dien":
-            phan.append("＋ âm On/Kun")
+            phan.append("＋ âm On/Kun, bộ")
         elif ta == "khong_co":
             phan.append("không có âm On/Kun")
         if not phan:
@@ -522,12 +519,14 @@ class HopThoaiKanji(QDialog):
         return " · ".join(phan), mau
 
     def _chu_am(self, d, ta):
-        """Ô Âm On / Kun: (chữ, chú thích)."""
+        """Ô Âm On / Kun · Bộ: (chữ, chú thích)."""
         on, kun = d.am_moi()
-        if not on and not kun:
+        bo = d.bo_moi()
+        if not on and not kun and not bo:
             return "–", "KANJIDIC2 không có chữ này (bộ thủ, chữ giản thể…) và note chưa có âm: gõ tay trong Browser"
-        chu = " · ".join(f"{ten} {len(tach_am(x))}" for ten, x in (("On", on), ("Kun", kun)) if tach_am(x))
-        goi_y = f"On: {on or '–'}\nKun: {kun or '–'}\n"
+        chu = " · ".join([f"{ten} {len(tach_am(x))}" for ten, x in (("On", on), ("Kun", kun)) if tach_am(x)]
+                         + ([bo.split()[0]] if bo else []))
+        goi_y = f"On: {on or '–'}\nKun: {kun or '–'}\nBộ: {bo or '–'}\n"
         if ta == "dien":
             return "＋ " + chu, goi_y + f"＋ Ghi điền vào ô trống của {len(d.can_am())} note"
         if d.can_am():
@@ -803,7 +802,7 @@ class HopThoaiKanji(QDialog):
         """Khung phải: âm On / Kun thẻ sẽ hiện, nguồn, việc Ghi sẽ làm."""
         d = self.dong[i]
         on, kun = d.am_moi()
-        if not on and not kun:
+        if not on and not kun and not d.bo_moi():
             return (f"<b>Âm On / Kun</b>: <span style='color:{_MAU_NHAT}'>KANJIDIC2 không có chữ này (bộ thủ, chữ giản "
                     "thể…): gõ tay trong Browser</span>")
         tu_note = any(them.chu_thuan(o) or them.chu_thuan(k) for o, k in d.am_cu.values())
@@ -815,7 +814,9 @@ class HopThoaiKanji(QDialog):
         else:
             viec = f"<span style='color:{_MAU_NHAT}'>✓ Đã có trong note</span>"
         nguon = "theo note đã có" if tu_note else "KANJIDIC2"
+        bo = html.escape(d.bo_moi()) or "–"
         return (f"<b>On</b>&nbsp; {am_html(on) or '–'}<br><b>Kun</b>&nbsp; {am_html(kun) or '–'}<br>"
+                f"<b>Bộ</b>&nbsp; {bo}<br>"
                 f"<span style='color:{_MAU_NHAT}'>{nguon}</span> · {viec}")
 
     def _hien_chi_tiet(self):
@@ -920,7 +921,7 @@ class HopThoaiKanji(QDialog):
             if pham_vi != "am":
                 phan.append(f"Expression {r.so_expr} note")
             if pham_vi != "expr":
-                phan.append(f"âm On/Kun {r.so_am} note")
+                phan.append(f"âm On/Kun, bộ {r.so_am} note")
             if r.so_them:
                 phan.append(f"thêm {r.so_them} note")
             if r.so_tag:

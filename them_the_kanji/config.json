@@ -4,9 +4,16 @@
     "truong_expression": "Expression",
     "truong_on": "Onyomi",
     "truong_kun": "Kunyomi",
+    "truong_bo": "Radical",
+    "dang_bo": "{bo} {ten} ({so})",
+    "truong_nghia": "Mean_VN",
     "bo_qua": "",
     "loai": [
         {"kieu_note": "Japanese_JP-KJ", "truong": "Japan", "tag": "JP_KJ", "bo": "Kanji::JP_KJ"},
         {"kieu_note": "Japanese_VN-KJ", "truong": "Japan", "tag": "VN_KJ", "bo": "Kanji::VN_KJ"}
-    ]
+    ],
+    "kun_lay": "dau",
+    "kun_bo": "Kanji::KJ_Kun",
+    "kun_tag": "KJ_KUN",
+    "kun_kieu_note": "Japanese_KJ-Kun"
 }

@@ -7,9 +7,10 @@ Chữ kanji lấy từ:
 Mỗi chữ một dòng (Dong) gồm các note của từng kiểu note trong config "loai". Kiểu note nào chưa có note của chữ đó thì
 Ghi thêm note mới: trường Japan = chữ, Expression, tag, bộ. Chữ trong "bo_qua" không được thêm (vẫn điền Expression nếu
 đã có note). Expression theo furigana.py (như "Python Fill > Furigana" của dự án TextToImageWebAPI). Âm On / Kun
-(trường Onyomi / Kunyomi, mẫu thẻ hiện đủ mọi âm) theo am.py (KANJIDIC2), chỉ điền ô đang trống.
-Phạm vi ghi: "ca" = thêm note / tag + Expression + âm On/Kun; "expr" = thêm note / tag + Expression; "am" = chỉ điền
-âm On/Kun của note đã có.
+(trường Onyomi / Kunyomi, mẫu thẻ hiện đủ mọi âm) và bộ thủ (trường Radical, vd 水 Thủy (85)) theo am.py (KANJIDIC2),
+chỉ điền ô đang trống.
+Phạm vi ghi: "ca" = thêm note / tag + Expression + âm On/Kun, bộ thủ; "expr" = thêm note / tag + Expression; "am" =
+chỉ điền âm On/Kun, bộ thủ của note đã có.
 """
 
 import html
@@ -62,6 +63,15 @@ def chu_thuan(noi_dung):
     return unicodedata.normalize("NFC", html.unescape(_RE_THE.sub("", noi_dung or ""))).strip()
 
 
+_RE_DONG_AM = re.compile(r"<br\s*/?>|</(?:div|p|li)>", re.IGNORECASE)
+_RE_TACH_AM = re.compile("[、,，;；/／・]")
+
+
+def tach_am(chuoi):
+    """Nội dung ô Onyomi / Kunyomi -> danh sách âm (tách như mẫu thẻ: 、 , ; / ・ và xuống dòng)."""
+    return [x.strip() for x in _RE_TACH_AM.split(chu_thuan(_RE_DONG_AM.sub("、", chuoi or ""))) if x.strip()]
+
+
 def kanji_trong_media(thu_muc):
     """Các chữ kanji có file tên đúng một chữ trong thư mục, không trùng, theo mã Unicode (= theo bộ thủ).
     漢_zh.gif, 漢_tw.gif (GIF tiếng Trung / Đài Loan), 漢字.gif, 嬉1.gif… bị bỏ."""
@@ -96,6 +106,7 @@ class Loai(NamedTuple):
     i_on: int = -1  # vị trí trường Onyomi, -1: kiểu note không có (không điền)
     i_kun: int = -1  # vị trí trường Kunyomi
     co_css: bool = True  # Styling đã có CSS khối Âm On / Kun (co_css_am)
+    i_bo: int = -1  # vị trí trường Radical (bộ thủ), -1: kiểu note không có
 
 
 def doc_loai(col, cfg):
@@ -114,11 +125,13 @@ def doc_loai(col, cfg):
             continue
         i_chu, i_expr = _vi_tri(kieu, ten_chu), _vi_tri(kieu, ten_expr)
         i_on, i_kun = _vi_tri(kieu, cfg.get("truong_on") or "Onyomi"), _vi_tri(kieu, cfg.get("truong_kun") or "Kunyomi")
+        i_bo = _vi_tri(kieu, cfg.get("truong_bo") or "Radical")
         loi = ""
         if i_chu is None or i_expr is None:
             loi = f"không có trường {ten_chu if i_chu is None else ten_expr}"
         ra.append(Loai(ten, nhan, kieu["id"], -1 if i_chu is None else i_chu, -1 if i_expr is None else i_expr, tags,
-                       bo, loi, -1 if i_on is None else i_on, -1 if i_kun is None else i_kun, co_css_am(kieu)))
+                       bo, loi, -1 if i_on is None else i_on, -1 if i_kun is None else i_kun, co_css_am(kieu),
+                       -1 if i_bo is None else i_bo))
     return ra
 
 
@@ -143,7 +156,8 @@ def _note_theo_chu(col, l):
 class Dong:
     """Một chữ kanji: các note của từng kiểu note, đề xuất Expression, lựa chọn trong cửa sổ."""
 
-    __slots__ = ("k", "media", "notes", "thieu_tag", "nguon", "furi", "doc", "sua_cach", "tay", "am", "am_cu", "_am")
+    __slots__ = ("k", "media", "notes", "thieu_tag", "nguon", "furi", "doc", "sua_cach", "tay", "am", "am_cu", "_am",
+                 "bo", "bo_cu")
 
     def __init__(self, k, so_loai):
         self.k = k
@@ -157,15 +171,19 @@ class Dong:
         self.tay = None  # Expression chọn / gõ tay trong cửa sổ
         self.am = ("", "")  # (On, Kun) theo KANJIDIC2
         self.am_cu = {}  # nid -> (Onyomi, Kunyomi) hiện tại; None: kiểu note không có trường đó
-        self._am = None  # (am_moi, can_am) đã tính: am, am_cu không đổi sau khi đọc
+        self.bo = ""  # bộ thủ theo KANJIDIC2, vd 水 Thủy (85)
+        self.bo_cu = {}  # nid -> Radical hiện tại; None: kiểu note không có trường Radical
+        self._am = None  # (am_moi, can_am, bo_moi) đã tính: am, am_cu, bo, bo_cu không đổi sau khi đọc
 
     def _tinh_am(self):
         if self._am is None:
             on = next((o for o, _ in self.am_cu.values() if chu_thuan(o)), "") or self.am[0]
             kun = next((k for _, k in self.am_cu.values() if chu_thuan(k)), "") or self.am[1]
+            bo = next((b for b in self.bo_cu.values() if b is not None and chu_thuan(b)), "") or self.bo
             can = [n for n, (o, k) in self.am_cu.items()
-                   if (o is not None and on and not chu_thuan(o)) or (k is not None and kun and not chu_thuan(k))]
-            self._am = ((on, kun), can)
+                   if (o is not None and on and not chu_thuan(o)) or (k is not None and kun and not chu_thuan(k))
+                   or (self.bo_cu.get(n) is not None and bo and not chu_thuan(self.bo_cu[n]))]
+            self._am = ((on, kun), can, bo)
         return self._am
 
     def am_moi(self):
@@ -173,12 +191,16 @@ class Dong:
         Đồng bộ thẻ tương ứng không báo lệch), chưa note nào có thì KANJIDIC2."""
         return self._tinh_am()[0]
 
+    def bo_moi(self):
+        """Bộ thủ điền vào ô Radical trống: giá trị đã có ở note khác của chữ này, chưa note nào có thì KANJIDIC2."""
+        return self._tinh_am()[2]
+
     def can_am(self):
-        """nid các note sẽ được điền âm On / Kun: ô Onyomi / Kunyomi đang trống mà có âm để điền."""
+        """nid các note sẽ được điền âm On / Kun, bộ thủ: ô Onyomi / Kunyomi / Radical đang trống mà có giá trị để điền."""
         return list(self._tinh_am()[1])
 
     def trang_thai_am(self):
-        """dien: Ghi điền âm On / Kun | khong_co: note chưa có âm và KANJIDIC2 không có chữ này | dung."""
+        """dien: Ghi điền âm On / Kun, bộ thủ | khong_co: note chưa có âm và KANJIDIC2 không có chữ này | dung."""
         if self.can_am():
             return "dien"
         if self.am_moi() == ("", "") and any(o is not None or k is not None for o, k in self.am_cu.values()):
@@ -254,10 +276,12 @@ def doc(col, cfg):
                 d.nguon = chu_thuan(cac[l.i_chu]) or k
             d.notes[i].append((nid, cac[l.i_expr] if l.i_expr < len(cac) else ""))
             d.am_cu[nid] = (_truong(cac, l.i_on), _truong(cac, l.i_kun))
+            d.bo_cu[nid] = _truong(cac, l.i_bo)
             if thieu_tag and i not in d.thieu_tag:
                 d.thieu_tag.append(i)
     for d in dong.values():
         d.am = am.tra(d.k)
+        d.bo = am.bo(d.k, cfg.get("dang_bo"))
         d.furi = furigana.add_furigana(d.nguon)
         if d.nguon == d.k:
             dau = d.furi[len(d.k) + 1:-1] if d.furi.startswith(d.k + "[") and d.furi.endswith("]") else ""
@@ -275,14 +299,14 @@ class KetQuaGhi(NamedTuple):
     so_tag: int  # note được gắn tag còn thiếu
     so_them: int  # note mới
     loi: list
-    so_am: int = 0  # note được điền âm On / Kun
+    so_am: int = 0  # note được điền âm On / Kun, bộ thủ
     css: tuple = ()  # nhãn các kiểu note được thêm CSS khối Âm On / Kun
 
 
-def _dien_am(note, l, on, kun):
-    """Điền On / Kun vào ô Onyomi / Kunyomi đang trống của note; True nếu có điền."""
+def _dien_am(note, l, on, kun, bo=""):
+    """Điền On / Kun / bộ thủ vào ô Onyomi / Kunyomi / Radical đang trống của note; True nếu có điền."""
     doi = False
-    for vt, gt in ((l.i_on, on), (l.i_kun, kun)):
+    for vt, gt in ((l.i_on, on), (l.i_kun, kun), (l.i_bo, bo)):
         if gt and 0 <= vt < len(note.fields) and not chu_thuan(note.fields[vt]):
             note.fields[vt] = gt
             doi = True
@@ -294,7 +318,8 @@ def ghi(col, cfg, viec, pham_vi="ca"):
     = có) trong một bước hoàn tác TEN_HOAN_TAC, theo phạm vi ghi (PHAM_VI):
     - "ca" / "expr": Expression mới vào mọi note đã có của chữ đó, gắn tag của kiểu note nếu thiếu, thêm note cho kiểu
       note còn thiếu (Japan = chữ, Expression mới);
-    - "ca" / "am": điền âm On / Kun vào ô Onyomi / Kunyomi đang trống (Dong.am_moi), cả note mới;
+    - "ca" / "am": điền âm On / Kun, bộ thủ vào ô Onyomi / Kunyomi / Radical đang trống (Dong.am_moi, Dong.bo_moi),
+      cả note mới;
     - "am" không đổi Expression, không gắn tag, không thêm note.
     Khi có điền âm ("ca" / "am"): kiểu note có trường Onyomi / Kunyomi mà Styling chưa có CSS khối Âm On / Kun thì
     thêm CSS_AM vào cuối Styling. Đọc lại note ngay lúc ghi. Trả KetQuaGhi."""
@@ -319,15 +344,18 @@ def ghi(col, cfg, viec, pham_vi="ca"):
         cua_chu = [(l, col.get_note(nid)) for i, l in enumerate(cac_loai) if not l.loi for nid in co[i].get(k, [])]
         d = Dong(k, 0)  # âm On / Kun điền vào ô trống: như cửa sổ (Dong.am_moi), theo nội dung note lúc ghi
         d.am = am.tra(k)
+        d.bo = am.bo(k, cfg.get("dang_bo"))
         d.am_cu = {note.id: (_truong(note.fields, l.i_on), _truong(note.fields, l.i_kun)) for l, note in cua_chu}
+        d.bo_cu = {note.id: _truong(note.fields, l.i_bo) for l, note in cua_chu}
         on, kun = d.am_moi() if co_am else ("", "")
+        bo_thu = d.bo_moi() if co_am else ""
         for l, note in cua_chu:
             doi = False
             if ghi_expr and note.fields[l.i_expr] != moi:
                 note.fields[l.i_expr] = moi
                 so_expr += 1
                 doi = True
-            if co_am and _dien_am(note, l, on, kun):
+            if co_am and _dien_am(note, l, on, kun, bo_thu):
                 so_am += 1
                 doi = True
             if co_expr:
@@ -342,7 +370,7 @@ def ghi(col, cfg, viec, pham_vi="ca"):
         if co_expr and k not in bo_qua:
             for i, l in enumerate(cac_loai):
                 if not l.loi and not co[i].get(k):
-                    them_moi.append((l, k, moi, on, kun))
+                    them_moi.append((l, k, moi, on, kun, bo_thu))
     bo = {}  # tên bộ -> id bộ; None: chưa có (tạo lúc ghi); 0: là bộ lọc, không thêm được
     for l, *_ in them_moi:
         if l.bo not in bo:
@@ -359,13 +387,13 @@ def ghi(col, cfg, viec, pham_vi="ca"):
         col.update_notes(notes)
     if them_moi:
         yeu_cau = []
-        for l, k, moi, on, kun in them_moi:
+        for l, k, moi, on, kun, bo_thu in them_moi:
             if bo[l.bo] is None:
                 bo[l.bo] = col.decks.id(l.bo)
             note = col.new_note(col.models.get(l.mid))
             note.fields[l.i_chu] = k
             note.fields[l.i_expr] = moi
-            _dien_am(note, l, on, kun)
+            _dien_am(note, l, on, kun, bo_thu)
             note.tags = list(l.tags)
             yeu_cau.append(AddNoteRequest(note=note, deck_id=bo[l.bo]))
         col.add_notes(yeu_cau)
