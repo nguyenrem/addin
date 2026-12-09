@@ -7,10 +7,7 @@ Chữ kanji lấy từ:
 Mỗi chữ một dòng (Dong) gồm các note của từng kiểu note trong config "loai". Kiểu note nào chưa có note của chữ đó thì
 Ghi thêm note mới: trường Japan = chữ, Expression, tag, bộ. Chữ trong "bo_qua" không được thêm (vẫn điền Expression nếu
 đã có note). Expression theo furigana.py (như "Python Fill > Furigana" của dự án TextToImageWebAPI); thẻ kanji theo âm
-On / Kun của KANJIDIC2 (am.py; chỉ để đề xuất, không ghi vào note). Bộ thủ (trường Radical, vd 水 Thủy (85)) theo
-am.py, chỉ điền ô đang trống.
-Phạm vi ghi: "ca" = thêm note / tag + Expression + bộ thủ; "expr" = thêm note / tag + Expression; "bo" = chỉ điền bộ
-thủ của note đã có.
+On / Kun của KANJIDIC2 (am.py; chỉ để đề xuất, không ghi vào note).
 """
 
 import html
@@ -23,8 +20,7 @@ from anki.collection import AddNoteRequest, OpChanges
 
 from . import am, furigana
 
-TEN_HOAN_TAC = "Thẻ kanji: điền Expression, bộ thủ"
-PHAM_VI = ("ca", "expr", "bo")
+TEN_HOAN_TAC = "Thẻ kanji: điền Expression"
 
 # chữ Hán như tim_vn_jp_tuong_ung: CJK Unified Ideographs, mở rộng A, chữ tương thích, mở rộng B trở đi
 # (không tính 々, 〆, bộ thủ ⺉…, kana, dấu câu)
@@ -101,7 +97,6 @@ class Loai(NamedTuple):
     tags: tuple
     bo: str
     loi: str  # "" hoặc lý do không dùng được
-    i_bo: int = -1  # vị trí trường Radical (bộ thủ), -1: kiểu note không có (không điền)
 
 
 def doc_loai(col, cfg):
@@ -119,18 +114,12 @@ def doc_loai(col, cfg):
             ra.append(Loai(ten, nhan, 0, -1, -1, tags, bo, "không có kiểu note này"))
             continue
         i_chu, i_expr = _vi_tri(kieu, ten_chu), _vi_tri(kieu, ten_expr)
-        i_bo = _vi_tri(kieu, cfg.get("truong_bo") or "Radical")
         loi = ""
         if i_chu is None or i_expr is None:
             loi = f"không có trường {ten_chu if i_chu is None else ten_expr}"
         ra.append(Loai(ten, nhan, kieu["id"], -1 if i_chu is None else i_chu, -1 if i_expr is None else i_expr, tags,
-                       bo, loi, -1 if i_bo is None else i_bo))
+                       bo, loi))
     return ra
-
-
-def _truong(cac, i):
-    """Nội dung trường thứ i, None nếu không có trường đó."""
-    return cac[i] if 0 <= i < len(cac) else None
 
 
 def _note_theo_chu(col, l):
@@ -149,8 +138,7 @@ def _note_theo_chu(col, l):
 class Dong:
     """Một chữ kanji: các note của từng kiểu note, đề xuất Expression, lựa chọn trong cửa sổ."""
 
-    __slots__ = ("k", "media", "notes", "thieu_tag", "nguon", "furi", "doc", "sua_cach", "tay", "am", "bo", "bo_cu",
-                 "theo_am")
+    __slots__ = ("k", "media", "notes", "thieu_tag", "nguon", "furi", "doc", "sua_cach", "tay", "am", "theo_am")
 
     def __init__(self, k, so_loai):
         self.k = k
@@ -166,26 +154,6 @@ class Dong:
         self.sua_cach = None  # fix_furigana_spaces(Expression đầu tiên đã có [ ]), None nếu không note nào có
         self.tay = None  # Expression chọn / gõ tay trong cửa sổ
         self.am = ("", "")  # (On, Kun) theo KANJIDIC2: chỉ để đề xuất Expression, không ghi vào note
-        self.bo = ""  # bộ thủ theo KANJIDIC2, vd 水 Thủy (85)
-        self.bo_cu = {}  # nid -> Radical hiện tại; None: kiểu note không có trường Radical
-
-    def bo_moi(self):
-        """Bộ thủ điền vào ô Radical trống: giá trị đã có ở note khác của chữ này (các note giữ cùng một giá trị),
-        chưa note nào có thì KANJIDIC2."""
-        return next((b for b in self.bo_cu.values() if b is not None and chu_thuan(b)), "") or self.bo
-
-    def can_bo(self):
-        """nid các note sẽ được điền bộ thủ: ô Radical đang trống mà có giá trị để điền."""
-        bo = self.bo_moi()
-        return [n for n, b in self.bo_cu.items() if b is not None and bo and not chu_thuan(b)]
-
-    def trang_thai_bo(self):
-        """dien: Ghi điền bộ thủ | khong_co: note có trường Radical mà chưa có bộ, KANJIDIC2 cũng không có | dung."""
-        if self.can_bo():
-            return "dien"
-        if not self.bo_moi() and any(b is not None for b in self.bo_cu.values()):
-            return "khong_co"
-        return "dung"
 
     def de_xuat(self, quy_tac):
         """quy_tac "giu" (như code cũ): Expression đã có [ ] thì giữ, chỉ sửa dấu cách (thẻ kanji: giữ âm add-on Tìm
@@ -222,19 +190,12 @@ class Dong:
             return "dien"
         return "sua"
 
-    def trang_thai(self, cac_loai, bo_qua, quy_tac, pham_vi="ca"):
-        """Việc chính của dòng theo phạm vi ghi: them (thiếu note / tag) | dien | sua (Expression) | bo (điền bộ
-        thủ) | khong_doc (không có cách đọc cho Expression) | dung."""
-        if pham_vi == "bo":
-            return "bo" if self.trang_thai_bo() == "dien" else "dung"
+    def trang_thai(self, cac_loai, bo_qua, quy_tac):
+        """Việc chính của dòng: them (thiếu note / tag) | dien | sua (Expression) | khong_doc (không có cách đọc cho
+        Expression) | dung."""
         if self.thieu(cac_loai, bo_qua) or self.thieu_tag:
             return "them"
-        te = self.trang_thai_expr(quy_tac)
-        if te in ("dien", "sua"):
-            return te
-        if pham_vi == "ca" and self.trang_thai_bo() == "dien":
-            return "bo"
-        return te
+        return self.trang_thai_expr(quy_tac)
 
 
 def doc(col, cfg):
@@ -257,12 +218,10 @@ def doc(col, cfg):
             if not d.cu():
                 d.nguon = chu_thuan(cac[l.i_chu]) or k
             d.notes[i].append((nid, cac[l.i_expr] if l.i_expr < len(cac) else ""))
-            d.bo_cu[nid] = _truong(cac, l.i_bo)
             if thieu_tag and i not in d.thieu_tag:
                 d.thieu_tag.append(i)
     for d in dong.values():
         d.am = am.tra(d.k)
-        d.bo = am.bo(d.k, cfg.get("dang_bo"))
         d.furi = furigana.add_furigana(d.nguon)
         if d.nguon == d.k:  # thẻ kanji: âm Kun đứng một mình, không có thì mọi âm On (KANJIDIC2)
             dau = d.furi[len(d.k) + 1:-1] if d.furi.startswith(d.k + "[") and d.furi.endswith("]") else ""
@@ -286,32 +245,18 @@ class KetQuaGhi(NamedTuple):
     so_tag: int  # note được gắn tag còn thiếu
     so_them: int  # note mới
     loi: list
-    so_bo: int = 0  # note được điền bộ thủ
 
 
-def _dien_bo(note, l, bo):
-    """Điền bộ thủ vào ô Radical đang trống của note; True nếu có điền."""
-    if bo and 0 <= l.i_bo < len(note.fields) and not chu_thuan(note.fields[l.i_bo]):
-        note.fields[l.i_bo] = bo
-        return True
-    return False
-
-
-def ghi(col, cfg, viec, pham_vi="ca"):
+def ghi(col, cfg, viec):
     """Ghi các chữ trong viec [(chữ, Expression mới, có ghi Expression vào note đã có không)] (phần tử thứ ba bỏ trống
-    = có) trong một bước hoàn tác TEN_HOAN_TAC, theo phạm vi ghi (PHAM_VI):
-    - "ca" / "expr": Expression mới vào mọi note đã có của chữ đó, gắn tag của kiểu note nếu thiếu, thêm note cho kiểu
-      note còn thiếu (Japan = chữ, Expression mới);
-    - "ca" / "bo": điền bộ thủ vào ô Radical đang trống (Dong.bo_moi), cả note mới;
-    - "bo" không đổi Expression, không gắn tag, không thêm note.
-    Đọc lại note ngay lúc ghi. Trả KetQuaGhi."""
+    = có) trong một bước hoàn tác TEN_HOAN_TAC: Expression mới vào mọi note đã có của chữ đó, gắn tag của kiểu note nếu
+    thiếu, thêm note cho kiểu note còn thiếu (Japan = chữ, Expression mới). Đọc lại note ngay lúc ghi. Trả KetQuaGhi."""
     cac_loai = doc_loai(col, cfg)
     bo_qua = chu_bo_qua(cfg)
-    co_expr, co_bo = pham_vi in ("ca", "expr"), pham_vi in ("ca", "bo")
     can = {}
     for muc in viec:
         k, moi, ghi_expr = (tuple(muc) + (True,))[:3]
-        can[k] = (moi, ghi_expr and co_expr)
+        can[k] = (moi, ghi_expr)
     co = []  # mỗi kiểu note: {chữ: [nid]}
     for l in cac_loai:
         m = {}
@@ -321,35 +266,27 @@ def ghi(col, cfg, viec, pham_vi="ca"):
                     m.setdefault(k, []).append(nid)
         co.append(m)
     notes, them_moi, loi = [], [], []
-    so_expr = so_tag = so_bo = 0
+    so_expr = so_tag = 0
     for k, (moi, ghi_expr) in can.items():
         cua_chu = [(l, col.get_note(nid)) for i, l in enumerate(cac_loai) if not l.loi for nid in co[i].get(k, [])]
-        d = Dong(k, 0)  # bộ thủ điền vào ô trống: như cửa sổ (Dong.bo_moi), theo nội dung note lúc ghi
-        d.bo = am.bo(k, cfg.get("dang_bo"))
-        d.bo_cu = {note.id: _truong(note.fields, l.i_bo) for l, note in cua_chu}
-        bo_thu = d.bo_moi() if co_bo else ""
         for l, note in cua_chu:
             doi = False
             if ghi_expr and note.fields[l.i_expr] != moi:
                 note.fields[l.i_expr] = moi
                 so_expr += 1
                 doi = True
-            if co_bo and _dien_bo(note, l, bo_thu):
-                so_bo += 1
+            da_co = {t.casefold() for t in note.tags}
+            thieu_tag = [t for t in l.tags if t.casefold() not in da_co]
+            if thieu_tag:
+                note.tags = list(note.tags) + thieu_tag
+                so_tag += 1
                 doi = True
-            if co_expr:
-                da_co = {t.casefold() for t in note.tags}
-                thieu_tag = [t for t in l.tags if t.casefold() not in da_co]
-                if thieu_tag:
-                    note.tags = list(note.tags) + thieu_tag
-                    so_tag += 1
-                    doi = True
             if doi:
                 notes.append(note)
-        if co_expr and k not in bo_qua:
+        if k not in bo_qua:
             for i, l in enumerate(cac_loai):
                 if not l.loi and not co[i].get(k):
-                    them_moi.append((l, k, moi, bo_thu))
+                    them_moi.append((l, k, moi))
     bo = {}  # tên bộ -> id bộ; None: chưa có (tạo lúc ghi); 0: là bộ lọc, không thêm được
     for l, *_ in them_moi:
         if l.bo not in bo:
@@ -359,20 +296,19 @@ def ghi(col, cfg, viec, pham_vi="ca"):
                 loi.append(f"bộ {l.bo} là bộ lọc: không thêm note {l.nhan}")
     them_moi = [x for x in them_moi if bo[x[0].bo] != 0]
     if not notes and not them_moi:
-        return KetQuaGhi(OpChanges(), 0, 0, 0, loi, 0)
+        return KetQuaGhi(OpChanges(), 0, 0, 0, loi)
     pos = col.add_custom_undo_entry(TEN_HOAN_TAC)
     if notes:
         col.update_notes(notes)
     if them_moi:
         yeu_cau = []
-        for l, k, moi, bo_thu in them_moi:
+        for l, k, moi in them_moi:
             if bo[l.bo] is None:
                 bo[l.bo] = col.decks.id(l.bo)
             note = col.new_note(col.models.get(l.mid))
             note.fields[l.i_chu] = k
             note.fields[l.i_expr] = moi
-            _dien_bo(note, l, bo_thu)
             note.tags = list(l.tags)
             yeu_cau.append(AddNoteRequest(note=note, deck_id=bo[l.bo]))
         col.add_notes(yeu_cau)
-    return KetQuaGhi(col.merge_undo_entries(pos), so_expr, so_tag, len(them_moi), loi, so_bo)
+    return KetQuaGhi(col.merge_undo_entries(pos), so_expr, so_tag, len(them_moi), loi)
