@@ -5,6 +5,10 @@
     "tag_jp_kj": "JP_KJ",
     "truong_tu": "Japan",
     "truong_kanji": "",
+    "truong_doc_tu": "Expression",
+    "kj_expression": "Expression",
+    "kj_note": "Note_",
+    "kj_note_dang": "ruby",
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "dieu_kien_them": [],
     "truong_ghep": [
@@ -15,6 +19,7 @@
     ],
     "tim_goc": "",
     "tim_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ"]],
+    "tim_dien_kj": "ca",
     "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
@@ -83,6 +88,7 @@
     "moi_so_luong": {},
     "moi_lay_het": [],
     "moi_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ"]],
+    "moi_dien_kj": "ca",
     "diem_thoi_gian": "",
     "diem_ngay": 1,
     "diem_dieu_kien": "",
@@ -92,5 +98,6 @@
     "diem_loai": [],
     "diem_so_luong": {},
     "diem_lay_het": [],
-    "diem_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ"]]
+    "diem_tach": [["JP_VN", "VN_JP", "JP_LS", "JP_KJ"]],
+    "diem_dien_kj": "ca"
 }

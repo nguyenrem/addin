@@ -21,7 +21,7 @@ from aqt.qt import (
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, ten_ngay, tinh_diem
 from .kanji import cac_kanji
 from .tab_on_hom_nay import _chu_so, _gon, _so
-from .tab_the_moi import THU_TU, BangChon, ChonLoai, ChonTach, NhomTheoCap, _nut, loc_loai, xep_the
+from .tab_the_moi import THU_TU, BangChon, ChonDienKJ, ChonLoai, ChonTach, NhomTheoCap, _nut, loc_loai, xep_the
 
 # (chữ hiện, khoá config)
 THU_TU_DIEM = [("Điểm cao trước", "diem"), *THU_TU]
@@ -131,13 +131,17 @@ class TabTheoDiem(QWidget):
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji; nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.loai, c.get("diem_tach"), self.kanji)
         qconnect(self.chon_tach.activated, self._doi_tach)
+        self.chon_dien = ChonDienKJ(c.get("diem_dien_kj"))  # điền thẻ kanji theo từ khi tạo bộ
+        self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
+        qconnect(self.chon_dien.activated, self._doi_dien)
 
         self.bang = BangChon(
             c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, self._ten_bo,
             lay_het=c.get("diem_lay_het"), khoa_cot="chon_diem_gop", mo_theo_cid=True, tach=self.chon_tach.tach,
-            kanji=self._kanji,
+            kanji=self._kanji, dien_kj=self.chon_dien.kieu,
         )
         self.bang.hang_nut.insertWidget(1, self.chon_tach)
+        self.bang.hang_nut.insertWidget(2, self.chon_dien)
         self.bang.dat_loai(self._loai_hien())
 
         bo_cuc = QVBoxLayout(self)
@@ -204,6 +208,11 @@ class TabTheoDiem(QWidget):
         self.luu()
 
     def _doi_tach(self, _i):
+        self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
+        self.bang._cap_nhat_tong()
+        self.luu()
+
+    def _doi_dien(self, _i):
         self.bang._cap_nhat_tong()
         self.luu()
 
@@ -285,4 +294,5 @@ class TabTheoDiem(QWidget):
         c["diem_so_luong"] = self.bang.so_luong()
         c["diem_lay_het"] = self.bang.lay_het_luu()
         c["diem_tach"] = self.chon_tach.luu()
+        c["diem_dien_kj"] = self.chon_dien.luu()
         self.luu_cau_hinh(c)

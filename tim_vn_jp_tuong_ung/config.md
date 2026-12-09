@@ -21,6 +21,21 @@ Config cũ có ô tích `moi_kanji` (…) được tự chuyển vào `moi_tach`
 trường đầu tiên chỉ chứa đúng một chữ kanji, không có thì chữ kanji đầu tiên của trường sắp xếp. Note không nhận ra
 chữ thì được đếm trong gợi ý của dòng tổng.
 
+**Điền thẻ kanji theo từ** — ô `✎ KJ` cạnh ô tách của 3 tab (`moi_dien_kj`, `tim_dien_kj`, `diem_dien_kj`,
+add-on tự lưu): `ca` = Expression + Note_ (mặc định), `expr`, `note`, `khong`. Tắt khi ô tách không kèm JP_KJ hoặc
+add-on Thẻ kanji (them_the_kanji, có dữ liệu âm KANJIDIC2) không bật. Bấm Build ở hộp tạo bộ xong mới ghi (huỷ =
+không ghi), một bước hoàn tác `Điền thẻ kanji theo từ`; dòng tổng / chú thích mục menu ghi trước số note sẽ đổi.
+Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), không tính note kanji.
+- **Expression** (`kj_expression`) = âm của chữ trong các từ, tách từ furigana của trường `truong_doc_tu` của
+  thẻ từ (mặc định `Expression`) theo âm KANJIDIC2: `随[ずい] 分[ぶん]` hay `随分[ずいぶん]` -> `随[ずい]`; nhiều âm
+  nối `・` (không trùng, theo thứ tự từ): `生[せい・う]`; okurigana bỏ: `始[はじ]まる` -> `始[はじ]`; biến âm đưa về
+  âm gốc: `一緒[いっしょ]` -> `一[いち]`, `友達[ともだち]` -> `達[たち]`, `日本[にほん]` -> `日[にち]`. Cụm không tách
+  được (今日, 大人, 眼鏡, ateji 天幕[テント]…) thì bỏ; chữ không có âm trong từ nào thì giữ Expression cũ.
+- **Note_** (`kj_note`) = Expression của các từ có chữ đó (thẻ từ không có Expression: trường `truong_tu`), mỗi từ
+  một dòng, không trùng, trong khối `<div class="kj-tu">`; lần lọc sau thay khối đó, chữ khác trong Note_ giữ
+  nguyên (khối thêm vào cuối). `kj_note_dang`: `ruby` (mặc định, furigana thành `<ruby>` vì mẫu thẻ JP_KJ hiện
+  `{{Note_}}` thô) hoặc `goc` (chép nguyên `随[ずい] 分[ぶん]`).
+
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`
 (`prop:rated=-1:1` = hôm qua bấm Again, `prop:rated=-1:2` = Hard). Mẫu "Tất cả thẻ" = để trống = mọi thẻ của

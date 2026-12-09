@@ -330,29 +330,31 @@ def _hop_loc_dang_mo():
 
 
 def tao_nhieu_bo_loc(cac_bo, parent=None):
-    """Tạo lần lượt các bộ thẻ lọc [(câu tìm, tên gợi ý)] qua hộp của Anki: bấm Build ở hộp của bộ trước
-    thì hộp của bộ sau mới mở. Huỷ một hộp thì dừng, báo các bộ chưa tạo."""
+    """Tạo lần lượt các bộ thẻ lọc [(câu tìm, tên gợi ý[, khi_tao])] qua hộp của Anki: bấm Build ở hộp của bộ trước
+    thì hộp của bộ sau mới mở. Huỷ một hộp thì dừng, báo các bộ chưa tạo. khi_tao(): gọi sau khi bộ đó đã tạo (vd
+    điền thẻ kanji theo từ, kanji.ham_dien); None = không."""
     if not cac_bo:
         return
-    (tim, ten), con_lai = cac_bo[0], list(cac_bo[1:])
+    (tim, ten, *khi_tao), con_lai = cac_bo[0], list(cac_bo[1:])
 
     def tiep(da_tao):
         if da_tao:
             tao_nhieu_bo_loc(con_lai, parent)
         else:
-            ds = ", ".join(f"<b>{html.escape(t)}</b>" for _, t in con_lai)
+            ds = ", ".join(f"<b>{html.escape(b[1])}</b>" for b in con_lai)
             tooltip(f"Đã huỷ, chưa tạo: {ds}", period=6000, parent=_con_song(parent))
 
-    mo_tao_bo_loc(tim, ten, parent=parent, tiep=tiep if con_lai else None)
+    mo_tao_bo_loc(tim, ten, parent=parent, tiep=tiep if con_lai else None, khi_tao=(khi_tao or [None])[0])
 
 
-def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None):
+def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
     """Tạo bộ thẻ lọc từ câu tìm kiếm `tim`, đặt trong deck_cha().
 
     Thẻ đang nằm trong bộ thẻ lọc khác sẽ bị Anki bỏ qua, nên LUÔN đưa chúng về deck
     gốc trước (một bước Edit > Undo), rồi mới mở hộp tạo bộ thẻ lọc của Anki, điền sẵn
     tìm kiếm, tên gợi ý (sau tên deck cha) và giới hạn đủ lấy hết thẻ.
     tiep(da_tao): gọi khi hộp đóng, True nếu đã bấm Build (bộ đã tạo), False nếu huỷ.
+    khi_tao(): gọi khi đã bấm Build (trước tiep), vd điền thẻ kanji theo từ.
     """
     parent = _con_song(parent)
     if _hop_loc_dang_mo():
@@ -370,7 +372,7 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None):
     if not bi_giu:
         if ghi_chu_khoa:
             tooltip(ghi_chu_khoa[4:], period=5000, parent=parent)
-        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep)
+        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao)
         return
 
     theo_bo_loc = Counter(did for _, did, _ in bi_giu)
@@ -394,12 +396,12 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None):
             period=8000,
             parent=_con_song(parent),
         )
-        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep)
+        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao)
 
     CollectionOp(parent, dua_ve).success(xong).run_in_background()
 
 
-def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None):
+def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None):
     from aqt import gui_hooks
 
     def da_nap(hop, deck):
@@ -414,11 +416,18 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None):
         o.setFocus()
         # chọn sẵn phần tên sau deck cha: gõ đè chỉ đổi tên, bộ lọc vẫn nằm trong deck cha
         o.setSelection(len(ten) - len(ten_goi_y), len(ten_goi_y))
-        if tiep:
+        if tiep or khi_tao:
             # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X:
             # reject. Gọi tiep sau khi hộp đóng hẳn, để hộp kế tiếp mở được.
-            qconnect(hop.accepted, lambda: mw.progress.single_shot(0, lambda: tiep(True)))
-            qconnect(hop.rejected, lambda: mw.progress.single_shot(0, lambda: tiep(False)))
+            def da_tao():
+                if khi_tao:
+                    khi_tao()
+                if tiep:
+                    tiep(True)
+
+            qconnect(hop.accepted, lambda: mw.progress.single_shot(0, da_tao))
+            if tiep:
+                qconnect(hop.rejected, lambda: mw.progress.single_shot(0, lambda: tiep(False)))
 
     gui_hooks.filtered_deck_dialog_did_load_deck.append(da_nap)
     try:

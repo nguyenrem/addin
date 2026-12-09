@@ -86,8 +86,8 @@ _QUY_TAC = (
     ("giu", "Đã có 漢[かん]: giữ, chỉ sửa dấu cách",
      "Như code cũ (Python Fill > Furigana): Expression đã có dạng 漢[かん] thì giữ cách đọc, chỉ thêm dấu cách trước "
      "cụm kanji[…] đứng sau chữ khác. Chưa có thì điền furigana pykakasi từ Japan.\n"
-     "Thẻ kanji (Japan một chữ): luôn âm Kun đứng một mình, vd 海[うみ], 上[うえ・かみ]; không có thì đủ âm On, vd "
-     "降[こう・ご]"),
+     "Thẻ kanji (Japan một chữ): đã có [ ] thì giữ (vd âm add-on Tìm tương ứng điền theo từ: 随[ずい]); chưa có thì "
+     "âm Kun đứng một mình, vd 海[うみ], 上[うえ・かみ]; không có thì đủ âm On, vd 降[こう・ご]"),
     ("lai", "Đã có 漢[かん]: điền lại từ Japan",
      "Bỏ Expression cũ, điền lại từ trường Japan cho mọi chữ: thẻ kanji -> âm Kun đứng một mình (海[うみ]), không có "
      "thì đủ âm On (降[こう・ご]); còn lại furigana pykakasi"),

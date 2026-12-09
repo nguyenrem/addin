@@ -188,9 +188,10 @@ class Dong:
         return "dung"
 
     def de_xuat(self, quy_tac):
-        """Thẻ kanji có âm Kun đứng một mình / âm On: luôn theo âm đó (上[うえ・かみ], 降[こう・ご]). Còn lại theo quy_tac:
-        "giu" (như code cũ) đã có [ ] thì chỉ sửa dấu cách; "lai": điền lại furigana từ Japan."""
-        if quy_tac == "giu" and self.sua_cach is not None and not self.theo_am:
+        """quy_tac "giu" (như code cũ): Expression đã có [ ] thì giữ, chỉ sửa dấu cách (thẻ kanji: giữ âm add-on Tìm
+        tương ứng điền theo từ, vd 随[ずい]); "lai" hoặc chưa có [ ]: thẻ kanji theo âm Kun đứng một mình / âm On
+        (上[うえ・かみ], 降[こう・ご]), còn lại furigana từ Japan."""
+        if quy_tac == "giu" and self.sua_cach is not None:
             return self.sua_cach
         return self.furi
 

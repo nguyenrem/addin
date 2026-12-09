@@ -35,9 +35,12 @@ furigana `漢[かん]` và bộ thủ (`Radical`). Mở: menu **JP_VN** > **Th�
     `行[こう・ぎょう・あん]`;
   - ngoại lệ: chữ đứng một mình đọc âm On mà KANJIDIC2 có âm Kun, vd `本` → `本[もと]` (hay dùng `ほん`): bấm nút
     cách đọc ở khung phải hoặc gõ tay;
-  - áp cho cả quy tắc `giu`: Expression cũ khác dạng này (vd `降[こう]`, `人[にん]`) → "Sẽ sửa";
+  - quy tắc `giu`: Expression đã có `[ ]` thì giữ (vd âm add-on Tìm tương ứng điền theo từ khi tạo bộ thẻ lọc:
+    `随[ずい]`, `生[せい・う]`); chỉ Expression trống, hoặc quy tắc `lai`, mới theo dạng này;
   - khung phải: nút 1 ★ = đề xuất, rồi đủ âm On, từng âm Kun đứng một mình, cách của pykakasi;
   - chữ KANJIDIC2 không có (bộ thủ, chữ mở rộng): như dưới (pykakasi).
+- `theo_tu.py`: tách âm từng chữ trong từ theo KANJIDIC2 (`独学[どくがく]` → `独[どく] 学[がく]`), dùng bởi add-on Tìm
+  tương ứng (ô `✎ KJ`) để điền Expression / Note_ của thẻ kanji theo các từ trong bộ thẻ lọc.
 - Còn lại (từ nhiều chữ, chữ không có âm): furigana.py, như **Python Fill > Furigana** của TextToImageWebAPI
   (`language_tools.py`):
 - Chưa có `[ ]`: furigana pykakasi từ `Japan` → `漢[かん]`; câu dài: `高[たか]いビルが 多[おお]くなって 木[き]が 少[すく]なくなりました`.

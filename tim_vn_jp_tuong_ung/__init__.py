@@ -7,7 +7,8 @@ Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 t
 - Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn hôm nay / hôm qua / N ngày qua có điểm quên trong một khoảng.
 - Tìm + Tạo (Nghe): lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
 3 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN + JP_KJ | VN_JP + JP_LS: bộ có thẻ JP_VN thì
-kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn.
+kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn. Ô "✎ KJ" cạnh đó: bấm Build xong thì điền Expression
+(âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ) của thẻ JP_KJ (kanji.py).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
@@ -41,12 +42,19 @@ _MAC_DINH = {
     # trường chứa chữ kanji của note JP_KJ; "" = tự dò (trường đầu tiên chỉ có một chữ kanji, không thì
     # trường sắp xếp)
     "truong_kanji": "",
+    # điền thẻ kanji theo từ (ô ✎ KJ): trường có furigana của thẻ từ; Expression / Note_ của note kanji; dạng
+    # khối từ trong Note_: "ruby" (<ruby>, mẫu thẻ hiện {{Note_}} thô) hoặc "goc" (chép nguyên chữ furigana)
+    "truong_doc_tu": "Expression",
+    "kj_expression": "Expression",
+    "kj_note": "Note_",
+    "kj_note_dang": "ruby",
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "dieu_kien_them": [],  # tab Tìm tương ứng: các ô điều kiện thêm, [["and" / "or", điều kiện]]
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
     # tab Tìm tương ứng: loại gốc ("*" = Mọi loại); trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
     "tim_goc": "",
     "tim_tach": [list(_GOP_KEM_KANJI)],  # tab Tìm tương ứng: như moi_tach
+    "tim_dien_kj": "ca",  # ô ✎ KJ: ca / expr / note / khong (kanji.DIEN_KJ)
     # deck chứa mọi bộ thẻ lọc add-on tạo ra (tên đầy đủ "<deck>::<tên bộ lọc>"); "" = ngoài cùng
     "deck_bo_loc": "Daily_JP::復習::Filter",
     "on_dieu_kien": "rated:1",
@@ -71,6 +79,7 @@ _MAC_DINH = {
     # ô tách: mỗi phần một bộ thẻ lọc, gồm các loại từ và tag kanji kèm theo (nằm cùng loại từ đi cặp), vd
     # [["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS"]]; một phần = gộp một bộ; [] = gộp một bộ, không kèm kanji
     "moi_tach": [list(_GOP_KEM_KANJI)],
+    "moi_dien_kj": "ca",  # như tim_dien_kj
     # tab "Tìm theo điểm": cùng các dòng moi_dong, thẻ đã ôn hôm nay / hôm qua / trong diem_ngay ngày qua,
     # điểm trong [diem_tu, diem_den]. diem_thoi_gian: "hom_nay" / "hom_qua" / "n_ngay"; "" = theo diem_ngay
     # (config cũ: 1 = hôm nay, hơn 1 = N ngày qua)
@@ -84,6 +93,7 @@ _MAC_DINH = {
     "diem_so_luong": {},
     "diem_lay_het": [],
     "diem_tach": [list(_GOP_KEM_KANJI)],  # như moi_tach
+    "diem_dien_kj": "ca",  # như tim_dien_kj
 }
 
 

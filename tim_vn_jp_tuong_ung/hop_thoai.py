@@ -40,10 +40,10 @@ from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, 
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai, ten_ngay
 from .hop_thoai_chung import vua_tieu_de
-from .kanji import cac_kanji, kem
+from .kanji import cac_kanji, ham_dien, ke_hoach, kem, xem_truoc
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
-from .tab_the_moi import ChonTach, TabTheMoi
+from .tab_the_moi import ChonDienKJ, ChonTach, TabTheMoi
 from .tab_theo_diem import TabTheoDiem
 from .xoa_bo_loc import mo_xoa_bo_loc
 
@@ -228,6 +228,10 @@ class HopThoaiTimThe(QDialog):
             "theo điểm: chọn lựa chọn không có |."
         )
         qconnect(self.chon_tach.activated, self._doi_tach)
+        # điền Expression / Note_ của thẻ kanji theo từ khi bộ có thẻ kanji đã tạo; cạnh ô tách
+        self.chon_dien = ChonDienKJ(c.get("tim_dien_kj"))
+        self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
+        qconnect(self.chon_dien.activated, self._doi_dien)
         self.nut_xoa_bo_loc = QPushButton("Xoá bộ thẻ lọc…")
         for nut, ham in (
             (self.nut_mo_dich, self._mo_dich),
@@ -240,7 +244,8 @@ class HopThoaiTimThe(QDialog):
         self._bat_nut()
         hang_nut = QHBoxLayout()
         for nut in (
-            self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, self.nut_xoa_bo_loc,
+            self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, self.chon_dien,
+            self.nut_xoa_bo_loc,
         ):
             hang_nut.addWidget(nut)
         hang_nut.addStretch()
@@ -677,7 +682,8 @@ class HopThoaiTimThe(QDialog):
                 chu = f"{chu} ({len(nids)} note{kanji})"
             action = menu.addAction(chu)
             action.setEnabled(bool(nids))
-            action.setToolTip(self._chu_thich(cac_bo, loai_cua, so))
+            goi_y = [self._chu_thich(cac_bo, loai_cua, so), *self._xem_dien(nids, cac_bo)]
+            action.setToolTip("\n".join(x for x in goi_y if x))
             qconnect(action.triggered, lambda _c=False, n=nids, t=ten: self._tao_bo_loc(n, t))
         if not tach:  # theo điểm chỉ khi gộp 1 bộ
             action = menu.addAction("Theo điểm")
@@ -696,7 +702,24 @@ class HopThoaiTimThe(QDialog):
 
     def _doi_tach(self, _i):
         self.c["tim_tach"] = self.chon_tach.luu()
+        self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
         self.luu_cau_hinh(self.c)
+
+    def _doi_dien(self, _i):
+        self.c["tim_dien_kj"] = self.chon_dien.luu()
+        self.luu_cau_hinh(self.c)
+
+    def _xem_dien(self, nids, cac_bo):
+        """Chú thích ✎ KJ của một mục menu (kanji.xem_truoc): Expression / Note_ thẻ kanji sẽ đổi khi tạo."""
+        kieu = self.chon_dien.kieu()
+        cids_kj = [c for _, kj, _, _ in cac_bo for _, t in kj for c in t]
+        if kieu == "khong" or not cids_kj:
+            return []
+        dong = []
+        for k in self._kem_kanji():
+            chu, dong_k = xem_truoc(ke_hoach(k, nids, cids_kj, kieu))
+            dong += [chu.replace("<b>", "").replace("</b>", "").strip(" ·")] + dong_k if chu else []
+        return dong
 
     def _kem_kanji(self):
         """Các loại thẻ kanji đang kèm (theo lựa chọn của ô tách, vd JP_VN + JP_KJ | VN_JP + JP_LS)."""
@@ -749,13 +772,14 @@ class HopThoaiTimThe(QDialog):
             return
         # tên kèm ngày khi không phải hôm nay, vd "Tìm VN hôm qua 08:30", "Tìm VN 7 ngày 08:30"
         ngay = ten_ngay(self.khoang)
-        tao_nhieu_bo_loc(
-            [
-                (_cau_tim(ns, [c for _, t in kj for c in t]), ten_bo_loc("Tìm", t, ngay))
-                for ns, kj, _, t in self._cac_bo(nids, ten)
-            ],
-            parent=self,
-        )
+        kieu, cac_k = self.chon_dien.kieu(), self._kem_kanji()
+        cac_bo = []
+        for ns, kj, _, t in self._cac_bo(nids, ten):
+            cids_kj = [c for _, t_ in kj for c in t_]
+            # âm / Note_ thẻ kanji theo mọi note từ của mục menu (nids), ghi sau khi bộ tạo xong
+            dien = ham_dien(cac_k, nids, cids_kj, kieu, self, theo_the=False)
+            cac_bo.append((_cau_tim(ns, cids_kj), ten_bo_loc("Tìm", t, ngay), dien))
+        tao_nhieu_bo_loc(cac_bo, parent=self)
 
     def _mo_goc(self):
         self._tim_neu_doi()
