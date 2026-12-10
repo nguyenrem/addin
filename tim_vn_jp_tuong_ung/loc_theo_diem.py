@@ -26,12 +26,13 @@ class HopThoaiLocTheoDiem(QDialog):
     """diem: {nid gốc: điểm}; cap: {loại đích: {nid gốc: [nid tương ứng]}}; ten_goc: cách gọi thẻ gốc,
     vd "JP_VN gốc"; dich: [loại đã tìm, theo thứ tự config]; khoang: [[từ, đến, tên file, ý nghĩa]];
     pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"; dat_ten(các loại tương ứng lấy, kem_goc,
-    kj=()): phần tên bộ lọc theo các loại lấy (kj: các loại thẻ kanji có thẻ trong bộ)."""
+    kj=()): phần tên bộ lọc theo các loại lấy (kj: các loại thẻ kanji có thẻ trong bộ); xem_kanji(nids): (chữ HTML thêm
+    sau số note: thẻ kanji kèm, ✎ KJ sẽ đổi; chú thích) như dòng tổng tab Tạo thẻ mới, None = không hiện."""
 
-    def __init__(self, parent, diem, cap, ten_goc, dich, khoang, pham_vi, dat_ten):
+    def __init__(self, parent, diem, cap, ten_goc, dich, khoang, pham_vi, dat_ten, xem_kanji=None):
         super().__init__(parent)
         self.diem, self.cap, self.ten_goc, self.dich, self.khoang = diem, cap, ten_goc, dich, khoang
-        self.dat_ten = dat_ten
+        self.dat_ten, self.xem_kanji = dat_ten, xem_kanji
         # khi bấm Tạo: (nids lấy, ten(kj) = phần tên bộ lọc sau "Tìm"; kj: các loại thẻ kanji có thẻ trong bộ)
         self.ket_qua = None
         self.setWindowTitle("Tạo bộ thẻ lọc theo điểm")
@@ -126,11 +127,13 @@ class HopThoaiLocTheoDiem(QDialog):
 
     def _dem(self, *_):
         goc, lay = self._chon()
+        kj, chu_thich = self.xem_kanji(lay) if self.xem_kanji and lay else ("", "")
         if not (self._loai_lay() or self.o_goc.isChecked()):
             chu = "chưa tích loại thẻ nào để lấy."
         else:
-            chu = f"lấy <b>{len(lay)}</b> note."
+            chu = f"lấy <b>{len(lay)}</b> note{kj}."
         self.dem_nhan.setText(f"<b>{len(goc)}</b> thẻ {html.escape(self.ten_goc)} khớp → {chu}")
+        self.dem_nhan.setToolTip(chu_thich)
         self.nut_tao.setEnabled(bool(lay))
 
     def _tao(self):

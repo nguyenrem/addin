@@ -234,8 +234,10 @@ DIEN_KJ = (
     ("ca", "✎ KJ: Expression + Note_",
      "Bấm Build tạo bộ thẻ lọc có thẻ kanji xong thì ghi vào note kanji (một bước hoàn tác):\n"
      "• Expression = âm của chữ trong các từ đã chọn, đưa về âm gốc, nối ・: 随分 → 随[ずい]; 先生 + 生まれる → "
-     "生[せい・う]; 一緒 → 一[いち]. Chữ không có âm trong từ nào (今日[きょう], 大人[おとな]…) giữ Expression cũ\n"
-     "• Note_ = Expression của các từ có chữ đó, mỗi từ một dòng (khối add-on; chữ khác trong Note_ giữ nguyên)\n"
+     "生[せい・う]; 一緒 → 一[いち]. Từ đọc cả cụm (今日[きょう], 二十日[はつか]…) để nguyên, sau âm riêng: "
+     "今[こん]、 今日[きょう]. Chữ không có furigana trong từ nào giữ Expression cũ\n"
+     "• Note_ = Expression của các từ có chữ đó, mỗi từ một dòng (khối add-on; chữ khác trong Note_ giữ nguyên); "
+     "câu dài chỉ lấy vế có chữ. Trên thẻ: bấm một dòng mở thẻ gốc, từ đọc theo cụm nền cam nhạt\n"
      "Giữ đến lần tạo bộ thẻ lọc sau. Huỷ hộp Build thì không ghi gì"),
     ("expr", "✎ KJ: chỉ Expression", "Chỉ ghi Expression của thẻ kanji (âm trong các từ đã chọn); Note_ để nguyên"),
     ("note", "✎ KJ: chỉ Note_", "Chỉ ghi Note_ của thẻ kanji (Expression của các từ); Expression để nguyên"),
