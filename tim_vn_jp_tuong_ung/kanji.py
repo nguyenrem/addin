@@ -21,6 +21,7 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
 
 import html
 import importlib
+import inspect
 import re
 import unicodedata
 from typing import NamedTuple
@@ -289,6 +290,8 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
     viec, expr, khong_am, nguyen, sua, ghep = [], [], [], [], [], []
     so_note = cat = 0
     ve_co_chu = getattr(tt, "ve_co_chu", None)  # add-on Thẻ kanji bản cũ không có: chép nguyên câu
+    # id note từ trong Note_ (mẫu thẻ bấm vào mở Browser); add-on Thẻ kanji bản cũ không nhận nids
+    co_nid = "nids" in inspect.signature(tt.khoi_note).parameters
     vi_tri = {}
     for nid, mid, flds in mw.col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids_kj)}"):
         ch = k._chu_note.get(nid)
@@ -320,12 +323,13 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
                 khong_am.append(ch)
         if kieu in ("ca", "note") and i_n is not None and i_n < len(cac):
             # thẻ từ không có Expression: chép trường từ (Japan); câu dài: chỉ vế có chữ ch
-            cac_tu = [k._doc_cua[n][0] or k._doc_cua[n][1] for n in tu_cua[ch]]
+            cac_n = list(tu_cua[ch])
+            cac_tu = [k._doc_cua[n][0] or k._doc_cua[n][1] for n in cac_n]
             if ve_co_chu and k.kj_note_cat:
                 ngan = [ve_co_chu(e, ch, k.kj_note_cat) for e in cac_tu]
                 cat += sum(a != b for a, b in zip(cac_tu, ngan))
                 cac_tu = ngan
-            khoi = tt.khoi_note(cac_tu, k.kj_note_dang)
+            khoi = tt.khoi_note(cac_tu, k.kj_note_dang, nids=cac_n) if co_nid else tt.khoi_note(cac_tu, k.kj_note_dang)
             n_moi = tt.gop_note(cac[i_n], khoi)
             if n_moi != cac[i_n]:
                 moi[ten_n] = n_moi

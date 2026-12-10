@@ -525,18 +525,25 @@ def ve_co_chu(expression, chu, toi_da=20):
     return expression
 
 
-def khoi_note(cac_expression, dang="ruby"):
+def khoi_note(cac_expression, dang="ruby", nids=None):
     """Khối Note_ của thẻ kanji: Expression của các thẻ từ, mỗi từ một dòng, không trùng (so chữ thuần); "" nếu không
-    có từ. dang: "ruby" (furigana hiện sẵn) hoặc "goc" (chép nguyên Expression, ngoặc [ ] hiện thô trên thẻ)."""
-    dong, da = [], set()
-    for e in cac_expression:
+    có từ. dang: "ruby" (furigana hiện sẵn) hoặc "goc" (chép nguyên Expression, ngoặc [ ] hiện thô trên thẻ).
+    nids: id note của từng từ, cùng thứ tự với cac_expression; có thì mỗi dòng bọc <span data-nid="…"> (các note ra
+    cùng một dòng: "1,2") để mẫu thẻ JP_KJ bấm vào mở Browser tìm thẻ gốc."""
+    dong, nguon = {}, {}  # khoá (chữ thuần) -> chữ của dòng; khoá -> [nid]
+    for j, e in enumerate(cac_expression):
         e = (e or "").strip()
         khoa = re.sub(r"\s+", "", chu_thuan(_RE_KHOI.sub(" ", e)))
-        if not khoa or khoa in da:
+        if not khoa:
             continue
-        da.add(khoa)
-        dong.append(ruby(e) if dang == "ruby" else re.sub(r"\s+", " ", _RE_KHOI.sub(" ", e)).strip())
-    return f'<div class="{LOP_KHOI}">' + "<br>".join(dong) + "</div>" if dong else ""
+        if khoa not in dong:
+            dong[khoa] = ruby(e) if dang == "ruby" else re.sub(r"\s+", " ", _RE_KHOI.sub(" ", e)).strip()
+        nid = nids[j] if nids is not None and j < len(nids) else None
+        if nid and nid not in nguon.setdefault(khoa, []):
+            nguon[khoa].append(nid)
+    ra = [f'<span data-nid="{",".join(str(n) for n in nguon[k])}">{chu}</span>' if nguon.get(k) else chu
+          for k, chu in dong.items()]
+    return f'<div class="{LOP_KHOI}">' + "<br>".join(ra) + "</div>" if ra else ""
 
 
 def _vi_tri_khoi(note):

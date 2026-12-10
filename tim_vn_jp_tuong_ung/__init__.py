@@ -10,6 +10,7 @@ Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 t
 kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn. Ô "✎ KJ" cạnh đó: bấm Build xong thì điền Expression
 (âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ) của thẻ JP_KJ (kanji.py).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
+Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> mở Browser tìm thẻ gốc.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
@@ -195,5 +196,27 @@ def _them_menu():
     menu.addAction(action)
 
 
+def _mo_the_goc(handled, message, context):
+    """Mẫu thẻ JP_KJ: bấm một dòng Note_ (<span data-nid> do ✎ KJ ghi) -> pycmd("kjtu:<nid>,<nid>") -> mở Browser,
+    tìm các note đó. Note đã bị xoá: báo, không mở."""
+    if not isinstance(message, str) or not message.startswith("kjtu:"):
+        return handled
+    nids = [int(n) for n in message[5:].split(",") if n.strip().isdigit()]
+    if mw.col is None or not nids:
+        return (True, None)
+    from anki.utils import ids2str
+    from aqt.utils import tooltip
+
+    con = mw.col.db.list(f"select id from notes where id in {ids2str(nids)}")
+    if not con:
+        tooltip("Note gốc của dòng này không còn (đã xoá).")
+        return (True, None)
+    import aqt
+
+    aqt.dialogs.open("Browser", mw).search_for("nid:" + ",".join(str(n) for n in con))
+    return (True, None)
+
+
 _them_menu()
 gui_hooks.profile_will_close.append(_dong)
+gui_hooks.webview_did_receive_js_message.append(_mo_the_goc)
