@@ -35,12 +35,13 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   KANJIDIC2 ghi liền (`其[そ]の` -> `其[その]`, `訳[わ]け` -> `訳[わけ]`), cụm một chữ sát cụm khác
   (`大[おと] 人[な]しい` -> `大人[おとな]`). Vẫn không tách được (熟字訓 今日, 大人, 部屋; 当て字 檸檬[レモン]…) thì
   **để nguyên cụm**, sau âm riêng, ngăn bằng `、 `: `今[こん]、 今日[きょう]`, `部[ぶ]、 部屋[へや]`. Chỉ có cụm để
-  nguyên thì đầu là âm riêng trong Expression cũ (không có: âm đứng một mình KANJIDIC2): `昨[さく]、 昨日[きのう]`.
-  Chữ không có furigana trong từ nào thì giữ Expression cũ.
+  nguyên thì đầu là âm đứng một mình KANJIDIC2: `昨[さく]、 昨日[きのう]`, `西[にし]、 西瓜[すいか]`. Chữ không có
+  furigana trong từ nào: cũng âm đứng một mình KANJIDIC2 (không có thì để trống).
 - **Note_** (`kj_note`) = Expression của các từ có chữ đó (thẻ từ không có Expression: trường `truong_tu`), mỗi từ
-  một dòng, không trùng, trong khối `<div class="kj-tu">`; lần lọc sau thay khối đó, chữ khác trong Note_ giữ
-  nguyên (khối thêm vào cuối). `kj_note_dang`: `ruby` (mặc định, furigana thành `<ruby>` vì mẫu thẻ JP_KJ hiện
+  một dòng, không trùng, trong khối `<div class="kj-tu">`. `kj_note_dang`: `ruby` (mặc định, furigana thành `<ruby>` vì mẫu thẻ JP_KJ hiện
   `{{Note_}}` thô) hoặc `goc` (chép nguyên `随[ずい] 分[ぶん]`).
+- **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_ theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
+  chữ tự gõ trong Note_). Note kanji không có từ nào trong bộ thẻ lọc thì không đổi, giữ đến lần lọc sau.
 - **Câu dài trong Note_** (`kj_note_cat`, mặc định `20`): Expression của từ dài hơn n chữ (không tính cách đọc, dấu
   cách) thì chỉ lấy **vế có chữ kanji đó**, không phải cả câu. `0` = chép nguyên câu.
   - cắt ở `、 。 ， ！ ？ ； ： …`, xuống dòng (không cắt ở dấu cách); không cắt trong `[ ]`, không cắt `7,600円`, `10:30`;
@@ -54,8 +55,11 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   khác; bấm dòng khác thì đổi thẻ trong cùng cửa sổ); Shift + bấm → Browser tìm `nid:…`. AnkiDroid: chạm → khung xem
   trước trong thẻ (Expression, cách đọc + nghe, nghĩa VI / EN, Note_; `ankiSearchCardWithCallback`), nút "Mở Card
   Browser". AnkiDroid chặn mặc định, không hỏi: bật Cài đặt › Tuỳ chọn nâng cao › Bảo mật › "Globally allow
-  dangerous JavaScript APIs" (cho mọi thẻ / mẫu thẻ đọc và sửa bộ sưu tập; chỉ bật khi tin mọi mẫu thẻ đang có). iPhone / AnkiWeb: không bấm được. Dòng cũ (lọc trước khi
-  có tính năng này) chưa có nid: lọc lại ✎ KJ.
+  dangerous JavaScript APIs" (cho mọi thẻ / mẫu thẻ đọc và sửa bộ sưu tập; chỉ bật khi tin mọi mẫu thẻ đang có).
+  Nút "Mở Card Browser" tìm trong mọi bộ thẻ (`ankiSearchCard` của AnkiDroid chỉ tìm trong bộ thẻ Browser đang chọn):
+  mẫu thẻ mở CardBrowser bằng intent kèm `all_decks`, cần bật thêm "Allow cards to launch other apps" cùng mục Bảo
+  mật (thẻ mở được app khác); chưa bật thì khung báo cách bật + nút mở kiểu cũ. iPhone / AnkiWeb: không bấm được.
+  Dòng cũ (lọc trước khi có tính năng này) chưa có nid: lọc lại ✎ KJ.
 - **Từ đọc chữ đó theo cụm** (熟字訓 / 当て字, vd `二十日[はつか]`, `今日[きょう]` trên thẻ 日): dòng Note_ có
   `data-cum="1"`, mẫu thẻ tô nền cam nhạt. Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau `、` của Expression.
 
