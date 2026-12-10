@@ -52,8 +52,9 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
 - **Bấm một dòng Note_ → xem trước thẻ gốc**: mỗi dòng mang `data-nid` = note của từ đó (nhiều note cùng câu: gộp
   `nid:1,2`). Anki máy tính: bấm → cửa sổ Preview của Anki hiện thẻ gốc (đúng mẫu thẻ; nút < > lật mặt, sang thẻ
   khác; bấm dòng khác thì đổi thẻ trong cùng cửa sổ); Shift + bấm → Browser tìm `nid:…`. AnkiDroid: chạm → khung xem
-  trước trong thẻ (Expression, cách đọc + nghe, nghĩa VI / EN, Note_; `ankiSearchCardWithCallback`, AnkiDroid hỏi
-  quyền đọc bộ sưu tập lần đầu), nút "Mở Card Browser". iPhone / AnkiWeb: không bấm được. Dòng cũ (lọc trước khi
+  trước trong thẻ (Expression, cách đọc + nghe, nghĩa VI / EN, Note_; `ankiSearchCardWithCallback`), nút "Mở Card
+  Browser". AnkiDroid chặn mặc định, không hỏi: bật Cài đặt › Tuỳ chọn nâng cao › Bảo mật › "Globally allow
+  dangerous JavaScript APIs" (cho mọi thẻ / mẫu thẻ đọc và sửa bộ sưu tập; chỉ bật khi tin mọi mẫu thẻ đang có). iPhone / AnkiWeb: không bấm được. Dòng cũ (lọc trước khi
   có tính năng này) chưa có nid: lọc lại ✎ KJ.
 - **Từ đọc chữ đó theo cụm** (熟字訓 / 当て字, vd `二十日[はつか]`, `今日[きょう]` trên thẻ 日): dòng Note_ có
   `data-cum="1"`, mẫu thẻ tô nền cam nhạt. Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau `、` của Expression.
