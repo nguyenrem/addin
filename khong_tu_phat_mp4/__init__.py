@@ -1,4 +1,4 @@
-"""Không tự phát video ở mặt chọn của các kiểu note chọn (mặc định: mặt trước Japanese_JP-VN, Japanese_VN-JP).
+"""Không tự phát video ở mặt chọn của các kiểu note chọn (mặc định: hai mặt Japanese_JP-VN, Japanese_VN-JP).
 
 Anki tự phát mọi thẻ [sound:] trên mặt thẻ, kể cả video; template không chặn được. Add-on bỏ video khỏi danh sách
 tự phát qua hook av_player_will_play_tags. Bấm nút phát hoặc phím R vẫn phát được: hook này không chạy khi phát lại.
@@ -15,7 +15,7 @@ MAT = {"question": "truoc", "answer": "sau"}
 
 def _cau_hinh():
     c = mw.addonManager.getConfig(__name__) or {}
-    return (set(c.get("kieu_note", [])), set(c.get("mat", ["truoc"])),
+    return (set(c.get("kieu_note", [])), set(c.get("mat", ["truoc", "sau"])),
             {d.lower().lstrip(".") for d in c.get("duoi_video", [])})
 
 
