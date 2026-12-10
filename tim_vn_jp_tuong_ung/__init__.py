@@ -48,6 +48,7 @@ _MAC_DINH = {
     "kj_expression": "Expression",
     "kj_note": "Note_",
     "kj_note_dang": "ruby",
+    "kj_note_cat": 20,  # câu dài hơn n chữ trong Note_: chỉ lấy vế có chữ kanji; 0 = chép nguyên câu
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "dieu_kien_them": [],  # tab Tìm tương ứng: các ô điều kiện thêm, [["and" / "or", điều kiện]]
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],

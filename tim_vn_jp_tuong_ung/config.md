@@ -41,6 +41,14 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   một dòng, không trùng, trong khối `<div class="kj-tu">`; lần lọc sau thay khối đó, chữ khác trong Note_ giữ
   nguyên (khối thêm vào cuối). `kj_note_dang`: `ruby` (mặc định, furigana thành `<ruby>` vì mẫu thẻ JP_KJ hiện
   `{{Note_}}` thô) hoặc `goc` (chép nguyên `随[ずい] 分[ぶん]`).
+- **Câu dài trong Note_** (`kj_note_cat`, mặc định `20`): Expression của từ dài hơn n chữ (không tính cách đọc, dấu
+  cách) thì chỉ lấy **vế có chữ kanji đó**, không phải cả câu. `0` = chép nguyên câu.
+  - cắt ở `、 。 ， ！ ？ ； ： …`, xuống dòng, dấu cách toàn góc; không cắt trong `[ ]`, không cắt `7,600円`, `10:30`;
+  - vế đầu tiên có chữ: `…慣[な]れているので、このヘルメットだとちょっと 寒[さむ]いです。` → thẻ 慣: vế trước `、`,
+    thẻ 寒: `このヘルメットだとちょっと 寒[さむ]いです`;
+  - bỏ ngoặc lẻ ở hai đầu vế (`「こっちへ来て！」と言いました` → thẻ 来: `こっちへ来て`), bỏ dấu câu cuối, thẻ HTML;
+  - từ / câu ngắn (≤ n chữ) giữ nguyên, kể cả có `、`: `ここに「禁煙」と書いてあります。`;
+  - hai câu cho ra cùng vế: một dòng; vế có chữ mà vẫn dài (không có dấu câu) thì giữ cả vế.
 
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`

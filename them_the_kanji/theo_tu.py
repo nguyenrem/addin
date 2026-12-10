@@ -470,6 +470,61 @@ def ruby(expression):
     return _RE_FURI.sub(doi, chu)
 
 
+# chỗ cắt vế của câu dài: dấu câu, xuống dòng. Không cắt ở dấu cách: dấu cách là ranh giới furigana, dấu cách
+# toàn góc là khoảng cách giữa từ trong giáo trình (神戸[こうべ]の　あおい 美術館[びじゅつかん]は…)
+_DAU_VE = "、。，,！？!?；;：:…‥\n"
+_MO_NGOAC, _DONG_NGOAC = "「『（(【〈《“‘", "」』）)】〉》”’"
+_RE_DOC = re.compile(r"\[[^\]]*\]")
+
+
+def _bo_doc(chu):
+    """Bỏ cách đọc [ … ] và dấu cách: chữ hiện trên thẻ."""
+    return re.sub(r"\s+", "", _RE_DOC.sub("", chu))
+
+
+def _bo_ngoac_le(ve):
+    """Bỏ ngoặc lẻ ở hai đầu vế sau khi cắt: 「こっちへ来て -> こっちへ来て, 」と言いました -> と言いました."""
+    while ve:
+        dau, cuoi = ve[0], ve[-1]
+        if dau in _DONG_NGOAC or (dau in _MO_NGOAC and _DONG_NGOAC[_MO_NGOAC.index(dau)] not in ve):
+            ve = ve[1:].strip()
+        elif cuoi in _MO_NGOAC or (cuoi in _DONG_NGOAC and _MO_NGOAC[_DONG_NGOAC.index(cuoi)] not in ve):
+            ve = ve[:-1].strip()
+        else:
+            break
+    return ve
+
+
+def ve_co_chu(expression, chu, toi_da=20):
+    """Câu dài trong Note_ của thẻ kanji -> chỉ vế có chữ `chu`. Expression dài hơn `toi_da` chữ (không tính cách đọc,
+    dấu cách) thì cắt ở 、 。 ， ！ ？ ； ： … và xuống dòng (không cắt trong [ ], ở dấu cách, ở dấu phẩy / dấu hai
+    chấm giữa hai chữ số: 7,600円, 10:30), lấy vế đầu tiên có `chu`, bỏ ngoặc lẻ 「」『』（）… ở hai đầu và thẻ HTML.
+    Ngắn, không vế nào có `chu`, hoặc toi_da <= 0: trả nguyên Expression.
+    Vd câu "…慣[な]れているので、このヘルメットだとちょっと 寒[さむ]いです。": 慣 -> vế trước 、; 寒 -> vế sau 、."""
+    if not chu or not toi_da or toi_da <= 0:
+        return expression
+    e = chu_thuan(_RE_KHOI.sub("\n", expression or "")).replace("\u00a0", " ")
+    if len(_bo_doc(e)) <= toi_da:
+        return expression
+    cac_ve, dau, trong = [], 0, False
+    for i, c in enumerate(e):
+        if c == "[":
+            trong = True
+        elif c == "]":
+            trong = False
+        elif not trong and c in _DAU_VE:
+            if c in ",，:：" and e[i - 1: i].isdigit() and e[i + 1: i + 2].isdigit():  # 7,600円, 10:30
+                continue
+            cac_ve.append(e[dau:i])
+            dau = i + 1
+    cac_ve.append(e[dau:])
+    for ve in cac_ve:
+        ve = _bo_ngoac_le(ve.strip())
+        if chu in _bo_doc(ve):
+            return ve
+    return expression
+
+
 def khoi_note(cac_expression, dang="ruby"):
     """Khối Note_ của thẻ kanji: Expression của các thẻ từ, mỗi từ một dòng, không trùng (so chữ thuần); "" nếu không
     có từ. dang: "ruby" (furigana hiện sẵn) hoặc "goc" (chép nguyên Expression, ngoặc [ ] hiện thô trên thẻ)."""

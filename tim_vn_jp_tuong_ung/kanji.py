@@ -71,6 +71,11 @@ class KanjiKem:
         self.kj_expression = c.get("kj_expression") or "Expression"
         self.kj_note = c.get("kj_note") or "Note_"
         self.kj_note_dang = "goc" if c.get("kj_note_dang") == "goc" else "ruby"
+        # câu dài hơn n chữ trong Note_: chỉ lấy vế có chữ kanji (0 = chép nguyên câu)
+        try:
+            self.kj_note_cat = max(0, int(c.get("kj_note_cat", 20)))
+        except (TypeError, ValueError):
+            self.kj_note_cat = 20
         # tên ngắn trong tên bộ thẻ lọc, như ten_loai: JP_KJ -> KJ (JP đã là của JP_VN)
         moi = [*cac_loai(c), *((c.get(k) or "").strip() for k, _ in CAP_KANJI)]
         self.ngan = ten_loai([self.kj], list(dict.fromkeys(t for t in moi if t))) if self.kj else ""
@@ -262,6 +267,7 @@ class KeHoach(NamedTuple):
     nguyen: list  # cụm để nguyên (không tách được), vd ["今日[きょう]"]
     sua: list  # [(cụm gốc, cụm đã ghép)]: nghi lỗi dữ liệu, nên sửa note từ
     ghep: list  # [(cụm gốc, kết quả)]: okurigana đứng ngoài đã ghép, vd ("其[そ]の", "其[その]")
+    cat: int = 0  # số câu dài chỉ lấy vế có chữ kanji (kj_note_cat)
 
 
 def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
@@ -281,7 +287,8 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
     nids_kj = list(dict.fromkeys(n for (n,) in mw.col.db.execute(
         f"select nid from cards where id in {ids2str(cids_kj)}")))
     viec, expr, khong_am, nguyen, sua, ghep = [], [], [], [], [], []
-    so_note = 0
+    so_note = cat = 0
+    ve_co_chu = getattr(tt, "ve_co_chu", None)  # add-on Thẻ kanji bản cũ không có: chép nguyên câu
     vi_tri = {}
     for nid, mid, flds in mw.col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids_kj)}"):
         ch = k._chu_note.get(nid)
@@ -312,15 +319,20 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
             elif ch not in khong_am:
                 khong_am.append(ch)
         if kieu in ("ca", "note") and i_n is not None and i_n < len(cac):
-            # thẻ từ không có Expression: chép trường từ (Japan)
-            khoi = tt.khoi_note([k._doc_cua[n][0] or k._doc_cua[n][1] for n in tu_cua[ch]], k.kj_note_dang)
+            # thẻ từ không có Expression: chép trường từ (Japan); câu dài: chỉ vế có chữ ch
+            cac_tu = [k._doc_cua[n][0] or k._doc_cua[n][1] for n in tu_cua[ch]]
+            if ve_co_chu and k.kj_note_cat:
+                ngan = [ve_co_chu(e, ch, k.kj_note_cat) for e in cac_tu]
+                cat += sum(a != b for a, b in zip(cac_tu, ngan))
+                cac_tu = ngan
+            khoi = tt.khoi_note(cac_tu, k.kj_note_dang)
             n_moi = tt.gop_note(cac[i_n], khoi)
             if n_moi != cac[i_n]:
                 moi[ten_n] = n_moi
                 so_note += 1
         if moi:
             viec.append((nid, moi))
-    return KeHoach(viec, expr, so_note, khong_am, nguyen, sua, ghep)
+    return KeHoach(viec, expr, so_note, khong_am, nguyen, sua, ghep, cat)
 
 
 def xem_truoc(kh):
@@ -334,6 +346,8 @@ def xem_truoc(kh):
         dong += ["  ".join(f"{e_moi}" for _, _, e_moi in kh.expr[i: i + 12]) for i in range(0, len(kh.expr), 12)]
     if kh.so_note:
         dong.append(f"✎ Note_ sẽ đổi: {kh.so_note} note kanji (Expression của các từ có chữ đó)")
+    if kh.cat:
+        dong.append(f"✂ Câu dài: chỉ lấy vế có chữ kanji (cắt ở 、。！？…) ({kh.cat} câu)")
     if kh.nguyen:
         dong.append(f"Cụm để nguyên (熟字訓 / 当て字, không tách được theo âm KANJIDIC2) ({len(kh.nguyen)}):")
         dong += ["  ".join(kh.nguyen[i: i + 10]) for i in range(0, len(kh.nguyen), 10)]
