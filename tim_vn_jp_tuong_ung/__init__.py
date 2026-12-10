@@ -10,7 +10,8 @@ Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 t
 kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn. Ô "✎ KJ" cạnh đó: bấm Build xong thì điền Expression
 (âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ) của thẻ JP_KJ (kanji.py).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
-Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> mở Browser tìm thẻ gốc.
+Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
+gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
@@ -197,11 +198,14 @@ def _them_menu():
 
 
 def _mo_the_goc(handled, message, context):
-    """Mẫu thẻ JP_KJ: bấm một dòng Note_ (<span data-nid> do ✎ KJ ghi) -> pycmd("kjtu:<nid>,<nid>") -> mở Browser,
-    tìm các note đó. Note đã bị xoá: báo, không mở."""
+    """Mẫu thẻ JP_KJ: bấm một dòng Note_ (<span data-nid> do ✎ KJ ghi) -> pycmd("kjtu:<nid>,<nid>") -> cửa sổ Preview
+    hiện thẻ gốc (xem_the_goc); Shift + bấm -> pycmd("kjtu:b:<nid>,…") -> mở Browser tìm các note đó. Note đã bị
+    xoá: báo, không mở."""
     if not isinstance(message, str) or not message.startswith("kjtu:"):
         return handled
-    nids = [int(n) for n in message[5:].split(",") if n.strip().isdigit()]
+    phan = message[5:]
+    mo_browser = phan.startswith("b:")
+    nids = [int(n) for n in phan[2 if mo_browser else 0:].split(",") if n.strip().isdigit()]
     if mw.col is None or not nids:
         return (True, None)
     from anki.utils import ids2str
@@ -211,6 +215,17 @@ def _mo_the_goc(handled, message, context):
     if not con:
         tooltip("Note gốc của dòng này không còn (đã xoá).")
         return (True, None)
+    con.sort(key=nids.index)
+    if not mo_browser:
+        try:
+            from .xem_the_goc import xem
+
+            if xem(con):
+                return (True, None)
+        except Exception:  # bản Anki khác không có Preview như mong đợi: mở Browser
+            import traceback
+
+            traceback.print_exc()
     import aqt
 
     aqt.dialogs.open("Browser", mw).search_for("nid:" + ",".join(str(n) for n in con))

@@ -49,9 +49,12 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   - bỏ ngoặc lẻ ở hai đầu vế (`「こっちへ来て！」と言いました` → thẻ 来: `こっちへ来て`), bỏ dấu câu cuối, thẻ HTML;
   - từ / câu ngắn (≤ n chữ) giữ nguyên, kể cả có `、`: `ここに「禁煙」と書いてあります。`;
   - hai câu cho ra cùng vế: một dòng; vế có chữ mà vẫn dài (không có dấu câu) thì giữ cả vế.
-- **Bấm một dòng Note_ → mở thẻ gốc**: mỗi dòng mang `data-nid` = note của từ đó (nhiều note cùng câu: gộp
-  `nid:1,2`). Bấm trên Anki máy tính → mở Browser tìm `nid:…`; AnkiDroid (2.18+) → Card Browser
-  (`ankiSearchCard`). iPhone / AnkiWeb: không bấm được. Dòng cũ (lọc trước bản này) chưa có nid: lọc lại ✎ KJ.
+- **Bấm một dòng Note_ → xem trước thẻ gốc**: mỗi dòng mang `data-nid` = note của từ đó (nhiều note cùng câu: gộp
+  `nid:1,2`). Anki máy tính: bấm → cửa sổ Preview của Anki hiện thẻ gốc (đúng mẫu thẻ; nút < > lật mặt, sang thẻ
+  khác; bấm dòng khác thì đổi thẻ trong cùng cửa sổ); Shift + bấm → Browser tìm `nid:…`. AnkiDroid: chạm → khung xem
+  trước trong thẻ (Expression, cách đọc + nghe, nghĩa VI / EN, Note_; `ankiSearchCardWithCallback`, AnkiDroid hỏi
+  quyền đọc bộ sưu tập lần đầu), nút "Mở Card Browser". iPhone / AnkiWeb: không bấm được. Dòng cũ (lọc trước khi
+  có tính năng này) chưa có nid: lọc lại ✎ KJ.
 - **Từ đọc chữ đó theo cụm** (熟字訓 / 当て字, vd `二十日[はつか]`, `今日[きょう]` trên thẻ 日): dòng Note_ có
   `data-cum="1"`, mẫu thẻ tô nền cam nhạt. Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau `、` của Expression.
 
