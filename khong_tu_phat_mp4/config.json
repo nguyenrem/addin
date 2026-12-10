@@ -1,0 +1,5 @@
+{
+    "kieu_note": ["Japanese_JP-VN", "Japanese_VN-JP"],
+    "mat": ["truoc"],
+    "duoi_video": ["mp4", "mov", "mkv", "webm", "mpg", "mpeg"]
+}
