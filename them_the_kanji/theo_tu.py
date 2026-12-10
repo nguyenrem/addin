@@ -525,12 +525,14 @@ def ve_co_chu(expression, chu, toi_da=20):
     return expression
 
 
-def khoi_note(cac_expression, dang="ruby", nids=None):
+def khoi_note(cac_expression, dang="ruby", nids=None, chu=None):
     """Khối Note_ của thẻ kanji: Expression của các thẻ từ, mỗi từ một dòng, không trùng (so chữ thuần); "" nếu không
     có từ. dang: "ruby" (furigana hiện sẵn) hoặc "goc" (chép nguyên Expression, ngoặc [ ] hiện thô trên thẻ).
     nids: id note của từng từ, cùng thứ tự với cac_expression; có thì mỗi dòng bọc <span data-nid="…"> (các note ra
-    cùng một dòng: "1,2") để mẫu thẻ JP_KJ bấm vào mở Browser tìm thẻ gốc."""
-    dong, nguon = {}, {}  # khoá (chữ thuần) -> chữ của dòng; khoá -> [nid]
+    cùng một dòng: "1,2") để mẫu thẻ JP_KJ bấm vào mở Browser tìm thẻ gốc.
+    chu: chữ kanji của thẻ; từ đọc chữ đó theo cụm (熟字訓 / 当て字, vd 二十日[はつか] của 日) thì dòng có
+    data-cum="1" (mẫu thẻ tô nền khác). Dòng gộp từ nhiều từ: theo từ đang hiện (từ đầu)."""
+    dong, nguon, cum = {}, {}, set()  # khoá (chữ thuần) -> chữ của dòng; khoá -> [nid]; khoá dòng đọc theo cụm
     for j, e in enumerate(cac_expression):
         e = (e or "").strip()
         khoa = re.sub(r"\s+", "", chu_thuan(_RE_KHOI.sub(" ", e)))
@@ -538,11 +540,16 @@ def khoi_note(cac_expression, dang="ruby", nids=None):
             continue
         if khoa not in dong:
             dong[khoa] = ruby(e) if dang == "ruby" else re.sub(r"\s+", " ", _RE_KHOI.sub(" ", e)).strip()
+            if chu and am_trong_tu(e).cum.get(chu):
+                cum.add(khoa)
         nid = nids[j] if nids is not None and j < len(nids) else None
         if nid and nid not in nguon.setdefault(khoa, []):
             nguon[khoa].append(nid)
-    ra = [f'<span data-nid="{",".join(str(n) for n in nguon[k])}">{chu}</span>' if nguon.get(k) else chu
-          for k, chu in dong.items()]
+    ra = []
+    for k, d in dong.items():
+        thuoc = (f' data-nid="{",".join(str(n) for n in nguon[k])}"' if nguon.get(k) else "") + \
+                (' data-cum="1"' if k in cum else "")
+        ra.append(f"<span{thuoc}>{d}</span>" if thuoc else d)
     return f'<div class="{LOP_KHOI}">' + "<br>".join(ra) + "</div>" if ra else ""
 
 

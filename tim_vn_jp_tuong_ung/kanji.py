@@ -290,8 +290,10 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
     viec, expr, khong_am, nguyen, sua, ghep = [], [], [], [], [], []
     so_note = cat = 0
     ve_co_chu = getattr(tt, "ve_co_chu", None)  # add-on Thẻ kanji bản cũ không có: chép nguyên câu
-    # id note từ trong Note_ (mẫu thẻ bấm vào mở Browser); add-on Thẻ kanji bản cũ không nhận nids
-    co_nid = "nids" in inspect.signature(tt.khoi_note).parameters
+    # Note_: id note từ (mẫu thẻ bấm vào mở Browser), chữ của thẻ (dòng đọc theo cụm tô nền khác);
+    # add-on Thẻ kanji bản cũ không nhận nids / chu
+    tham_so = inspect.signature(tt.khoi_note).parameters
+    co_nid, co_chu = "nids" in tham_so, "chu" in tham_so
     vi_tri = {}
     for nid, mid, flds in mw.col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids_kj)}"):
         ch = k._chu_note.get(nid)
@@ -329,7 +331,8 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
                 ngan = [ve_co_chu(e, ch, k.kj_note_cat) for e in cac_tu]
                 cat += sum(a != b for a, b in zip(cac_tu, ngan))
                 cac_tu = ngan
-            khoi = tt.khoi_note(cac_tu, k.kj_note_dang, nids=cac_n) if co_nid else tt.khoi_note(cac_tu, k.kj_note_dang)
+            them = {**({"nids": cac_n} if co_nid else {}), **({"chu": ch} if co_chu else {})}
+            khoi = tt.khoi_note(cac_tu, k.kj_note_dang, **them)
             n_moi = tt.gop_note(cac[i_n], khoi)
             if n_moi != cac[i_n]:
                 moi[ten_n] = n_moi

@@ -52,6 +52,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
 - **Bấm một dòng Note_ → mở thẻ gốc**: mỗi dòng mang `data-nid` = note của từ đó (nhiều note cùng câu: gộp
   `nid:1,2`). Bấm trên Anki máy tính → mở Browser tìm `nid:…`; AnkiDroid (2.18+) → Card Browser
   (`ankiSearchCard`). iPhone / AnkiWeb: không bấm được. Dòng cũ (lọc trước bản này) chưa có nid: lọc lại ✎ KJ.
+- **Từ đọc chữ đó theo cụm** (熟字訓 / 当て字, vd `二十日[はつか]`, `今日[きょう]` trên thẻ 日): dòng Note_ có
+  `data-cum="1"`, mẫu thẻ tô nền cam nhạt. Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau `、` của Expression.
 
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`
