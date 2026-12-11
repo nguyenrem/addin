@@ -1,7 +1,7 @@
 """Phần xử lý chính (không giao diện): tìm note trùng hệt nhau và xoá bản thừa.
 
-Hai note "trùng hệt" khi cùng kiểu note và mọi trường giống nhau từng kí tự: đúng là "+N note giống" trên preview
-thẻ gốc của JP_KJ. Tag và lịch ôn không tính.
+Hai note "trùng hệt" khi cùng kiểu note và mọi trường giống nhau từng kí tự. Tag và lịch ôn không tính. Các note
+tương ứng khác kiểu (JP-VN / VN-JP / JP-LS cùng một từ, "+N thẻ cùng nội dung" trên preview thẻ gốc) không phải trùng.
 
 Xoá: mỗi nhóm giữ một note; tag của note bị xoá gộp vào note giữ; danh sách data-nid="…" (dòng Note_ của thẻ
 kanji) trỏ tới note bị xoá đổi sang note giữ. Tất cả là một bước Undo.
