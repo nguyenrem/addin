@@ -77,8 +77,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
     từ = note thuộc kiểu note của các note mang tag JP_VN / VN_JP / JP_LS (kể cả note cùng kiểu thiếu tag);
   - câu dài: chỉ vế có chữ, như trên (`kj_note_cat`); bấm dòng cũng mở thẻ gốc;
   - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
-  Trên thẻ: có cả hai khối thì mỗi khối một dòng tiêu đề nhỏ, `Đang ôn` (ô xanh ngọc) và `Đã học nhiều` (ô xanh
-  dương nhạt).
+  Trên thẻ: hai khối ngăn bằng một vạch kẻ mảnh (không có chữ tiêu đề); ô của các từ đang ôn xanh ngọc, ô của
+  các từ đã học nhiều xanh dương nhạt.
 
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`
