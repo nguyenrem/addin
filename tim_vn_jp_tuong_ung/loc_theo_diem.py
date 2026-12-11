@@ -25,15 +25,15 @@ from .tab_on_hom_nay import _chu_so, _so
 class HopThoaiLocTheoDiem(QDialog):
     """diem: {nid gốc: điểm}; cap: {loại đích: {nid gốc: [nid tương ứng]}}; ten_goc: cách gọi thẻ gốc,
     vd "JP_VN gốc"; dich: [loại đã tìm, theo thứ tự config]; khoang: [[từ, đến, tên file, ý nghĩa]];
-    pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"; dat_ten(các loại tương ứng lấy, kem_goc,
-    kj=()): phần tên bộ lọc theo các loại lấy (kj: các loại thẻ kanji có thẻ trong bộ); xem_kanji(nids): (chữ HTML thêm
+    pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"; dat_ten(các loại tương ứng lấy, kem_goc): phần
+    tên bộ lọc theo các loại lấy (bộ thẻ kanji riêng: hop_thoai._cac_bo); xem_kanji(nids): (chữ HTML thêm
     sau số note: thẻ kanji kèm, ✎ KJ sẽ đổi; chú thích) như dòng tổng tab Tạo thẻ mới, None = không hiện."""
 
     def __init__(self, parent, diem, cap, ten_goc, dich, khoang, pham_vi, dat_ten, xem_kanji=None):
         super().__init__(parent)
         self.diem, self.cap, self.ten_goc, self.dich, self.khoang = diem, cap, ten_goc, dich, khoang
         self.dat_ten, self.xem_kanji = dat_ten, xem_kanji
-        # khi bấm Tạo: (nids lấy, ten(kj) = phần tên bộ lọc sau "Tìm"; kj: các loại thẻ kanji có thẻ trong bộ)
+        # khi bấm Tạo: (nids lấy, phần tên bộ lọc sau "Tìm")
         self.ket_qua = None
         self.setWindowTitle("Tạo bộ thẻ lọc theo điểm")
 
@@ -141,12 +141,8 @@ class HopThoaiLocTheoDiem(QDialog):
         if not lay:
             return
         # phần tên bộ lọc sau "Tìm", vd "VN 3.txt ≥4.5" (khoảng trùng nút chọn nhanh), "JP gốc 0-2",
-        # "JP+LS 0-1", "chéo JP+VN+LS 2.txt 2.5-4"; kèm thẻ kanji: "JP+KJ gốc 0-2"
-        loai_lay, kem_goc, dat_ten = self._loai_lay(), self.o_goc.isChecked(), self.dat_ten
+        # "JP+LS 0-1", "chéo JP+VN+LS 2.txt 2.5-4"; bộ thẻ kanji riêng: "KJ JP gốc 0-2"
         khoang = ten_khoang(*self._khoang(), self.khoang)
-
-        def ten(kj=()):
-            return " ".join(p for p in (dat_ten(loai_lay, kem_goc, kj=kj), khoang) if p)
-
+        ten = " ".join(p for p in (self.dat_ten(self._loai_lay(), self.o_goc.isChecked()), khoang) if p)
         self.ket_qua = (lay, ten)
         self.accept()

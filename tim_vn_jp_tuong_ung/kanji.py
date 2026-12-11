@@ -1,10 +1,10 @@
-"""Thẻ kanji đi kèm thẻ từ, cho 3 tab tạo bộ thẻ lọc: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm.
+"""Thẻ kanji kèm thẻ từ, cho 3 tab tạo bộ thẻ lọc: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm.
 
-Mỗi note kanji là một chữ kanji duy nhất. Thẻ kanji đi cặp với một loại từ (CAP_KANJI): JP_KJ (tag config
-tag_jp_kj) với JP_VN. Khi bộ thẻ lọc có thẻ của loại từ đi cặp, add-on lấy mọi chữ
-kanji (không trùng) trong các thẻ từ đã chọn (mọi loại: JP_VN, VN_JP, JP_LS; đọc ở trường truong_tu, mặc định
-Japan), rồi thêm thẻ kanji của các chữ đó vào cùng bộ với loại từ đi cặp. Thẻ kanji lấy mọi trạng thái (mới hay
-đã học), trừ thẻ suspend/bury.
+Mỗi note kanji là một chữ kanji duy nhất (loại thẻ kanji: LOAI_KANJI, JP_KJ = tag config tag_jp_kj). Thẻ kanji luôn là
+một bộ thẻ lọc riêng, không chung bộ với loại từ nào: khi ô tách có phần JP_KJ (vd JP_VN | VN_JP + JP_LS | JP_KJ),
+add-on lấy mọi chữ kanji (không trùng) trong các thẻ từ đã chọn (mọi loại: JP_VN, VN_JP, JP_LS; đọc ở trường
+truong_tu, mặc định Japan), rồi thẻ kanji của các chữ đó thành bộ thẻ lọc riêng. Thẻ kanji lấy mọi trạng thái (mới
+hay đã học), trừ thẻ suspend/bury.
 
 Chữ của một note kanji: trường truong_kanji (chữ kanji đầu tiên trong đó), hoặc khi để trống / kiểu note không có
 trường đó: trường đầu tiên chỉ chứa đúng một chữ kanji, không có thì chữ kanji đầu tiên của trường sắp xếp.
@@ -41,8 +41,8 @@ from .hop_thoai_chung import cac_loai, ten_loai
 # chữ Hán: CJK Unified Ideographs, mở rộng A, chữ tương thích, mở rộng B trở đi (không tính 々)
 _RE_KANJI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f]")
 _RE_THE = re.compile(r"<[^>]*>")
-# (khoá config tag thẻ kanji, khoá tag loại từ đi cặp)
-CAP_KANJI = (("tag_jp_kj", "tag_jp_vn"),)
+# khoá config tag của các loại thẻ kanji (mỗi loại một bộ thẻ lọc riêng)
+LOAI_KANJI = ("tag_jp_kj",)
 HOC_NHIEU = 5  # mặc định kj_hoc_nhieu: số từ đã học nhiều nhất thêm vào Note_ mỗi thẻ kanji
 LOP_NHIEU = "kj-tu-nhieu"  # lớp khối Note_ của các từ đó (mẫu thẻ JP_KJ hiện thành nhóm "Đã học nhiều")
 
@@ -74,13 +74,13 @@ def _vi_tri(mid, ten):
 
 
 class KanjiKem:
-    """Tìm thẻ kanji của một loại (vd tag_jp_kj, đi cặp với tag_jp_vn; xem CAP_KANJI) của các chữ kanji trong các
+    """Tìm thẻ kanji của một loại (vd tag_jp_kj; xem LOAI_KANJI) của các chữ kanji trong các
     thẻ / note từ. Đọc note một lần rồi nhớ; gọi lam_moi trước mỗi lần đếm / tìm để đọc lại."""
 
-    def __init__(self, c, khoa_kj="tag_jp_kj", khoa_tu="tag_jp_vn"):
+    def __init__(self, c, khoa_kj="tag_jp_kj"):
         self.c = c  # đọc kj_hoc_nhieu lúc dùng (ô "★ học nhiều" sửa thẳng vào dict này)
         self.kj = (c.get(khoa_kj) or "").strip()  # tag thẻ kanji, vd JP_KJ
-        self.tu = c.get(khoa_tu) or ""  # loại từ đi cặp: thẻ kanji vào cùng bộ với loại này, vd JP_VN
+        self.loai_tu = cac_loai(c)  # các loại từ (JP_VN, VN_JP, JP_LS): tag thẻ kanji phải khác các tag này
         self.truong_tu = c.get("truong_tu") or ""
         self.truong_kanji = c.get("truong_kanji") or ""
         # điền thẻ kanji theo từ: trường Expression của thẻ từ; Expression, Note_ của note kanji; dạng Note_
@@ -94,13 +94,13 @@ class KanjiKem:
         except (TypeError, ValueError):
             self.kj_note_cat = 20
         # tên ngắn trong tên bộ thẻ lọc, như ten_loai: JP_KJ -> KJ (JP đã là của JP_VN)
-        moi = [*cac_loai(c), *((c.get(k) or "").strip() for k, _ in CAP_KANJI)]
+        moi = [*cac_loai(c), *((c.get(k) or "").strip() for k in LOAI_KANJI)]
         self.ngan = ten_loai([self.kj], list(dict.fromkeys(t for t in moi if t))) if self.kj else ""
         self.lam_moi()
 
     def co(self):
-        """Có kèm thẻ kanji không: config có tag thẻ kanji và tag loại từ đi cặp."""
-        return bool(self.kj and self.tu and self.kj != self.tu)
+        """Có loại thẻ kanji này không: config có tag thẻ kanji, khác tag các loại từ."""
+        return bool(self.kj) and self.kj not in self.loai_tu
 
     def lam_moi(self):
         self._the = None  # {chữ: [cid thẻ kanji lấy được]}; None = chưa đọc
@@ -223,17 +223,17 @@ class KanjiKem:
 
 
 def cac_kanji(c):
-    """Các loại thẻ kanji theo config, thứ tự CAP_KANJI: [JP_KJ]."""
-    return [KanjiKem(c, kj, tu) for kj, tu in CAP_KANJI]
+    """Các loại thẻ kanji theo config, thứ tự LOAI_KANJI: [JP_KJ]."""
+    return [KanjiKem(c, kj) for kj in LOAI_KANJI]
 
 
-def kem(cac, ds, loai_cua, theo_the=True):
+def kem(cac, ds, theo_the=True):
     """Thẻ kanji kèm các thẻ (theo_the) / note từ `ds`: [(KanjiKem, các chữ kanji, [cid thẻ kanji], các chữ chưa có
-    note kanji)], mỗi loại kanji trong `cac` (thứ tự CAP_KANJI) có thẻ / note của loại từ đi cặp (loai_cua: {id:
-    loại}) và có chữ kanji. Thẻ đã có ở loại trước thì bỏ (note mang cả hai tag kanji)."""
+    note kanji)], mỗi loại kanji trong `cac` (thứ tự LOAI_KANJI) có chữ kanji, bất kể loại từ của `ds`. Thẻ đã có ở
+    loại trước thì bỏ (note mang hai tag kanji)."""
     kq, da_co = [], set()
     for k in cac:
-        if not any(loai_cua.get(i) == k.tu for i in ds):
+        if not k.co():
             continue
         chu, the, thieu = k.kem_the(ds) if theo_the else k.kem_note(ds)
         the = [c for c in the if c not in da_co]

@@ -1,18 +1,21 @@
 **tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tag của 3 loại thẻ (mặc định `JP_VN`, `VN_JP`, `JP_LS`).
 Để trống `tag_jp_ls` thì bỏ loại JP_LS ở mọi tab.
 
-**tag_jp_kj** (mặc định `JP_KJ`): tag thẻ kanji, mỗi note một chữ kanji duy nhất. Đi cặp với JP_VN. Chọn kèm
-hay không ở ô tách cạnh nút "Tạo bộ thẻ lọc…" của 3 tab Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm (`moi_tach`,
-`tim_tach`, `diem_tach`): mỗi cách chia có 2 lựa chọn, JP_KJ luôn nằm cùng bộ với JP_VN, vd
-`JP_VN | VN_JP + JP_LS`, `JP_VN + JP_KJ | VN_JP + JP_LS`; gộp: `JP_VN + VN_JP + JP_LS + JP_KJ`.
-Kèm = lấy mọi chữ kanji (không trùng) trong các thẻ đã chọn, mọi loại (JP_VN, VN_JP, JP_LS), rồi thêm thẻ JP_KJ
-của các chữ đó vào bộ có JP_VN (bộ không có thẻ JP_VN thì không kèm). Lấy mọi thẻ kanji, mới hay đã học, trừ thẻ
-suspend/bury. Rê chuột lên một lựa chọn: các bộ sẽ tạo.
-Dòng tổng ghi vd `Sẽ lấy 266 thẻ + 110 thẻ JP_KJ (120 chữ kanji, chưa có thẻ: 10 JP_KJ)`;
-rê chuột lên dòng đó xem mọi chữ chưa có thẻ. Tab Tìm tương ứng: mục menu ghi thêm số thẻ kanji, vd
-`Thẻ JP_VN gốc (40 note + 52 JP_KJ)`. Để trống tag thì bỏ hẳn loại đó (ô tách không có lựa chọn kèm loại đó).
-Config cũ có ô tích `moi_kanji` (…) được tự chuyển vào `moi_tach` (…). Thẻ VN_KJ đã bỏ: config cũ có
-`tag_vn_kj` thì khoá đó và tag `VN_KJ` trong các ô tách được tự xoá.
+**tag_jp_kj** (mặc định `JP_KJ`): tag thẻ kanji, mỗi note một chữ kanji duy nhất. Thẻ kanji **luôn là một bộ thẻ
+lọc riêng**, không chung bộ với loại từ nào. Chọn kèm hay không ở ô tách cạnh nút "Tạo bộ thẻ lọc…" của 3 tab Tạo
+thẻ mới, Tìm tương ứng, Tìm theo điểm (`moi_tach`, `tim_tach`, `diem_tach`): mỗi cách chia các loại từ có 2 lựa
+chọn, không kèm hoặc kèm `| JP_KJ` (một bộ nữa), vd `JP_VN | VN_JP + JP_LS`, `JP_VN | VN_JP + JP_LS | JP_KJ`; gộp:
+`JP_VN + VN_JP + JP_LS`, `JP_VN + VN_JP + JP_LS | JP_KJ`.
+Kèm = lấy mọi chữ kanji (không trùng) trong các thẻ từ đã chọn, mọi loại (JP_VN, VN_JP, JP_LS; không cần có thẻ
+JP_VN), rồi thẻ JP_KJ của các chữ đó thành bộ riêng. Lấy mọi thẻ kanji, mới hay đã học, trừ thẻ suspend/bury. Rê
+chuột lên một lựa chọn: các bộ sẽ tạo. Ô ✎ KJ ghi khi bấm Build bộ thẻ kanji.
+Dòng tổng ghi vd `Sẽ lấy 266 thẻ + 110 thẻ JP_KJ (120 chữ kanji, chưa có thẻ: 10 JP_KJ) … vào 2 bộ: JP+VN+LS 266,
+KJ 110`; rê chuột lên dòng đó xem mọi chữ chưa có thẻ. Tab Tìm tương ứng: mục menu ghi thêm số thẻ kanji sau `|`
+(bộ riêng), vd `Thẻ JP_VN gốc (40 note | 52 JP_KJ)`. Tab Tìm + Tạo (Nghe): thẻ JP_KJ khớp điều kiện cũng thành bộ
+riêng (`Nghe KJ 22:00`). Để trống tag thì bỏ hẳn loại đó (ô tách không có lựa chọn kèm loại đó).
+Config cũ có ô tích `moi_kanji` (…) được tự chuyển vào `moi_tach` (…); ô tách cũ có JP_KJ chung bộ với loại từ
+(`[["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS"]]`) được tự tách thành bộ riêng (`[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]`).
+Thẻ VN_KJ đã bỏ: config cũ có `tag_vn_kj` thì khoá đó và tag `VN_KJ` trong các ô tách được tự xoá.
 
 **truong_tu** (mặc định `Japan`): trường chứa từ tiếng Nhật của thẻ JP_VN / VN_JP / JP_LS, lấy chữ kanji từ đây
 (kiểu note không có trường này thì lấy trường sắp xếp).
@@ -102,16 +105,16 @@ Tạo bộ thẻ lọc > "Thẻ JP_VN + VN_JP + JP_LS tương ứng" = mặt kia
 Menu "Tạo bộ thẻ lọc…" luôn theo đúng loại gốc / các loại đang tích: từng loại tương ứng, tất cả, thẻ gốc,
 thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm (khi **tim_tach** là gộp 1 bộ). Chữ mục menu luôn đủ,
 không "…"; rê chuột vào một mục: tên và số thẻ từng loại của các bộ sẽ tạo, vd
-`Tìm chéo JP+KJ 7 ngày: JP_VN 500 + JP_KJ 540 = 1040 thẻ`.
+`Tìm chéo JP+VN+LS 7 ngày: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ` rồi `Tìm KJ chéo JP+VN+LS 7 ngày: JP_KJ 540 thẻ`.
 
-**tim_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách theo loại (tag)
-thành nhiều bộ, kèm thẻ kanji. Đang tách (có `|`) thì menu chỉ còn một mục: thẻ tương ứng của mọi loại đã tìm, ghi
-các bộ sẽ tạo là `các loại (số thẻ)` ngăn bởi `|`, vd tìm chéo, chọn `JP_VN + JP_KJ | VN_JP + JP_LS`:
-`JP_VN + JP_KJ (1041) | VN_JP + JP_LS (1600)` (số thẻ không tính thẻ suspend / bury, phần không có thẻ
-thì không tạo bộ); muốn tạo bộ thẻ gốc, thẻ không có cặp, theo điểm thì chọn lựa chọn không có `|`. Tên mỗi bộ
-theo loại của nó, vd `Tìm chéo JP+KJ 22:07` và `Tìm chéo VN+LS 22:07`. Một loại gốc thì thẻ tương ứng không
-có loại gốc,
-vd JP_VN gốc cùng cách tách trên chỉ ra `VN_JP + JP_LS (1280)`, một bộ `Tìm VN+LS 22:07`.
+**tim_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách thẻ từ theo loại
+(tag) thành nhiều bộ, kèm thẻ kanji thành bộ riêng. Thẻ từ đang tách (có `|` giữa các loại từ) thì menu chỉ còn một
+mục: thẻ tương ứng của mọi loại đã tìm, ghi các bộ sẽ tạo là `các loại (số thẻ)` ngăn bởi `|`, vd tìm chéo, chọn
+`JP_VN | VN_JP + JP_LS | JP_KJ`: `JP_VN (500) | VN_JP + JP_LS (1600) | JP_KJ (541)` (số thẻ không tính thẻ suspend /
+bury, phần không có thẻ thì không tạo bộ); muốn tạo bộ thẻ gốc, thẻ không có cặp, theo điểm thì chọn lựa chọn thẻ
+từ gộp (chỉ có thể có `| JP_KJ`). Tên mỗi bộ theo loại của nó, vd `Tìm chéo JP 22:07`, `Tìm chéo VN+LS 22:07`; bộ
+thẻ kanji: `Tìm KJ chéo JP+VN+LS 22:07`. Một loại gốc thì thẻ tương ứng không có loại gốc, vd JP_VN gốc cùng cách
+tách trên chỉ ra `VN_JP + JP_LS (1280) | JP_KJ (300)`, bộ `Tìm VN+LS 22:07` và `Tìm KJ VN+LS 22:07`.
 Add-on tự lưu.
 
 **moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
@@ -137,10 +140,10 @@ Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả
 **moi_lay_het**: các dòng đang tích lấy hết (ô tích cạnh cột Lấy: lấy mọi thẻ của nhóm, bỏ qua số), vd `["N5"]`;
 add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ mọi dòng.
 
-**moi_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tạo thẻ mới": mỗi phần một bộ, gồm các loại và tag
-kanji kèm theo, vd `[["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS"]]` (ô tách ghi
-`JP_VN + JP_KJ | VN_JP + JP_LS`); một phần = gộp mọi thẻ đã chọn vào một bộ (mặc định
-`[["JP_VN", "VN_JP", "JP_LS", "JP_KJ"]]`); `[]` = gộp, không kèm kanji.
+**moi_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tạo thẻ mới": mỗi phần một bộ, gồm các loại từ; thẻ
+kanji kèm theo là một phần riêng, vd `[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]` (ô tách ghi
+`JP_VN | VN_JP + JP_LS | JP_KJ`); một phần loại từ = gộp mọi thẻ từ đã chọn vào một bộ (mặc định
+`[["JP_VN", "VN_JP", "JP_LS"], ["JP_KJ"]]`: thẻ từ một bộ, thẻ kanji một bộ); `[]` = gộp, không kèm kanji.
 Thẻ vẫn chọn như khi gộp (số Lấy tính chung các loại đang tích), rồi chia theo loại: thẻ JP_VN vào bộ thứ nhất,
 thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lần chọn (dòng tổng ghi rõ, vd `vào 2 bộ: JP 89, VN+LS 177`).
 Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
@@ -185,8 +188,9 @@ Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS 
 `Mới JP N2-3 08:30`, `Mới JP+VN+LS N4-5 08:35` (tách JP_VN | VN_JP + JP_LS: `Mới JP N4-5 08:35` và
 `Mới VN+LS N4-5 08:35`), `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm VN+LS 22:05`,
 `Tìm JP gốc 0-2 22:06`. Tìm từ Mọi loại thì có chữ `chéo`: `Tìm chéo JP+VN+LS 22:07` (thẻ tương ứng),
-`Tìm chéo JP+VN+LS kèm gốc 22:07`; chỉ thẻ gốc: `Tìm JP+VN+LS gốc 22:07`. Bộ có kèm thẻ kanji thêm `+KJ` (JP_KJ)
-sau các loại: `Mới JP+KJ N2-5 08:30`, `Tìm JP+KJ gốc 22:06`, `Tìm chéo JP+VN+LS+KJ kèm gốc 22:07`.
+`Tìm chéo JP+VN+LS kèm gốc 22:07`; chỉ thẻ gốc: `Tìm JP+VN+LS gốc 22:07`. Bộ thẻ kanji (riêng) ghi `KJ` thay cho
+các loại: `Mới KJ N2-5 08:30`, `Điểm 2.txt 2.5-4 KJ N2-5`, `Tìm KJ JP gốc 22:06`, `Tìm KJ chéo JP+VN+LS kèm gốc 22:07`,
+`Nghe KJ 22:00`.
 Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
 mọi điểm: `Điểm tất cả …`. Mọi nhóm có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
 Thẻ ôn không phải hôm nay thì tên kèm ngày: `Tìm VN hôm qua 08:30`, `Điểm ≥3 7 ngày JP N2 21:10`, `Nghe hôm qua 22:00`.

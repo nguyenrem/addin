@@ -45,7 +45,7 @@ from .hop_thoai_chung import (
     khoang_ngay,
     luu_cot,
     mo_browser,
-    mo_tao_bo_loc,
+    tao_nhieu_bo_loc,
     ten_bo_loc,
     ten_ngay,
     tinh_diem,
@@ -456,9 +456,18 @@ class TabOnHomNay(QWidget):
             mo_browser([o.data(_VAI_TRO_NID)])
 
     def _tao_bo_loc(self):
-        if self.ds:
-            # điều kiện trống (Tất cả thẻ): bộ thẻ lọc cần câu tìm, deck:* = mọi thẻ
-            mo_tao_bo_loc(self.dk_da_loc or "deck:*", ten_bo_loc("Nghe", ten_ngay(self.khoang)), parent=self.window())
+        """Bộ thẻ lọc của các thẻ khớp điều kiện; thẻ kanji (tag_jp_kj) khớp điều kiện thành một bộ riêng ("Nghe KJ
+        …"), như các tab khác. Điều kiện trống (Tất cả thẻ): bộ thẻ lọc cần câu tìm, deck:* = mọi thẻ."""
+        if not self.ds:
+            return
+        dk, ngay = self.dk_da_loc or "deck:*", ten_ngay(self.khoang)
+        kj = (self.c.get("tag_jp_kj") or "").strip()
+        cac_bo = [(dk, ten_bo_loc("Nghe", ngay))]
+        if kj:
+            cac_bo = [(f'({dk}) -"tag:{kj}"', ten_bo_loc("Nghe", ngay)),
+                      (f'({dk}) "tag:{kj}"', ten_bo_loc("Nghe", "KJ", ngay))]
+            cac_bo = [b for b in cac_bo if mw.col.find_cards(b[0])]  # bỏ bộ không có thẻ
+        tao_nhieu_bo_loc(cac_bo, parent=self.window())
 
     # ---------- xuất ----------
 
