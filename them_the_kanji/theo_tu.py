@@ -453,19 +453,31 @@ def expression_kanji(k, cac_am, cac_cum=(), cu=""):
 LOP_KHOI = "kj-tu"  # <div class="kj-tu">: khối add-on ghi trong Note_; chữ ngoài khối là của người dùng, giữ nguyên
 _RE_MO = re.compile(r'<div class="' + LOP_KHOI + r'"[^>]*>', re.IGNORECASE)
 _RE_DIV = re.compile(r"<div\b[^>]*>|</div\s*>", re.IGNORECASE)
+_RE_HAN_CUOI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f々〆ヶヵ]+$")  # chữ Hán cuối cụm furigana
+_RE_SO_CHU = re.compile(r"[0-9A-Za-z０-９Ａ-Ｚａ-ｚ]")
 
 
 def ruby(expression):
     """Expression (furigana 漢[かん]) -> HTML <ruby> như bộ lọc furigana: của Anki: mẫu thẻ JP-KJ hiện Note_ thô
     (JS chỉ dựng furigana cho Expression), nên ghi sẵn <ruby> để thấy chữ nhỏ trên đầu. Dòng (<br>, <div>) -> dấu
-    cách, để mỗi từ một dòng."""
+    cách, để mỗi từ một dòng.
+    Khác bộ lọc của Anki: furigana chỉ nằm trên phần chữ Hán cuối cụm. Dữ liệu thiếu dấu cách trước chữ Hán
+    (「会[あ]う」の謙譲語[けんじょうご]) làm cụm dính cả kana / dấu câu đứng trước ("「会", "う」の謙譲語"): phần đó để ngoài
+    <ruby>; là kana đầu cách đọc (お茶[おちゃ]) thì bỏ khỏi cách đọc luôn. Phần đó có chữ số / chữ Latin
+    (30分[さんじゅっぷん]: cách đọc gồm cả số) thì giữ cả cụm như cũ."""
     chu = _RE_KHOI.sub(" ", expression or "")
     chu = re.sub(r"(?:&nbsp;|\s)+", " ", chu).strip()
 
     def doi(m):
-        if m.group(2).startswith("sound:"):
+        goc, doc = m.group(1), m.group(2)
+        if doc.startswith("sound:"):
             return m.group(0)
-        return f"<ruby><rb>{m.group(1)}</rb><rt>{m.group(2)}</rt></ruby>"
+        truoc, han = "", _RE_HAN_CUOI.search(goc)
+        if han and han.start() and not _RE_SO_CHU.search(goc[: han.start()]):
+            truoc, goc = goc[: han.start()], han.group(0)
+            if hira(doc).startswith(hira(truoc)) and len(doc) > len(truoc):
+                doc = doc[len(truoc):]
+        return f"{truoc}<ruby><rb>{goc}</rb><rt>{doc}</rt></ruby>"
 
     return _RE_FURI.sub(doi, chu)
 
