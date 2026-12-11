@@ -11,14 +11,17 @@ trường đó: trường đầu tiên chỉ chứa đúng một chữ kanji, kh
 
 Điền thẻ kanji theo từ (config moi_dien_kj / tim_dien_kj / diem_dien_kj, ô "✎ KJ" cạnh ô tách): bộ thẻ lọc có thẻ
 kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tác:
-- Expression = âm của chữ trong các từ đã chọn, đưa về âm gốc, nối ・ (随分 -> 随[ずい]; 先生 + 生まれる -> 生[せい・う]);
+- Expression = âm của chữ trong các từ đã chọn và các từ "Đã học nhiều" (dưới), đưa về âm gốc, nối ・ (随分 -> 随[ずい];
+  先生 + 生まれる -> 生[せい・う]);
   cụm không tách được (熟字訓, 当て字) để nguyên sau "、 ": 今[こん]、 今日[きょう]; chỉ có cụm để nguyên thì đầu là âm
   đứng một mình KANJIDIC2: 昨[さく]、 昨日[きのう]; lỗi dữ liệu (30 分[さんじゅっぷん]) tự ghép rồi báo. Chữ không có
   furigana trong từ nào: âm đứng một mình KANJIDIC2 (không có thì để trống). Tách âm: them_the_kanji/theo_tu.py
   (add-on Thẻ kanji phải đang bật);
 - Note_ = Expression của các từ có chữ đó, mỗi từ một dòng, trong khối <div class="kj-tu">; sau đó khối thứ hai
   <div class="kj-tu kj-tu-nhieu"> = các từ có chữ đó đã học nhiều nhất trong cả bộ sưu tập (config kj_hoc_nhieu, ô
-  "★ học nhiều" cạnh ô ✎ KJ; xem _hoc_nhieu). Mẫu thẻ hiện hai khối thành hai nhóm "Đang ôn" / "Đã học nhiều".
+  "★ học nhiều" cạnh ô ✎ KJ; xem _hoc_nhieu). Mẫu thẻ hiện hai khối thành hai nhóm "Đang ôn" / "Đã học nhiều". Mỗi dòng
+  có data-on = số lần ôn của từ (mẫu thẻ hiện số nhỏ ở góc ô); từ đọc theo cụm / bị biến âm: data-cum / data-bien (ô
+  nền cam, đứng đầu nhóm).
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
 import html
@@ -278,13 +281,14 @@ DIEN_KJ = (
     ("ca", "✎ KJ: Expression + Note_",
      "Bấm Build tạo bộ thẻ lọc có thẻ kanji xong thì ghi vào note kanji (một bước hoàn tác). Làm trống trường "
      "rồi ghi mới, không giữ gì của nội dung cũ:\n"
-     "• Expression = âm của chữ trong các từ đã chọn, đưa về âm gốc, nối ・: 随分 → 随[ずい]; 先生 + 生まれる → "
-     "生[せい・う]; 一緒 → 一[いち]. Từ đọc cả cụm (今日[きょう], 二十日[はつか]…) để nguyên, sau âm riêng: "
+     "• Expression = âm của chữ trong các từ đã chọn và các từ \"Đã học nhiều\", đưa về âm gốc, nối ・: "
+     "随分 → 随[ずい]; 先生 + 生まれる → 生[せい・う]; 一緒 → 一[いち]. Từ đọc cả cụm (今日[きょう], 二十日[はつか]…) "
+     "để nguyên, sau âm riêng: "
      "今[こん]、 今日[きょう]; chỉ có cụm (西瓜) hay không có furigana trong từ nào: âm đứng một mình KANJIDIC2 "
      "(西[にし]、 西瓜[すいか])\n"
      "• Note_ = Expression của các từ có chữ đó, mỗi từ một dòng; câu dài chỉ lấy vế có chữ. Thêm nhóm \"Đã học "
      "nhiều\": các từ có chữ đó học nhiều lần nhất từ trước tới giờ (số từ: ô ★ bên cạnh). Trên thẻ: bấm một dòng mở "
-     "thẻ gốc, từ đọc theo cụm nền cam nhạt, đứng đầu nhóm\n"
+     "thẻ gốc, số nhỏ ở góc ô = số lần ôn, từ đọc theo cụm / biến âm nền cam nhạt, đứng đầu nhóm\n"
      "Giữ đến lần tạo bộ thẻ lọc sau. Huỷ hộp Build thì không ghi gì"),
     ("expr", "✎ KJ: chỉ Expression", "Chỉ ghi Expression của thẻ kanji (âm trong các từ đã chọn); Note_ để nguyên"),
     ("note", "✎ KJ: chỉ Note_",
@@ -310,27 +314,33 @@ def theo_tu():
         return None
 
 
-def _hoc_nhieu(k, tt, ch, bo, so, cat):
-    """Nhóm "Đã học nhiều" trong Note_ thẻ kanji chữ `ch`: tối đa `so` từ có chữ đó đã học nhiều nhất trong cả bộ sưu
-    tập, trừ các từ có khoá (theo_tu.khoa_tu) trong `bo` (nhóm đang ôn) và từ chưa học lần nào. Một từ = các note cùng
-    chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ): cộng số lần ôn; xếp ôn nhiều trước, bằng nhau thì từ có trước (note
-    tạo trước). Câu dài: chỉ vế có chữ (cat = theo_tu.ve_co_chu; None = chép nguyên câu), như nhóm đang ôn.
-    Trả (Expression từng note, nid từng note: một từ nhiều note thì lặp lại, khoi_note gộp một dòng, note ôn nhiều
-    nhất đứng đầu; số từ; số câu dài đã cắt)."""
+def _tu_da_hoc(k, tt, ch, cat):
+    """Các từ có chữ `ch` đã học, trong cả bộ sưu tập (không chỉ bộ thẻ lọc): {khoá dòng (theo_tu.khoa_tu): [tổng số
+    lần ôn, nid nhỏ nhất, [(lần ôn, nid, Expression hiện, có cắt)]]}. Một từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS
+    của cùng một từ): cộng số lần ôn. Câu dài: chỉ vế có chữ (cat = theo_tu.ve_co_chu; None = chép nguyên câu), như
+    nhóm đang ôn. Từ chưa học lần nào không có (KanjiKem._doc_hoc)."""
     if k._hoc is None:
         k._doc_hoc()
-    nhom = {}  # khoá -> [tổng lần ôn, nid nhỏ nhất, [(lần ôn, nid, Expression hiện, có cắt)]]
+    nhom = {}
     for n in k._hoc.get(ch, ()):
         goc = k._doc_cua[n][0] or k._doc_cua[n][1]
         e = cat(goc, ch, k.kj_note_cat) if cat and k.kj_note_cat else goc
         khoa = tt.khoa_tu(e)
-        if not khoa or khoa in bo:
+        if not khoa:
             continue
         g = nhom.setdefault(khoa, [0, n, []])
         g[0] += k._on[n]
         g[1] = min(g[1], n)
         g[2].append((k._on[n], n, e, e != goc))
-    chon = sorted(nhom.values(), key=lambda g: (-g[0], g[1]))[:so]
+    return nhom
+
+
+def _hoc_nhieu(da_hoc, bo, so):
+    """Nhóm "Đã học nhiều" trong Note_ thẻ kanji: tối đa `so` từ trong `da_hoc` (_tu_da_hoc) học nhiều lần nhất, trừ
+    các từ có khoá trong `bo` (nhóm đang ôn); bằng nhau thì từ có trước (note tạo trước). Trả (Expression từng note,
+    nid từng note: một từ nhiều note thì lặp lại, khoi_note gộp một dòng, note ôn nhiều nhất đứng đầu; số từ; số câu
+    dài đã cắt)."""
+    chon = sorted((g for khoa, g in da_hoc.items() if khoa not in bo), key=lambda g: (-g[0], g[1]))[:so]
     tu, nids, so_cat = [], [], 0
     for g in chon:
         cac = sorted(g[2], key=lambda x: (-x[0], x[1]))
@@ -378,8 +388,9 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
     # add-on Thẻ kanji bản cũ không nhận nids / chu
     tham_so = inspect.signature(tt.khoi_note).parameters
     co_nid, co_chu = "nids" in tham_so, "chu" in tham_so
-    # nhóm "Đã học nhiều": add-on Thẻ kanji bản cũ (không có khoa_tu / lớp khối) thì không có
+    # nhóm "Đã học nhiều", số lần ôn ở góc mỗi ô: add-on Thẻ kanji bản cũ (không có khoa_tu / lop / so_on) thì không có
     so_nhieu = so_hoc_nhieu(k.c) if "lop" in tham_so and hasattr(tt, "khoa_tu") else 0
+    co_on = "so_on" in tham_so
     nhieu = nhieu_note = 0
     vi_tri = {}
     for nid, mid, flds in mw.col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids_kj)}"):
@@ -394,9 +405,17 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
         (i_e, ten_e), (i_n, ten_n) = vi_tri[mid]
         cac = flds.split("\x1f")
         moi = {}
+        # nhóm 1 (đang ôn) = các từ của bộ thẻ lọc; nhóm 2 = các từ đã học nhiều nhất (_hoc_nhieu, khi so_nhieu > 0).
+        # Thẻ từ không có Expression: chép trường từ (Japan); câu dài: chỉ vế có chữ ch
+        nids1 = list(tu_cua[ch])
+        goc1 = [k._doc_cua[n][0] or k._doc_cua[n][1] for n in nids1]
+        tu1 = [ve_co_chu(e, ch, k.kj_note_cat) for e in goc1] if ve_co_chu and k.kj_note_cat else goc1
+        da_hoc = _tu_da_hoc(k, tt, ch, ve_co_chu) if so_nhieu or co_on else {}
+        tu2, nids2, so2, cat2 = (_hoc_nhieu(da_hoc, {tt.khoa_tu(e) for e in tu1}, so_nhieu) if so_nhieu
+                                 else ([], [], 0, 0))
         if kieu in ("ca", "expr") and i_e is not None and i_e < len(cac):
             cac_am, cac_cum = [], []
-            for n in tu_cua[ch]:
+            for n in nids1 + list(dict.fromkeys(nids2)):  # âm của cả hai nhóm: đang ôn trước, rồi đã học nhiều
                 kq = tt.am_trong_tu(k._doc_cua[n][0])
                 cac_am += [x for x in kq.am.get(ch, ()) if x not in cac_am]
                 cac_cum += [x for x in kq.cum.get(ch, ()) if x not in cac_cum]
@@ -416,21 +435,14 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
                 moi[ten_e] = e_moi
                 expr.append((ch, cac[i_e], e_moi))
         if kieu in ("ca", "note") and i_n is not None and i_n < len(cac):
-            # thẻ từ không có Expression: chép trường từ (Japan); câu dài: chỉ vế có chữ ch
-            cac_n = list(tu_cua[ch])
-            cac_tu = [k._doc_cua[n][0] or k._doc_cua[n][1] for n in cac_n]
-            if ve_co_chu and k.kj_note_cat:
-                ngan = [ve_co_chu(e, ch, k.kj_note_cat) for e in cac_tu]
-                cat += sum(a != b for a, b in zip(cac_tu, ngan))
-                cac_tu = ngan
-            them = {**({"nids": cac_n} if co_nid else {}), **({"chu": ch} if co_chu else {})}
-            n_moi = tt.khoi_note(cac_tu, k.kj_note_dang, **them)  # làm trống Note_ rồi ghi khối mới
-            if so_nhieu:  # khối thứ hai: các từ có chữ đã học nhiều nhất, ngoài các từ đang ôn
-                tu_n, nids_n, so_tu, so_cat = _hoc_nhieu(k, tt, ch, {tt.khoa_tu(e) for e in cac_tu}, so_nhieu, ve_co_chu)
-                if so_tu:
-                    them_n = {**({"nids": nids_n} if co_nid else {}), **({"chu": ch} if co_chu else {})}
-                    n_moi += tt.khoi_note(tu_n, k.kj_note_dang, lop=LOP_NHIEU, **them_n)
-                    nhieu, nhieu_note, cat = nhieu + so_tu, nhieu_note + 1, cat + so_cat
+            cat += sum(a != b for a, b in zip(goc1, tu1))
+            them = {**({"chu": ch} if co_chu else {}),
+                    **({"so_on": {khoa: g[0] for khoa, g in da_hoc.items()}} if co_on else {})}
+            # làm trống Note_ rồi ghi khối mới; khối thứ hai: các từ có chữ đã học nhiều nhất, ngoài các từ đang ôn
+            n_moi = tt.khoi_note(tu1, k.kj_note_dang, **({"nids": nids1} if co_nid else {}), **them)
+            if so2:
+                n_moi += tt.khoi_note(tu2, k.kj_note_dang, lop=LOP_NHIEU, **({"nids": nids2} if co_nid else {}), **them)
+                nhieu, nhieu_note, cat = nhieu + so2, nhieu_note + 1, cat + cat2
             if n_moi != cac[i_n]:
                 moi[ten_n] = n_moi
                 so_note += 1

@@ -315,6 +315,14 @@ class KetQua(NamedTuple):
     nguyen: list  # các cụm để nguyên
     sua: list  # [(cụm gốc, cụm đã ghép)]: nghi lỗi dữ liệu, vd ("30 分[さんじゅっぷん]", "三十分[さんじゅっぷん]")
     ghep: list  # [(cụm gốc, kết quả)]: okurigana ghép, vd ("其[そ]の", "其[その]")
+    bien: dict = None  # chữ -> [(âm trong từ, âm gốc)] khi bị biến âm (la_bien_am), vd 一緒: {"一": [("いっ", "いち")]}
+
+
+def la_bien_am(trong_tu, goc):
+    """Âm của chữ trong từ khác âm gốc vì biến âm: 連濁 (友達 だち ← たち, 割引 びき ← ひ), âm ngắt (一緒 いっ ← いち,
+    学校 がっ ← がく), 半濁音 (一杯 ぱい ← はい), cắt âm cuối (日本 に ← にち), 連声 (反応 のう ← おう). Okurigana viết gộp
+    trong furigana (割引 わり ← わ, 書き ← か) không phải biến âm: âm trong từ vẫn bắt đầu bằng âm gốc."""
+    return trong_tu != goc and not trong_tu.startswith(goc)
 
 
 _DA_TACH = {}  # Expression -> KetQua (Expression giống nhau ở JP_VN / VN_JP / JP_LS)
@@ -379,12 +387,14 @@ def _am_trong_tu(expression):
                 goc_cua[tim(i)] = tim(i - 1)
             if i + 1 < len(nhom) and sat(i):
                 goc_cua[tim(i + 1)] = tim(i)
-    am_, cum, nguyen = {}, {}, []
+    am_, cum, nguyen, bien = {}, {}, [], {}
 
     def them_am(ds):
-        for c, _r, g in ds:
+        for c, r, g in ds:
             if g not in am_.setdefault(c, []):
                 am_[c].append(g)
+            if la_bien_am(r, g) and (r, g) not in bien.get(c, []):
+                bien.setdefault(c, []).append((r, g))
 
     def them_cum(nen, doc):
         x = f"{nen}[{doc}]"
@@ -415,7 +425,7 @@ def _am_trong_tu(expression):
                 them_am(kq)
             else:  # bước 4: để nguyên cụm
                 them_cum(_nen(goc, d), d)
-    return KetQua(am_, cum, nguyen, sua, ghep)
+    return KetQua(am_, cum, nguyen, sua, ghep, bien)
 
 
 def _dau_cu(k, cu):
@@ -542,15 +552,18 @@ def khoa_tu(expression):
     return re.sub(r"\s+", "", chu_thuan(_RE_KHOI.sub(" ", (expression or "").strip())))
 
 
-def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop=""):
+def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop="", so_on=None):
     """Khối Note_ của thẻ kanji: Expression của các thẻ từ, mỗi từ một dòng, không trùng (so khoa_tu); "" nếu không
     có từ. dang: "ruby" (furigana hiện sẵn) hoặc "goc" (chép nguyên Expression, ngoặc [ ] hiện thô trên thẻ).
     nids: id note của từng từ, cùng thứ tự với cac_expression; có thì mỗi dòng bọc <span data-nid="…"> (các note ra
     cùng một dòng: "1,2") để mẫu thẻ JP_KJ bấm vào mở Browser tìm thẻ gốc.
     chu: chữ kanji của thẻ; từ đọc chữ đó theo cụm (熟字訓 / 当て字, vd 二十日[はつか] của 日) thì dòng có
-    data-cum="1" (mẫu thẻ tô nền khác). Dòng gộp từ nhiều từ: theo từ đang hiện (từ đầu).
-    lop: thêm lớp cho khối, vd "kj-tu-nhieu" (nhóm từ đã học nhiều nhất: mẫu thẻ hiện thành nhóm riêng)."""
-    dong, nguon, cum = {}, {}, set()  # khoá (chữ thuần) -> chữ của dòng; khoá -> [nid]; khoá dòng đọc theo cụm
+    data-cum="1"; chữ đó bị biến âm trong từ (la_bien_am, vd 一緒[いっしょ] của 一) thì data-bien="いっ:いち" (âm trong
+    từ:âm gốc, nhiều cặp ngăn bằng ;). Mẫu thẻ tô nền cam cả hai loại, xếp lên đầu nhóm. Dòng gộp từ nhiều từ: theo từ
+    đang hiện (từ đầu).
+    lop: thêm lớp cho khối, vd "kj-tu-nhieu" (nhóm từ đã học nhiều nhất: mẫu thẻ hiện thành nhóm riêng).
+    so_on: {khoa_tu của dòng: số lần ôn của từ}; có (> 0) thì dòng có data-on="12" (mẫu thẻ hiện số nhỏ ở góc ô)."""
+    dong, nguon, cum, bien = {}, {}, set(), {}  # khoá (chữ thuần) -> chữ của dòng; -> [nid]; dòng đọc theo cụm; biến âm
     for j, e in enumerate(cac_expression):
         e = (e or "").strip()
         khoa = khoa_tu(e)
@@ -558,15 +571,21 @@ def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop=""):
             continue
         if khoa not in dong:
             dong[khoa] = ruby(e) if dang == "ruby" else re.sub(r"\s+", " ", _RE_KHOI.sub(" ", e)).strip()
-            if chu and am_trong_tu(e).cum.get(chu):
-                cum.add(khoa)
+            if chu:
+                kq = am_trong_tu(e)
+                if kq.cum.get(chu):
+                    cum.add(khoa)
+                if (kq.bien or {}).get(chu):
+                    bien[khoa] = ";".join(f"{r}:{g}" for r, g in kq.bien[chu])
         nid = nids[j] if nids is not None and j < len(nids) else None
         if nid and nid not in nguon.setdefault(khoa, []):
             nguon[khoa].append(nid)
     ra = []
     for k, d in dong.items():
+        on = (so_on or {}).get(k, 0)
         thuoc = (f' data-nid="{",".join(str(n) for n in nguon[k])}"' if nguon.get(k) else "") + \
-                (' data-cum="1"' if k in cum else "")
+                (' data-cum="1"' if k in cum else "") + (f' data-bien="{bien[k]}"' if k in bien else "") + \
+                (f' data-on="{on}"' if on > 0 else "")
         ra.append(f"<span{thuoc}>{d}</span>" if thuoc else d)
     lop = f"{LOP_KHOI} {lop}" if lop else LOP_KHOI
     return f'<div class="{lop}">' + "<br>".join(ra) + "</div>" if ra else ""

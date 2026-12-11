@@ -26,7 +26,8 @@ add-on tự lưu): `ca` = Expression + Note_ (mặc định), `expr`, `note`, `k
 add-on Thẻ kanji (them_the_kanji, có dữ liệu âm KANJIDIC2) không bật. Bấm Build ở hộp tạo bộ xong mới ghi (huỷ =
 không ghi), một bước hoàn tác `Điền thẻ kanji theo từ`; dòng tổng / chú thích mục menu ghi trước số note sẽ đổi.
 Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), không tính note kanji.
-- **Expression** (`kj_expression`) = âm của chữ trong các từ, tách từ furigana của trường `truong_doc_tu` của
+- **Expression** (`kj_expression`) = âm của chữ trong các từ (các từ đã chọn trước, rồi các từ của nhóm "Đã học
+  nhiều" bên dưới: đủ âm của cả hai nhóm trên thẻ), tách từ furigana của trường `truong_doc_tu` của
   thẻ từ (mặc định `Expression`) theo âm KANJIDIC2: `随[ずい] 分[ぶん]` hay `随分[ずいぶん]` -> `随[ずい]`; nhiều âm
   nối `・` (không trùng, theo thứ tự từ): `生[せい・う]`; okurigana bỏ: `始[はじ]まる` -> `始[はじ]`; biến âm đưa về
   âm gốc: `一緒[いっしょ]` -> `一[いち]`, `友達[ともだち]` -> `達[たち]`, `日本[にほん]` -> `日[にち]`.
@@ -60,9 +61,13 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   mẫu thẻ mở CardBrowser bằng intent kèm `all_decks`, cần bật thêm "Allow cards to launch other apps" cùng mục Bảo
   mật (thẻ mở được app khác); chưa bật thì khung báo cách bật + nút mở kiểu cũ. iPhone / AnkiWeb: không bấm được.
   Dòng cũ (lọc trước khi có tính năng này) chưa có nid: lọc lại ✎ KJ.
-- **Từ đọc chữ đó theo cụm** (熟字訓 / 当て字, vd `二十日[はつか]`, `今日[きょう]` trên thẻ 日): dòng Note_ có
-  `data-cum="1"`, mẫu thẻ tô nền cam nhạt và xếp ô đó lên đầu nhóm. Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau
-  `、` của Expression.
+- **Ô đặc biệt (nền cam, đứng đầu nhóm)**: từ đọc chữ đó theo cụm (熟字訓 / 当て字, vd `二十日[はつか]`,
+  `今日[きょう]` trên thẻ 日; dòng Note_ có `data-cum="1"`; Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau `、` của
+  Expression) hoặc chữ đó **bị biến âm** trong từ: 連濁 (`友達` だち ← たち), âm ngắt (`一緒` いっ ← いち, `学校` がっ ← がく),
+  半濁音, cắt âm cuối (`日本` に ← にち), 連声 (dòng có `data-bien="いっ:いち"` = âm trong từ:âm gốc; rê chuột lên ô
+  xem). Okurigana viết gộp trong furigana (`割引` わり) không phải biến âm.
+- **Số lần ôn** của mỗi từ (cả hai nhóm, cộng các thẻ JP_VN / VN_JP / JP_LS của từ đó, tính lúc lọc): dòng có
+  `data-on="12"`, mẫu thẻ hiện số rất nhỏ, xám nhạt ở góc trên bên phải ô; từ chưa ôn lần nào thì không có số.
 - **Nhóm "Đã học nhiều"** (`kj_hoc_nhieu`, mặc định `5`; ô `★ học nhiều` cạnh ô ✎ KJ, chung cả 3 tab, add-on tự lưu;
   `0` = tắt): Note_ thêm khối thứ hai `<div class="kj-tu kj-tu-nhieu">` = tối đa n từ có chữ đó **học nhiều lần
   nhất từ trước tới giờ**, trong cả bộ sưu tập (khác các từ ở trên: chỉ là các từ của bộ thẻ lọc, vd ôn hôm nay).
@@ -72,7 +77,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
     từ = note thuộc kiểu note của các note mang tag JP_VN / VN_JP / JP_LS (kể cả note cùng kiểu thiếu tag);
   - câu dài: chỉ vế có chữ, như trên (`kj_note_cat`); bấm dòng cũng mở thẻ gốc;
   - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
-  Trên thẻ: có cả hai khối thì mỗi khối một dòng tiêu đề nhỏ, `Đang ôn` (xanh) và `Đã học nhiều` (ô tím nhạt).
+  Trên thẻ: có cả hai khối thì mỗi khối một dòng tiêu đề nhỏ, `Đang ôn` (ô xanh ngọc) và `Đã học nhiều` (ô xanh
+  dương nhạt).
 
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`
