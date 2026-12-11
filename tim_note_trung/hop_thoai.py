@@ -1,7 +1,8 @@
 """Cửa sổ "Tìm note trùng hệt": các nhóm note trùng hệt nhau; đánh dấu bản thừa rồi xoá (một bước Undo).
 
 Mở cửa sổ chỉ quét (đọc). Mặc định mỗi nhóm giữ note đầu (nhiều lượt ôn nhất / tạo trước), các note còn lại đánh
-dấu xoá; bấm ô đầu dòng để đổi. Xoá phải bấm nút và xác nhận.
+dấu xoá; bấm ô đầu dòng để đổi. Bấm tiêu đề cột: sắp xếp các nhóm và các note trong nhóm theo cột đó (bấm lại: đảo
+chiều). Xoá phải bấm nút và xác nhận.
 """
 
 from collections import Counter
@@ -29,6 +30,8 @@ from aqt.utils import askUser, restoreGeom, saveGeom, tooltip
 from . import core
 
 _NID = Qt.ItemDataRole.UserRole
+_KHOA = Qt.ItemDataRole.UserRole + 1  # khoá sắp xếp của mỗi cột (số so như số; chữ đã casefold)
+_THU = Qt.ItemDataRole.UserRole + 2  # thứ tự quét: khoá bằng nhau thì theo thứ tự này (sắp lại vẫn y như cũ)
 _TEN_KICH_THUOC = "tim_note_trung"
 _COT = ["", "Chữ", "Kiểu note", "Deck", "Thẻ", "Lượt ôn", "Ngày tạo", "Tag"]
 _RONG_TOI_DA = 320
@@ -62,6 +65,24 @@ def _da_dong():
     _dang_mo = None
 
 
+class _Dong(QTreeWidgetItem):
+    """Dòng sắp xếp theo khoá _KHOA của cột đang chọn (Thẻ, Lượt ôn, Ngày tạo so như số, không như chữ); khoá bằng
+    nhau thì theo thứ tự quét (_THU)."""
+
+    def __lt__(self, khac):
+        cay = self.treeWidget()
+        cot = cay.sortColumn() if cay is not None else 0
+        a, b = self.data(cot, _KHOA), khac.data(cot, _KHOA)
+        if a is None or b is None:
+            return super().__lt__(khac)
+        return (a, self.data(0, _THU)) < (b, khac.data(0, _THU))
+
+
+def _khoa(g):
+    """Khoá sắp xếp các cột 1..7 của một note (GhiChu): Chữ, Kiểu note, Deck, Thẻ, Lượt ôn, Ngày tạo (nid), Tag."""
+    return [g.chu.casefold(), g.kieu.casefold(), g.deck.casefold(), g.so_the, g.luot_on, g.nid, g.tags.casefold()]
+
+
 class HopThoaiTrung(QDialog):
     def __init__(self):
         super().__init__(mw)
@@ -83,6 +104,9 @@ class HopThoaiTrung(QDialog):
 
         self.cay = QTreeWidget()
         self.cay.setHeaderLabels(_COT)
+        # bấm tiêu đề cột để sắp xếp; mở ra theo thứ tự quét (chưa sắp theo cột nào)
+        self.cay.header().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        self.cay.header().setToolTip("Bấm tiêu đề cột để sắp xếp (bấm lại: đảo chiều)")
         self.cay.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         qconnect(self.cay.itemChanged, self._doi_dau)
         qconnect(self.cay.itemDoubleClicked, lambda item, _cot: self._mo([item]))
@@ -107,7 +131,7 @@ class HopThoaiTrung(QDialog):
         bo_cuc.addLayout(hang_tren)
         bo_cuc.addWidget(QLabel(
             "Trùng hệt = cùng kiểu note, mọi trường giống nhau từng kí tự. Note khác kiểu (JP-VN / VN-JP / JP-LS cùng "
-            "một từ) không tính. Bấm ô đầu dòng để đổi giữ / xoá."))
+            "một từ) không tính. Bấm ô đầu dòng để đổi giữ / xoá; bấm tiêu đề cột để sắp xếp."))
         bo_cuc.addWidget(self.cay)
         bo_cuc.addLayout(hang_nut)
         self.resize(1000, 600)
@@ -149,13 +173,22 @@ class HopThoaiTrung(QDialog):
 
     def _dien(self):
         self._dang_dien = True
+        self.cay.setSortingEnabled(False)  # đổ hết rồi mới sắp một lần (theo cột đang chọn, nếu có)
         self.cay.clear()
-        for n in self._hien():
-            cha = QTreeWidgetItem([f"{n[0].chu or '(trống)'}  —  {len(n)} note · {n[0].kieu}"])
+        for i, n in enumerate(self._hien()):
+            cha = _Dong([f"{n[0].chu or '(trống)'}  —  {len(n)} note · {n[0].kieu}"])
+            cha.setData(0, _THU, i)
             cha.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
-            for g in n:
-                con = QTreeWidgetItem(["", g.chu, g.kieu, g.deck, str(g.so_the), str(g.luot_on),
-                                       core.ngay_tao(g.nid), g.tags])
+            # nhóm: số note; chữ / kiểu / deck / tag của note giữ (đầu nhóm); tổng số thẻ, lượt ôn; note tạo sớm nhất
+            khoa = _khoa(n[0])
+            khoa[3], khoa[4], khoa[5] = sum(g.so_the for g in n), sum(g.luot_on for g in n), min(g.nid for g in n)
+            for cot, gia_tri in enumerate([len(n), *khoa]):
+                cha.setData(cot, _KHOA, gia_tri)
+            for j, g in enumerate(n):
+                con = _Dong(["", g.chu, g.kieu, g.deck, str(g.so_the), str(g.luot_on), core.ngay_tao(g.nid), g.tags])
+                con.setData(0, _THU, j)
+                for cot, gia_tri in enumerate(_khoa(g), 1):
+                    con.setData(cot, _KHOA, gia_tri)
                 con.setData(0, _NID, g.nid)
                 con.setFlags(con.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                 con.setCheckState(0, Qt.CheckState.Checked if g.nid in self.xoa else Qt.CheckState.Unchecked)
@@ -163,6 +196,7 @@ class HopThoaiTrung(QDialog):
                 cha.addChild(con)
             self.cay.addTopLevelItem(cha)
             cha.setFirstColumnSpanned(True)
+        self.cay.setSortingEnabled(True)
         self.cay.expandAll()
         for i in range(len(_COT)):
             self.cay.resizeColumnToContents(i)
@@ -174,6 +208,7 @@ class HopThoaiTrung(QDialog):
         """Dòng giữ: chữ đậm; dòng xoá: chữ xám."""
         xoa = con.checkState(0) == Qt.CheckState.Checked
         con.setText(0, "xoá" if xoa else "giữ")
+        con.setData(0, _KHOA, int(xoa))
         for c in range(len(_COT)):
             f = con.font(c)
             f.setBold(not xoa)
