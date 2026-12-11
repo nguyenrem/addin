@@ -21,7 +21,8 @@ from aqt.qt import (
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, ten_ngay, tinh_diem
 from .kanji import cac_kanji
 from .tab_on_hom_nay import _chu_so, _gon, _so
-from .tab_the_moi import THU_TU, BangChon, ChonDienKJ, ChonLoai, ChonTach, NhomTheoCap, _nut, loc_loai, xep_the
+from .tab_the_moi import THU_TU, BangChon, ChonDienKJ, ChonLoai, ChonTach, NhomTheoCap, SoHocNhieu, _nut, loc_loai
+from .tab_the_moi import xep_the
 
 # (chữ hiện, khoá config)
 THU_TU_DIEM = [("Điểm cao trước", "diem"), *THU_TU]
@@ -131,7 +132,8 @@ class TabTheoDiem(QWidget):
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji; nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.loai, c.get("diem_tach"), self.kanji)
         qconnect(self.chon_tach.activated, self._doi_tach)
-        self.chon_dien = ChonDienKJ(c.get("diem_dien_kj"))  # điền thẻ kanji theo từ khi tạo bộ
+        # điền thẻ kanji theo từ khi tạo bộ; ô "★ học nhiều" ngay sau
+        self.chon_dien = ChonDienKJ(c.get("diem_dien_kj"), SoHocNhieu(c, self.luu_cau_hinh))
         self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
         qconnect(self.chon_dien.activated, self._doi_dien)
 
@@ -142,6 +144,8 @@ class TabTheoDiem(QWidget):
         )
         self.bang.hang_nut.insertWidget(1, self.chon_tach)
         self.bang.hang_nut.insertWidget(2, self.chon_dien)
+        self.bang.hang_nut.insertWidget(3, self.chon_dien.hoc_nhieu)
+        self.chon_dien.hoc_nhieu.khi_doi(self.bang._cap_nhat_tong)
         self.bang.dat_loai(self._loai_hien())
 
         bo_cuc = QVBoxLayout(self)

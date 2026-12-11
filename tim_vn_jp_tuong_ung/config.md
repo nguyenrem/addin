@@ -54,14 +54,25 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   `nid:1,2`). Anki máy tính: bấm → cửa sổ Preview của Anki hiện thẻ gốc (đúng mẫu thẻ; nút < > lật mặt, sang thẻ
   khác; bấm dòng khác thì đổi thẻ trong cùng cửa sổ); Shift + bấm → Browser tìm `nid:…`. AnkiDroid: chạm → khung xem
   trước trong thẻ (Expression, cách đọc + nghe, nghĩa VI / EN, Note_; `ankiSearchCardWithCallback`), nút "Mở Card
-  Browser". AnkiDroid chặn mặc định, không hỏi: bật Cài đặt › Tuỳ chọn nâng cao › Bảo mật › "Globally allow
+  Browser"; nút gạt nhỏ giữa đầu khung = nút đảo trái / phải của thẻ. AnkiDroid chặn mặc định, không hỏi: bật Cài đặt › Tuỳ chọn nâng cao › Bảo mật › "Globally allow
   dangerous JavaScript APIs" (cho mọi thẻ / mẫu thẻ đọc và sửa bộ sưu tập; chỉ bật khi tin mọi mẫu thẻ đang có).
   Nút "Mở Card Browser" tìm trong mọi bộ thẻ (`ankiSearchCard` của AnkiDroid chỉ tìm trong bộ thẻ Browser đang chọn):
   mẫu thẻ mở CardBrowser bằng intent kèm `all_decks`, cần bật thêm "Allow cards to launch other apps" cùng mục Bảo
   mật (thẻ mở được app khác); chưa bật thì khung báo cách bật + nút mở kiểu cũ. iPhone / AnkiWeb: không bấm được.
   Dòng cũ (lọc trước khi có tính năng này) chưa có nid: lọc lại ✎ KJ.
 - **Từ đọc chữ đó theo cụm** (熟字訓 / 当て字, vd `二十日[はつか]`, `今日[きょう]` trên thẻ 日): dòng Note_ có
-  `data-cum="1"`, mẫu thẻ tô nền cam nhạt. Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau `、` của Expression.
+  `data-cum="1"`, mẫu thẻ tô nền cam nhạt và xếp ô đó lên đầu nhóm. Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau
+  `、` của Expression.
+- **Nhóm "Đã học nhiều"** (`kj_hoc_nhieu`, mặc định `5`; ô `★ học nhiều` cạnh ô ✎ KJ, chung cả 3 tab, add-on tự lưu;
+  `0` = tắt): Note_ thêm khối thứ hai `<div class="kj-tu kj-tu-nhieu">` = tối đa n từ có chữ đó **học nhiều lần
+  nhất từ trước tới giờ**, trong cả bộ sưu tập (khác các từ ở trên: chỉ là các từ của bộ thẻ lọc, vd ôn hôm nay).
+  - từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ), số lần ôn cộng lại (mọi lần bấm trả lời, kể
+    cả lúc học mới; đổi lịch tay không tính); ôn nhiều trước, bằng nhau thì từ có trước;
+  - không lấy: từ đã có ở nhóm trên, từ mới hoàn toàn (chưa ôn lần nào), từ mọi thẻ đều suspend, note kanji; note
+    từ = note thuộc kiểu note của các note mang tag JP_VN / VN_JP / JP_LS (kể cả note cùng kiểu thiếu tag);
+  - câu dài: chỉ vế có chữ, như trên (`kj_note_cat`); bấm dòng cũng mở thẻ gốc;
+  - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
+  Trên thẻ: có cả hai khối thì mỗi khối một dòng tiêu đề nhỏ, `Đang ôn` (xanh) và `Đã học nhiều` (ô tím nhạt).
 
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`

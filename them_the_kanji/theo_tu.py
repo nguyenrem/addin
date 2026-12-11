@@ -525,17 +525,23 @@ def ve_co_chu(expression, chu, toi_da=20):
     return expression
 
 
-def khoi_note(cac_expression, dang="ruby", nids=None, chu=None):
-    """Khối Note_ của thẻ kanji: Expression của các thẻ từ, mỗi từ một dòng, không trùng (so chữ thuần); "" nếu không
+def khoa_tu(expression):
+    """Khoá so trùng một dòng Note_: chữ thuần (bỏ thẻ HTML), bỏ dấu cách; "" nếu không có chữ."""
+    return re.sub(r"\s+", "", chu_thuan(_RE_KHOI.sub(" ", (expression or "").strip())))
+
+
+def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop=""):
+    """Khối Note_ của thẻ kanji: Expression của các thẻ từ, mỗi từ một dòng, không trùng (so khoa_tu); "" nếu không
     có từ. dang: "ruby" (furigana hiện sẵn) hoặc "goc" (chép nguyên Expression, ngoặc [ ] hiện thô trên thẻ).
     nids: id note của từng từ, cùng thứ tự với cac_expression; có thì mỗi dòng bọc <span data-nid="…"> (các note ra
     cùng một dòng: "1,2") để mẫu thẻ JP_KJ bấm vào mở Browser tìm thẻ gốc.
     chu: chữ kanji của thẻ; từ đọc chữ đó theo cụm (熟字訓 / 当て字, vd 二十日[はつか] của 日) thì dòng có
-    data-cum="1" (mẫu thẻ tô nền khác). Dòng gộp từ nhiều từ: theo từ đang hiện (từ đầu)."""
+    data-cum="1" (mẫu thẻ tô nền khác). Dòng gộp từ nhiều từ: theo từ đang hiện (từ đầu).
+    lop: thêm lớp cho khối, vd "kj-tu-nhieu" (nhóm từ đã học nhiều nhất: mẫu thẻ hiện thành nhóm riêng)."""
     dong, nguon, cum = {}, {}, set()  # khoá (chữ thuần) -> chữ của dòng; khoá -> [nid]; khoá dòng đọc theo cụm
     for j, e in enumerate(cac_expression):
         e = (e or "").strip()
-        khoa = re.sub(r"\s+", "", chu_thuan(_RE_KHOI.sub(" ", e)))
+        khoa = khoa_tu(e)
         if not khoa:
             continue
         if khoa not in dong:
@@ -550,7 +556,8 @@ def khoi_note(cac_expression, dang="ruby", nids=None, chu=None):
         thuoc = (f' data-nid="{",".join(str(n) for n in nguon[k])}"' if nguon.get(k) else "") + \
                 (' data-cum="1"' if k in cum else "")
         ra.append(f"<span{thuoc}>{d}</span>" if thuoc else d)
-    return f'<div class="{LOP_KHOI}">' + "<br>".join(ra) + "</div>" if ra else ""
+    lop = f"{LOP_KHOI} {lop}" if lop else LOP_KHOI
+    return f'<div class="{lop}">' + "<br>".join(ra) + "</div>" if ra else ""
 
 
 def _vi_tri_khoi(note):

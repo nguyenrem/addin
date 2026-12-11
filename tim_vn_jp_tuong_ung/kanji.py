@@ -16,7 +16,9 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
   đứng một mình KANJIDIC2: 昨[さく]、 昨日[きのう]; lỗi dữ liệu (30 分[さんじゅっぷん]) tự ghép rồi báo. Chữ không có
   furigana trong từ nào: âm đứng một mình KANJIDIC2 (không có thì để trống). Tách âm: them_the_kanji/theo_tu.py
   (add-on Thẻ kanji phải đang bật);
-- Note_ = Expression của các từ có chữ đó, mỗi từ một dòng, trong khối <div class="kj-tu">.
+- Note_ = Expression của các từ có chữ đó, mỗi từ một dòng, trong khối <div class="kj-tu">; sau đó khối thứ hai
+  <div class="kj-tu kj-tu-nhieu"> = các từ có chữ đó đã học nhiều nhất trong cả bộ sưu tập (config kj_hoc_nhieu, ô
+  "★ học nhiều" cạnh ô ✎ KJ; xem _hoc_nhieu). Mẫu thẻ hiện hai khối thành hai nhóm "Đang ôn" / "Đã học nhiều".
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
 import html
@@ -38,6 +40,16 @@ _RE_KANJI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f]")
 _RE_THE = re.compile(r"<[^>]*>")
 # (khoá config tag thẻ kanji, khoá tag loại từ đi cặp)
 CAP_KANJI = (("tag_jp_kj", "tag_jp_vn"),)
+HOC_NHIEU = 5  # mặc định kj_hoc_nhieu: số từ đã học nhiều nhất thêm vào Note_ mỗi thẻ kanji
+LOP_NHIEU = "kj-tu-nhieu"  # lớp khối Note_ của các từ đó (mẫu thẻ JP_KJ hiện thành nhóm "Đã học nhiều")
+
+
+def so_hoc_nhieu(c):
+    """config kj_hoc_nhieu: số từ đã học nhiều nhất thêm vào Note_ mỗi thẻ kanji, 0..50 (0 = tắt)."""
+    try:
+        return max(0, min(50, int(c.get("kj_hoc_nhieu", HOC_NHIEU))))
+    except (TypeError, ValueError):
+        return HOC_NHIEU
 
 
 def _chu_thuan(noi_dung):
@@ -63,6 +75,7 @@ class KanjiKem:
     thẻ / note từ. Đọc note một lần rồi nhớ; gọi lam_moi trước mỗi lần đếm / tìm để đọc lại."""
 
     def __init__(self, c, khoa_kj="tag_jp_kj", khoa_tu="tag_jp_vn"):
+        self.c = c  # đọc kj_hoc_nhieu lúc dùng (ô "★ học nhiều" sửa thẳng vào dict này)
         self.kj = (c.get(khoa_kj) or "").strip()  # tag thẻ kanji, vd JP_KJ
         self.tu = c.get(khoa_tu) or ""  # loại từ đi cặp: thẻ kanji vào cùng bộ với loại này, vd JP_VN
         self.truong_tu = c.get("truong_tu") or ""
@@ -94,6 +107,8 @@ class KanjiKem:
         self._chu_cua = {}  # nid note từ -> [chữ kanji]
         self._doc_cua = {}  # nid note từ -> (Expression, trường từ): điền thẻ kanji theo từ
         self._nid_cua = {}  # cid thẻ từ -> nid
+        self._hoc = None  # {chữ: [nid note từ đã học]} trong cả bộ sưu tập; None = chưa đọc (xem _doc_hoc)
+        self._on = {}  # nid note từ đã học -> số lần ôn
 
     def _doc_kanji(self):
         """Đọc mọi note kanji: chữ của từng note, rồi các thẻ không suspend/bury của chúng."""
@@ -146,6 +161,35 @@ class KanjiKem:
         for n in can:  # note đã bị xoá
             self._chu_cua.setdefault(n, [])
             self._doc_cua.setdefault(n, ("", ""))
+
+    def _doc_hoc(self):
+        """Đọc các từ đã học trong cả bộ sưu tập (không chỉ bộ thẻ lọc): self._hoc {chữ kanji: [nid]}, self._on {nid:
+        số lần ôn}. Note từ = mọi note thuộc kiểu note của các note mang tag loại từ (JP_VN, VN_JP, JP_LS; kể cả note
+        cùng kiểu mà thiếu tag), trừ note kanji. Chỉ lấy note đã ôn ít nhất một lần (lần bấm trả lời; đổi lịch tay
+        không tính) và còn thẻ không bị suspend."""
+        self._hoc, self._on = {}, {}
+        if self._the is None:
+            self._doc_kanji()
+        tags = cac_loai(self.c)
+        nids = mw.col.find_notes(" or ".join(f'"tag:{t}"' for t in tags)) if tags else []
+        if not nids:
+            return
+        mids = mw.col.db.list(f"select distinct mid from notes where id in {ids2str(nids)}")
+        on = dict(mw.col.db.all(
+            "select c.nid, count() from revlog r join cards c on c.id = r.cid join notes n on n.id = c.nid"
+            f" where n.mid in {ids2str(mids)} and r.ease > 0 group by c.nid"
+        ))
+        if not on:
+            return
+        tat = set(mw.col.db.list(  # mọi thẻ của note đều suspend
+            f"select nid from cards where nid in {ids2str(on)} group by nid having sum(queue != -1) = 0"
+        ))
+        hoc = [n for n in on if n not in tat and n not in self._chu_note]
+        self._doc_tu(hoc)
+        for n in hoc:
+            self._on[n] = on[n]
+            for ch in self._chu_cua.get(n, ()):
+                self._hoc.setdefault(ch, []).append(n)
 
     def nids_tu(self, cids):
         """nid các note từ của các thẻ từ `cids`, theo thứ tự, không trùng."""
@@ -238,11 +282,13 @@ DIEN_KJ = (
      "生[せい・う]; 一緒 → 一[いち]. Từ đọc cả cụm (今日[きょう], 二十日[はつか]…) để nguyên, sau âm riêng: "
      "今[こん]、 今日[きょう]; chỉ có cụm (西瓜) hay không có furigana trong từ nào: âm đứng một mình KANJIDIC2 "
      "(西[にし]、 西瓜[すいか])\n"
-     "• Note_ = Expression của các từ có chữ đó, mỗi từ một dòng; câu dài chỉ lấy vế có chữ. Trên thẻ: bấm một "
-     "dòng mở thẻ gốc, từ đọc theo cụm nền cam nhạt\n"
+     "• Note_ = Expression của các từ có chữ đó, mỗi từ một dòng; câu dài chỉ lấy vế có chữ. Thêm nhóm \"Đã học "
+     "nhiều\": các từ có chữ đó học nhiều lần nhất từ trước tới giờ (số từ: ô ★ bên cạnh). Trên thẻ: bấm một dòng mở "
+     "thẻ gốc, từ đọc theo cụm nền cam nhạt, đứng đầu nhóm\n"
      "Giữ đến lần tạo bộ thẻ lọc sau. Huỷ hộp Build thì không ghi gì"),
     ("expr", "✎ KJ: chỉ Expression", "Chỉ ghi Expression của thẻ kanji (âm trong các từ đã chọn); Note_ để nguyên"),
-    ("note", "✎ KJ: chỉ Note_", "Chỉ ghi Note_ của thẻ kanji (Expression của các từ); Expression để nguyên"),
+    ("note", "✎ KJ: chỉ Note_",
+     "Chỉ ghi Note_ của thẻ kanji (Expression của các từ + nhóm \"Đã học nhiều\"); Expression để nguyên"),
     ("khong", "✎ KJ: không điền", "Không đổi note kanji: chỉ kèm thẻ kanji vào bộ thẻ lọc"),
 )
 TEN_HOAN_TAC = "Điền thẻ kanji theo từ"
@@ -264,6 +310,36 @@ def theo_tu():
         return None
 
 
+def _hoc_nhieu(k, tt, ch, bo, so, cat):
+    """Nhóm "Đã học nhiều" trong Note_ thẻ kanji chữ `ch`: tối đa `so` từ có chữ đó đã học nhiều nhất trong cả bộ sưu
+    tập, trừ các từ có khoá (theo_tu.khoa_tu) trong `bo` (nhóm đang ôn) và từ chưa học lần nào. Một từ = các note cùng
+    chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ): cộng số lần ôn; xếp ôn nhiều trước, bằng nhau thì từ có trước (note
+    tạo trước). Câu dài: chỉ vế có chữ (cat = theo_tu.ve_co_chu; None = chép nguyên câu), như nhóm đang ôn.
+    Trả (Expression từng note, nid từng note: một từ nhiều note thì lặp lại, khoi_note gộp một dòng, note ôn nhiều
+    nhất đứng đầu; số từ; số câu dài đã cắt)."""
+    if k._hoc is None:
+        k._doc_hoc()
+    nhom = {}  # khoá -> [tổng lần ôn, nid nhỏ nhất, [(lần ôn, nid, Expression hiện, có cắt)]]
+    for n in k._hoc.get(ch, ()):
+        goc = k._doc_cua[n][0] or k._doc_cua[n][1]
+        e = cat(goc, ch, k.kj_note_cat) if cat and k.kj_note_cat else goc
+        khoa = tt.khoa_tu(e)
+        if not khoa or khoa in bo:
+            continue
+        g = nhom.setdefault(khoa, [0, n, []])
+        g[0] += k._on[n]
+        g[1] = min(g[1], n)
+        g[2].append((k._on[n], n, e, e != goc))
+    chon = sorted(nhom.values(), key=lambda g: (-g[0], g[1]))[:so]
+    tu, nids, so_cat = [], [], 0
+    for g in chon:
+        cac = sorted(g[2], key=lambda x: (-x[0], x[1]))
+        tu += [x[2] for x in cac]
+        nids += [x[1] for x in cac]
+        so_cat += cac[0][3]
+    return tu, nids, len(chon), so_cat
+
+
 class KeHoach(NamedTuple):
     viec: list  # [(nid note kanji, {tên trường: giá trị mới})], chỉ note có đổi
     expr: list  # [(chữ, Expression cũ, Expression mới)] các note đổi Expression
@@ -273,6 +349,9 @@ class KeHoach(NamedTuple):
     sua: list  # [(cụm gốc, cụm đã ghép)]: nghi lỗi dữ liệu, nên sửa note từ
     ghep: list  # [(cụm gốc, kết quả)]: okurigana đứng ngoài đã ghép, vd ("其[そ]の", "其[その]")
     cat: int = 0  # số câu dài chỉ lấy vế có chữ kanji (kj_note_cat)
+    so_nhieu: int = 0  # nhóm "Đã học nhiều": tối đa mỗi chữ (kj_hoc_nhieu; 0 = tắt)
+    nhieu: int = 0  # số từ thêm vào nhóm đó (mọi note kanji)
+    nhieu_note: int = 0  # số note kanji có nhóm đó
 
 
 def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
@@ -299,6 +378,9 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
     # add-on Thẻ kanji bản cũ không nhận nids / chu
     tham_so = inspect.signature(tt.khoi_note).parameters
     co_nid, co_chu = "nids" in tham_so, "chu" in tham_so
+    # nhóm "Đã học nhiều": add-on Thẻ kanji bản cũ (không có khoa_tu / lớp khối) thì không có
+    so_nhieu = so_hoc_nhieu(k.c) if "lop" in tham_so and hasattr(tt, "khoa_tu") else 0
+    nhieu = nhieu_note = 0
     vi_tri = {}
     for nid, mid, flds in mw.col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids_kj)}"):
         ch = k._chu_note.get(nid)
@@ -343,12 +425,18 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
                 cac_tu = ngan
             them = {**({"nids": cac_n} if co_nid else {}), **({"chu": ch} if co_chu else {})}
             n_moi = tt.khoi_note(cac_tu, k.kj_note_dang, **them)  # làm trống Note_ rồi ghi khối mới
+            if so_nhieu:  # khối thứ hai: các từ có chữ đã học nhiều nhất, ngoài các từ đang ôn
+                tu_n, nids_n, so_tu, so_cat = _hoc_nhieu(k, tt, ch, {tt.khoa_tu(e) for e in cac_tu}, so_nhieu, ve_co_chu)
+                if so_tu:
+                    them_n = {**({"nids": nids_n} if co_nid else {}), **({"chu": ch} if co_chu else {})}
+                    n_moi += tt.khoi_note(tu_n, k.kj_note_dang, lop=LOP_NHIEU, **them_n)
+                    nhieu, nhieu_note, cat = nhieu + so_tu, nhieu_note + 1, cat + so_cat
             if n_moi != cac[i_n]:
                 moi[ten_n] = n_moi
                 so_note += 1
         if moi:
             viec.append((nid, moi))
-    return KeHoach(viec, expr, so_note, khong_am, nguyen, sua, ghep, cat)
+    return KeHoach(viec, expr, so_note, khong_am, nguyen, sua, ghep, cat, so_nhieu, nhieu, nhieu_note)
 
 
 def xem_truoc(kh):
@@ -362,6 +450,9 @@ def xem_truoc(kh):
         dong += ["  ".join(f"{e_moi}" for _, _, e_moi in kh.expr[i: i + 12]) for i in range(0, len(kh.expr), 12)]
     if kh.so_note:
         dong.append(f"✎ Note_ sẽ đổi: {kh.so_note} note kanji (Expression của các từ có chữ đó)")
+    if kh.so_nhieu:
+        dong.append(f"★ Nhóm \"Đã học nhiều\" (tối đa {kh.so_nhieu} từ / chữ, ngoài các từ đang ôn): "
+                    + (f"{kh.nhieu} từ ở {kh.nhieu_note} note kanji" if kh.nhieu else "không chữ nào có từ đã học khác"))
     if kh.cat:
         dong.append(f"✂ Câu dài: chỉ lấy vế có chữ kanji (cắt ở 、。！？…) ({kh.cat} câu)")
     if kh.nguyen:

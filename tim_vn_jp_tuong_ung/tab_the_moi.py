@@ -54,7 +54,8 @@ from .hop_thoai_chung import (
     ten_cap,
     ten_loai,
 )
-from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, theo_tu, tom_tat, xem_truoc
+from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
+from .kanji import xem_truoc
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (chữ hiện, điều kiện)
@@ -250,13 +251,55 @@ class ChonTach(QComboBox):
         return [] if len(tach) < 2 and not self.kanji() else [list(p) for p in tach]
 
 
+class SoHocNhieu(QSpinBox):
+    """Ô "★ học nhiều" cạnh ô ✎ KJ (config kj_hoc_nhieu): Note_ thẻ kanji thêm nhóm "Đã học nhiều" = n từ có chữ đó
+    học nhiều lần nhất từ trước tới giờ (kanji._hoc_nhieu); 0 = tắt. Một số chung cho 3 tab: đổi ở một tab thì ô của
+    các tab khác trong cùng cửa sổ theo, rồi lưu config (luu: hàm lưu config của cửa sổ). khi_doi(hàm): gọi sau mỗi
+    lần đổi (tab làm mới dòng tổng)."""
+
+    def __init__(self, c, luu):
+        super().__init__()
+        self.c, self._luu, self._doi = c, luu, []
+        self.setRange(0, 50)
+        self.setPrefix("★ học nhiều: ")
+        self.setSuffix(" từ")
+        self.setSpecialValueText("★ học nhiều: tắt")
+        self.setValue(so_hoc_nhieu(c))
+        self.setToolTip(
+            "Note_ của thẻ kanji thêm nhóm \"Đã học nhiều\": các từ có chữ đó bạn đã học nhiều lần nhất từ trước tới "
+            "giờ (cả bộ sưu tập), ngoài các từ của bộ thẻ lọc (nhóm \"Đang ôn\").\n"
+            "Số lần học = mọi lần bấm trả lời, cộng các thẻ JP_VN / VN_JP / JP_LS của cùng một từ. Không lấy từ mới "
+            "hoàn toàn (chưa học lần nào), từ mọi thẻ đều suspend. Câu dài chỉ lấy vế có chữ.\n"
+            "Số = tối đa mỗi chữ kanji; 0 = tắt. Chung cho cả 3 tab."
+        )
+        qconnect(self.valueChanged, self._doi_so)
+
+    def khi_doi(self, ham):
+        self._doi.append(ham)
+
+    def _doi_so(self, so):
+        self.c["kj_hoc_nhieu"] = so
+        for o in self.window().findChildren(SoHocNhieu):
+            if o is not self and o.value() != so:
+                o.blockSignals(True)
+                o.setValue(so)
+                o.blockSignals(False)
+                for ham in o._doi:
+                    ham()
+        for ham in self._doi:
+            ham()
+        self._luu(self.c)
+
+
 class ChonDienKJ(QComboBox):
     """Ô "✎ KJ" cạnh ô tách (kanji.DIEN_KJ): khi bộ thẻ lọc có thẻ kanji đã tạo (bấm Build), điền Expression / Note_
     của thẻ kanji theo các từ đã chọn (kanji.ham_dien). da_luu: giá trị config (moi_dien_kj / tim_dien_kj /
-    diem_dien_kj). Tắt khi ô tách không kèm thẻ kanji, hoặc add-on Thẻ kanji (dữ liệu âm KANJIDIC2) không bật."""
+    diem_dien_kj). Tắt khi ô tách không kèm thẻ kanji, hoặc add-on Thẻ kanji (dữ liệu âm KANJIDIC2) không bật.
+    hoc_nhieu: ô SoHocNhieu đặt ngay sau ô này (tab tự thêm vào hàng nút); chỉ bật khi ô này bật và có ghi Note_."""
 
-    def __init__(self, da_luu):
+    def __init__(self, da_luu, hoc_nhieu=None):
         super().__init__()
+        self.hoc_nhieu = hoc_nhieu
         for khoa, nhan, goi_y in DIEN_KJ:
             self.addItem(nhan, khoa)
             self.setItemData(self.count() - 1, goi_y, Qt.ItemDataRole.ToolTipRole)
@@ -279,6 +322,8 @@ class ChonDienKJ(QComboBox):
         """Bật / tắt theo ô tách (co_kanji: lựa chọn đang kèm thẻ kanji), cập nhật chú thích."""
         self.co_kanji = co_kanji
         self.setEnabled(co_kanji and self.co_tach)
+        if self.hoc_nhieu is not None:
+            self.hoc_nhieu.setEnabled(self.kieu() in ("ca", "note"))
         if not self.co_tach:
             goi_y = ("Cần add-on Thẻ kanji (them_the_kanji) đang bật: nó có dữ liệu âm KANJIDIC2 để tách âm từng chữ "
                      "(独学[どくがく] → 独[どく] 学[がく]).")
@@ -860,7 +905,7 @@ class TabTheMoi(QWidget):
         self.chon_tach = ChonTach(self.loai, c.get("moi_tach"), self.kanji)
         qconnect(self.chon_tach.activated, self._doi_tach)
         # điền Expression / Note_ của thẻ kanji theo từ khi tạo bộ; cạnh ô tách
-        self.chon_dien = ChonDienKJ(c.get("moi_dien_kj"))
+        self.chon_dien = ChonDienKJ(c.get("moi_dien_kj"), SoHocNhieu(c, self.luu_cau_hinh))
         self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
         qconnect(self.chon_dien.activated, self._doi_dien)
 
@@ -884,6 +929,8 @@ class TabTheMoi(QWidget):
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
+        self.bang_thuong.hang_nut.insertWidget(3, self.chon_dien.hoc_nhieu)
+        self.chon_dien.hoc_nhieu.khi_doi(self.bang_thuong._cap_nhat_tong)
         self.bang_thuong.dat_loai(self._loai_hien())
 
         bo_cuc = QVBoxLayout(self)

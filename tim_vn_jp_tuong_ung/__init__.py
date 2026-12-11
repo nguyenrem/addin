@@ -8,7 +8,8 @@ Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 t
 - Tìm + Tạo (Nghe): lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
 3 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN + JP_KJ | VN_JP + JP_LS: bộ có thẻ JP_VN thì
 kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn. Ô "✎ KJ" cạnh đó: bấm Build xong thì điền Expression
-(âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ) của thẻ JP_KJ (kanji.py).
+(âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ, thêm nhóm "Đã học
+nhiều": các từ có chữ đó học nhiều nhất, số từ ở ô "★ học nhiều") của thẻ JP_KJ (kanji.py).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
 gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc.
@@ -51,6 +52,9 @@ _MAC_DINH = {
     "kj_note": "Note_",
     "kj_note_dang": "ruby",
     "kj_note_cat": 20,  # câu dài hơn n chữ trong Note_: chỉ lấy vế có chữ kanji; 0 = chép nguyên câu
+    # Note_ thẻ kanji thêm nhóm "Đã học nhiều": n từ có chữ đó học nhiều lần nhất (cả bộ sưu tập, ngoài các từ đang ôn);
+    # 0 = tắt. Ô "★ học nhiều" cạnh ô ✎ KJ, chung 3 tab
+    "kj_hoc_nhieu": 5,
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "dieu_kien_them": [],  # tab Tìm tương ứng: các ô điều kiện thêm, [["and" / "or", điều kiện]]
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],

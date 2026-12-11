@@ -45,7 +45,7 @@ from .kanji import cac_kanji, ham_dien, ke_hoach, kem, tom_tat, xem_truoc
 from .kanji import goi_y as goi_y_kanji
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .tab_on_hom_nay import TabOnHomNay
-from .tab_the_moi import ChonDienKJ, ChonTach, TabTheMoi
+from .tab_the_moi import ChonDienKJ, ChonTach, SoHocNhieu, TabTheMoi
 from .tab_theo_diem import TabTheoDiem
 from .xoa_bo_loc import mo_xoa_bo_loc
 
@@ -231,7 +231,7 @@ class HopThoaiTimThe(QDialog):
         )
         qconnect(self.chon_tach.activated, self._doi_tach)
         # điền Expression / Note_ của thẻ kanji theo từ khi bộ có thẻ kanji đã tạo; cạnh ô tách
-        self.chon_dien = ChonDienKJ(c.get("tim_dien_kj"))
+        self.chon_dien = ChonDienKJ(c.get("tim_dien_kj"), SoHocNhieu(c, self.luu_cau_hinh))
         self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
         qconnect(self.chon_dien.activated, self._doi_dien)
         self.nut_xoa_bo_loc = QPushButton("Xoá bộ thẻ lọc…")
@@ -247,7 +247,7 @@ class HopThoaiTimThe(QDialog):
         hang_nut = QHBoxLayout()
         for nut in (
             self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, self.chon_dien,
-            self.nut_xoa_bo_loc,
+            self.chon_dien.hoc_nhieu, self.nut_xoa_bo_loc,
         ):
             hang_nut.addWidget(nut)
         hang_nut.addStretch()
