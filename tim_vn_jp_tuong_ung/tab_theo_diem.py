@@ -1,7 +1,8 @@
-"""Tab "Tìm theo điểm": thẻ đã ôn hôm nay / hôm qua / trong N ngày qua có điểm (hop_thoai_chung.Diem, tính
-riêng từng thẻ, chỉ từ các lần bấm trong chừng ấy ngày) trong một khoảng; chọn số thẻ theo nhóm, lấy chung
-trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều
-bộ (config diem_tach, như moi_tach; có cả lựa chọn kèm thẻ kanji JP_KJ như tab Tạo thẻ mới).
+"""Tab "Tìm theo điểm": thẻ đã ôn hôm nay / hôm qua / trong N ngày qua / mọi lúc (mọi thẻ đã từng ôn), đã bấm nút
+bất kỳ / có Again hoặc Hard / có Again trong khoảng đó (như các mẫu điều kiện của tab Tìm tương ứng), có điểm
+(hop_thoai_chung.Diem, tính riêng từng thẻ, chỉ từ các lần bấm trong khoảng đó) trong một khoảng; chọn số thẻ theo
+nhóm, lấy chung trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại
+thành nhiều bộ (config diem_tach, như moi_tach; có cả lựa chọn kèm thẻ kanji JP_KJ như tab Tạo thẻ mới).
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
 from aqt import mw
@@ -26,8 +27,11 @@ from .tab_the_moi import xep_the
 
 # (chữ hiện, khoá config)
 THU_TU_DIEM = [("Điểm cao trước", "diem"), *THU_TU]
-# đã ôn lúc nào (chữ hiện, khoá config diem_thoi_gian); "n_ngay" = trong diem_ngay ngày qua, tính cả hôm nay
-THOI_GIAN = [("Hôm nay", "hom_nay"), ("Hôm qua", "hom_qua"), ("Trong N ngày qua", "n_ngay")]
+# đã ôn lúc nào (chữ hiện, khoá config diem_thoi_gian); "n_ngay" = trong diem_ngay ngày qua, tính cả hôm nay;
+# "moi_luc" = mọi thẻ đã từng ôn (không phải thẻ mới), điểm tính mọi lần bấm
+THOI_GIAN = [("Hôm nay", "hom_nay"), ("Hôm qua", "hom_qua"), ("Trong N ngày qua", "n_ngay"), ("Mọi lúc", "moi_luc")]
+# đã bấm nút nào trong khoảng đó (chữ hiện, khoá config diem_bam)
+BAM = [("Bất kỳ nút nào", ""), ("Có Again hoặc Hard", "again_hard"), ("Có Again", "again")]
 _CHUA_BAM = Diem()
 
 
@@ -44,7 +48,7 @@ class TabTheoDiem(QWidget):
         self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
         self.nhom = NhomTheoCap(cau_hinh)
         self.kanji = cac_kanji(cau_hinh)
-        self.tho = None  # {(nhóm, loại): [cid]} trước khi lọc điểm; None = chưa đếm
+        self.tho = None  # {(nhóm, loại): [cid]} đã lọc nút đã bấm, chưa lọc điểm; None = chưa đếm
         self.diem = {}  # cid -> Diem
         self._dung_giao_dien()
 
@@ -56,8 +60,8 @@ class TabTheoDiem(QWidget):
         self.chon_ngay.addItems([chu for chu, _ in THOI_GIAN])
         self.chon_ngay.setCurrentIndex([k for _, k in THOI_GIAN].index(self._thoi_gian_da_luu()))
         self.chon_ngay.setToolTip(
-            "Lấy thẻ đã ôn trong khoảng này (hôm nay = rated:1, hôm qua = prop:rated=-1). "
-            "Điểm cũng chỉ tính các lần bấm trong khoảng này."
+            "Lấy thẻ đã ôn trong khoảng này (hôm nay = rated:1, hôm qua = prop:rated=-1; mọi lúc = mọi thẻ đã từng "
+            "ôn). Điểm cũng chỉ tính các lần bấm trong khoảng này."
         )
         qconnect(self.chon_ngay.activated, self._doi_ngay)
         self.o_ngay = QSpinBox()
@@ -69,6 +73,15 @@ class TabTheoDiem(QWidget):
         self.o_ngay.setKeyboardTracking(False)  # gõ xong (Enter / rời ô) mới đếm lại
         qconnect(self.o_ngay.valueChanged, lambda _n: self.dem())
         self.o_ngay.setVisible(self._thoi_gian() == "n_ngay")
+        self.chon_bam = QComboBox()
+        self.chon_bam.addItems([chu for chu, _ in BAM])
+        bam = c.get("diem_bam") or ""
+        self.chon_bam.setCurrentIndex([k for _, k in BAM].index(bam) if bam in [k for _, k in BAM] else 0)
+        self.chon_bam.setToolTip(
+            "Nút đã bấm trong khoảng ngày bên trái, như các mẫu của tab Tìm tương ứng: có Again hoặc Hard = "
+            "(rated:1:1 or rated:1:2) khi là hôm nay; có Again = rated:1:1."
+        )
+        qconnect(self.chon_bam.activated, lambda _i: self.dem())
 
         self.o_dk = QLineEdit(c.get("diem_dieu_kien") or "")
         self.o_dk.setPlaceholderText("Điều kiện thêm, cú pháp tìm kiếm của Anki (không bắt buộc)")
@@ -78,6 +91,8 @@ class TabTheoDiem(QWidget):
         hang_dk.addWidget(QLabel("Đã ôn:"))
         hang_dk.addWidget(self.chon_ngay)
         hang_dk.addWidget(self.o_ngay)
+        hang_dk.addWidget(QLabel("Bấm:"))
+        hang_dk.addWidget(self.chon_bam)
         hang_dk.addSpacing(20)
         hang_dk.addWidget(self.o_dk, 1)
         hang_dk.addWidget(_nut("Đếm lại", self.dem))
@@ -185,15 +200,35 @@ class TabTheoDiem(QWidget):
     def _thoi_gian(self):
         return THOI_GIAN[self.chon_ngay.currentIndex()][1]
 
+    def _bam(self):
+        return BAM[self.chon_bam.currentIndex()][1]
+
     def _ngay(self):
-        """(khoảng ngày như hop_thoai_chung.khoang_ngay, điều kiện rated tương ứng)."""
+        """(khoảng ngày như hop_thoai_chung.khoang_ngay, None = mọi lúc; điều kiện tìm: rated của khoảng đó + nút đã
+        bấm, vd hôm qua + có Again: prop:rated=-1:1). Mọi lúc: -is:new; nút đã bấm lọc sau theo điểm (_bam_hop)."""
         tg = self._thoi_gian()
+        if tg == "moi_luc":
+            return None, "-is:new"
         if tg == "hom_qua":
-            return (2, 1), "prop:rated=-1"
-        if tg == "n_ngay":
+            khoang, rated = (2, 1), "prop:rated=-1"
+        elif tg == "n_ngay":
             n = self.o_ngay.value()
-            return (n, 0), f"rated:{n}"
-        return (1, 0), "rated:1"
+            khoang, rated = (n, 0), f"rated:{n}"
+        else:
+            khoang, rated = (1, 0), "rated:1"
+        bam = self._bam()
+        if bam == "again":
+            return khoang, f"{rated}:1"
+        if bam == "again_hard":
+            return khoang, f"({rated}:1 or {rated}:2)"
+        return khoang, rated
+
+    def _bam_hop(self, cid):
+        """Thẻ có bấm đúng nút đã chọn trong khoảng ngày (theo điểm đã tính): mọi lúc không có cú pháp tìm cho việc
+        này nên lọc ở đây; các khoảng khác câu tìm đã lọc, kết quả như nhau."""
+        bam = self._bam()
+        d = self.diem.get(cid, _CHUA_BAM)
+        return not bam or d.again > 0 or (bam == "again_hard" and d.hard > 0)
 
     def _doi_ngay(self, _i):
         self.o_ngay.setVisible(self._thoi_gian() == "n_ngay")
@@ -256,7 +291,7 @@ class TabTheoDiem(QWidget):
             return
         tat_ca = {cid for ds in tho.values() for cid in ds}
         self.diem = tinh_diem(self._ngay()[0], cids=tat_ca, theo_the=True) if tat_ca else {}
-        self.tho = tho
+        self.tho = {khoa: [cid for cid in ds if self._bam_hop(cid)] for khoa, ds in tho.items()}
         self._loc()
         self._cap_nhat_nut_nhanh()
         self.luu()
@@ -279,9 +314,11 @@ class TabTheoDiem(QWidget):
 
     def _ten_bo(self):
         """Đầu tên bộ lọc, vd "Điểm 2.txt 2.5-4" (khoảng trùng nút chọn nhanh), "Điểm ≥3", "Điểm 0-1 hôm qua",
-        "Điểm 0-1 7 ngày"."""
+        "Điểm 0-1 7 ngày", "Điểm Again ≥3 mọi lúc", "Điểm Again/Hard 0-1 hôm qua"."""
         khoang = ten_khoang(*self._khoang(), self.c.get("nhom_xuat"))
-        return " ".join(p for p in ("Điểm", khoang, ten_ngay(self._ngay()[0])) if p)
+        bam = {"again_hard": "Again/Hard", "again": "Again"}.get(self._bam(), "")
+        ngay = "mọi lúc" if self._thoi_gian() == "moi_luc" else ten_ngay(self._ngay()[0])
+        return " ".join(p for p in ("Điểm", bam, khoang, ngay) if p)
 
     def luu_cot(self):
         self.bang.luu_cot()
@@ -289,6 +326,7 @@ class TabTheoDiem(QWidget):
     def luu(self):
         c = self.c
         c["diem_thoi_gian"] = self._thoi_gian()
+        c["diem_bam"] = self._bam()
         c["diem_ngay"] = self.o_ngay.value()
         c["diem_dieu_kien"] = self.o_dk.text().strip()
         c["diem_tu"] = _gon(_so(self.o_tu.text()))

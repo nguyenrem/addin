@@ -1,5 +1,7 @@
-"""Tab "Tìm + Tạo (Nghe)": lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất ra nhiều file .txt theo điểm
-(xem hop_thoai_chung.Diem: Again + 0.5 × Hard, +1 nếu cuối ngày vẫn chưa nhớ ra), mỗi khoảng điểm một file."""
+"""Tab "Tìm + Tạo (Nghe)": lọc thẻ theo điều kiện (mặc định đã ôn hôm nay; ô chọn mẫu như tab Tìm tương ứng:
+Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, hoặc tự gõ), tạo bộ thẻ lọc, xuất ra
+nhiều file .txt theo điểm (xem hop_thoai_chung.Diem: Again + 0.5 × Hard, +1 nếu cuối khoảng vẫn chưa nhớ ra), mỗi
+khoảng điểm một file. Điểm tính các lần bấm trong khoảng ngày của rated trong điều kiện; không có rated: mọi lúc."""
 
 import html
 import os
@@ -35,6 +37,7 @@ from aqt.utils import showWarning, tooltip
 
 from .hop_thoai_chung import (
     CONG_THUC,
+    ChonDieuKien,
     Diem,
     chu_ngay,
     chu_thuan,
@@ -97,7 +100,7 @@ class Dong(NamedTuple):
     nid: int
     ten: str
     deck: str
-    again: int  # số lần bấm Again trong khoảng ngày của rated trong điều kiện (mặc định hôm nay)
+    again: int  # số lần bấm Again trong khoảng ngày của rated trong điều kiện (không có rated: mọi lúc)
     hard: int  # số lần bấm Hard, cùng khoảng ngày
     chua_nho: int  # số thẻ có lần bấm cuối vẫn là Again
 
@@ -129,7 +132,7 @@ class TabOnHomNay(QWidget):
         self.luu_cau_hinh = luu_cau_hinh
         self.ds = []  # [Dong], đã lọc
         self.theo_nid = {}
-        self.khoang = (1, 0)  # khoảng ngày tính điểm của lần lọc gần nhất (khoang_ngay)
+        self.khoang = (1, 0)  # khoảng ngày tính điểm của lần lọc gần nhất (khoang_ngay; None = mọi lúc)
         self._dung_giao_dien()
 
     def luu_cot(self):
@@ -141,17 +144,19 @@ class TabOnHomNay(QWidget):
     def _dung_giao_dien(self):
         c = self.c
         self.o_dk = QLineEdit(c["on_dieu_kien"])
-        self.o_dk.setPlaceholderText("Cú pháp tìm kiếm của Anki, mặc định rated:1 (đã ôn hôm nay)")
+        self.o_dk.setPlaceholderText("Cú pháp tìm kiếm của Anki, vd: rated:1 (đã ôn hôm nay)   (để trống = tất cả thẻ)")
         qconnect(self.o_dk.returnPressed, self.loc)
+        self.chon_dk = ChonDieuKien(self.o_dk, self.loc)  # mẫu như tab Tìm tương ứng: chọn là lọc luôn
         nut_loc = QPushButton("Lọc")
         nut_loc.setAutoDefault(False)
         qconnect(nut_loc.clicked, self.loc)
         hang_dk = QHBoxLayout()
         hang_dk.addWidget(QLabel("Điều kiện:"))
+        hang_dk.addWidget(self.chon_dk)
         hang_dk.addWidget(self.o_dk, 1)
         hang_dk.addWidget(nut_loc)
 
-        self.tom_tat = QLabel("Bấm <b>Lọc</b> để lấy các thẻ đã ôn hôm nay.")
+        self.tom_tat = QLabel("Chọn điều kiện hoặc bấm <b>Lọc</b> để lấy thẻ.")
         self.tom_tat.setWordWrap(True)
 
         self.bang = QTableWidget(0, 6)
@@ -346,7 +351,7 @@ class TabOnHomNay(QWidget):
     def loc(self):
         if mw.col is None:
             return
-        dk = self.o_dk.text().strip() or "rated:1"
+        dk = self.o_dk.text().strip()  # trống = tất cả thẻ
         try:
             cids = mw.col.find_cards(dk)
         except SearchError as err:
@@ -366,8 +371,8 @@ class TabOnHomNay(QWidget):
             ten = {nid: chu_thuan(s) for nid, s in mw.col.db.all(
                 f"select id, sfld from notes where id in {ids2str(did_cua)}")}
         # điểm từ các lần bấm trong khoảng ngày của rated trong điều kiện (rated:N = N ngày qua,
-        # prop:rated=-1 = hôm qua; không có rated = hôm nay), cộng các thẻ của cùng note
-        self.khoang = khoang_ngay(dk) or (1, 0)
+        # prop:rated=-1 = hôm qua; không có rated, vd Tất cả thẻ = mọi lúc), cộng các thẻ của cùng note
+        self.khoang = khoang_ngay(dk)
         ngan = chu_ngay(self.khoang, ngan=True)
         self.bang.horizontalHeaderItem(2).setText(f"Again {ngan}")
         self.bang.horizontalHeaderItem(3).setText(f"Hard {ngan}")
@@ -431,7 +436,7 @@ class TabOnHomNay(QWidget):
             if hasattr(self, "dk_da_loc"):
                 self.tom_tat.setText("Không có thẻ nào thoả điều kiện.")
         else:
-            msg = f"<b>{len(self.ds)}</b> note ({self.so_the} thẻ) đã ôn."
+            msg = f"<b>{len(self.ds)}</b> note ({self.so_the} thẻ); điểm tính các lần bấm {chu_ngay(self.khoang)}."
             if dem:
                 msg += " Xuất: " + ", ".join(f"<b>{html.escape(f)}</b> {dem[f]}" for f in dict.fromkeys(t for *_, t in nhom) if f in dem) + "."
             if khong_file:
@@ -452,7 +457,8 @@ class TabOnHomNay(QWidget):
 
     def _tao_bo_loc(self):
         if self.ds:
-            mo_tao_bo_loc(self.dk_da_loc, ten_bo_loc("Nghe", ten_ngay(self.khoang)), parent=self.window())
+            # điều kiện trống (Tất cả thẻ): bộ thẻ lọc cần câu tìm, deck:* = mọi thẻ
+            mo_tao_bo_loc(self.dk_da_loc or "deck:*", ten_bo_loc("Nghe", ten_ngay(self.khoang)), parent=self.window())
 
     # ---------- xuất ----------
 

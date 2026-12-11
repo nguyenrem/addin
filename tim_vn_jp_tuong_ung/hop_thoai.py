@@ -40,7 +40,7 @@ from .hop_thoai_chung import chu_thuan as _chu_thuan
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai, ten_ngay
-from .hop_thoai_chung import vua_tieu_de
+from .hop_thoai_chung import ChonDieuKien, vua_tieu_de
 from .kanji import cac_kanji, ham_dien, ke_hoach, kem, tom_tat, xem_truoc
 from .kanji import goi_y as goi_y_kanji
 from .loc_theo_diem import HopThoaiLocTheoDiem
@@ -50,17 +50,6 @@ from .tab_theo_diem import TabTheoDiem
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
-DIEU_KIEN_SAN = [
-    ("Again/Hard hôm nay", "(rated:1:1 or rated:1:2)"),
-    ("Again hôm nay", "rated:1:1"),
-    ("Đã ôn hôm nay", "rated:1"),
-    ("Again/Hard hôm qua", "(prop:rated=-1:1 or prop:rated=-1:2)"),
-    ("Again hôm qua", "prop:rated=-1:1"),
-    ("Đã ôn hôm qua", "prop:rated=-1"),
-    ("Again/Hard 7 ngày qua", "(rated:7:1 or rated:7:2)"),
-    ("Tất cả thẻ", ""),
-]
-_TU_GO = "Tự gõ điều kiện"
 _NOI = [("và", "and"), ("hoặc", "or")]  # cách nối một ô điều kiện thêm với các ô phía trên
 # loại gốc "Mọi loại" (giá trị lưu ở tim_goc): mỗi loại là gốc, tìm ở các loại đang tích còn lại
 _MOI_LOAI = "*"
@@ -162,14 +151,9 @@ class HopThoaiTimThe(QDialog):
         hang_chieu.addStretch()
         self._doi_goc()
 
-        self.chon_dk = QComboBox()
-        self.chon_dk.addItems([ten for ten, _ in DIEU_KIEN_SAN] + [_TU_GO])
         self.o_dk = QLineEdit(c["dieu_kien"])
         self.o_dk.setPlaceholderText("Cú pháp tìm kiếm của Anki, vd: rated:1:1   (để trống = tất cả thẻ)")
-        san = [dk for _, dk in DIEU_KIEN_SAN]
-        self.chon_dk.setCurrentIndex(san.index(c["dieu_kien"]) if c["dieu_kien"] in san else len(san))
-        qconnect(self.chon_dk.activated, self._doi_dieu_kien)
-        qconnect(self.o_dk.textEdited, self._go_dieu_kien)
+        self.chon_dk = ChonDieuKien(self.o_dk, self._tim)
         qconnect(self.o_dk.returnPressed, self._tim)
 
         self.nut_tim = QPushButton("Tìm")
@@ -283,19 +267,6 @@ class HopThoaiTimThe(QDialog):
         chinh = QVBoxLayout(self)
         chinh.addWidget(self.tabs, 1)
         chinh.addLayout(hang_dong)
-
-    def _doi_dieu_kien(self, i):
-        if i < len(DIEU_KIEN_SAN):
-            self.o_dk.setText(DIEU_KIEN_SAN[i][1])
-            self._tim()
-        else:
-            self.o_dk.setFocus()
-
-    def _go_dieu_kien(self, text):
-        san = [dk for _, dk in DIEU_KIEN_SAN]
-        self.chon_dk.blockSignals(True)
-        self.chon_dk.setCurrentIndex(san.index(text.strip()) if text.strip() in san else len(san))
-        self.chon_dk.blockSignals(False)
 
     # ---------- chiều tìm ----------
 

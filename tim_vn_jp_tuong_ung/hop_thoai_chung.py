@@ -13,6 +13,7 @@ from aqt import mw
 from aqt.operations import CollectionOp
 from aqt.qt import (
     QByteArray,
+    QComboBox,
     QDataStream,
     QHeaderView,
     QLineEdit,
@@ -28,6 +29,18 @@ _RE_THE = re.compile(r"<[^>]*>")
 _RE_RATED = re.compile(r"rated:(\d+)", re.I)
 _RE_PROP_RATED = re.compile(r"prop:rated(>=|<=|!=|=|>|<)(-?\d+)", re.I)
 _KHOA_COT = "jp_vn_cot_{}"  # khoá lưu độ rộng cột trong profile
+# Mẫu điều kiện (tab Tìm tương ứng, Tìm + Tạo (Nghe); ChonDieuKien): (tên, câu tìm của Anki); "" = tất cả thẻ
+DIEU_KIEN_SAN = [
+    ("Again/Hard hôm nay", "(rated:1:1 or rated:1:2)"),
+    ("Again hôm nay", "rated:1:1"),
+    ("Đã ôn hôm nay", "rated:1"),
+    ("Again/Hard hôm qua", "(prop:rated=-1:1 or prop:rated=-1:2)"),
+    ("Again hôm qua", "prop:rated=-1:1"),
+    ("Đã ôn hôm qua", "prop:rated=-1"),
+    ("Again/Hard 7 ngày qua", "(rated:7:1 or rated:7:2)"),
+    ("Tất cả thẻ", ""),
+]
+TU_GO = "Tự gõ điều kiện"
 _RE_KHOANG_TRANG = re.compile(r"\s+")
 
 
@@ -66,8 +79,38 @@ def loai_da_luu(gia_tri, cac):
     return chon or list(cac)
 
 
+class ChonDieuKien(QComboBox):
+    """Ô chọn mẫu điều kiện (DIEU_KIEN_SAN + "Tự gõ điều kiện") gắn với ô gõ `o_dk`: chọn mẫu thì điền câu tìm vào ô
+    gõ rồi gọi khi_chon() (tìm / lọc lại); chọn "Tự gõ" thì đưa con trỏ vào ô gõ; gõ tay thì ô chọn tự theo (câu
+    trùng mẫu nào thì mẫu đó, không thì "Tự gõ")."""
+
+    def __init__(self, o_dk, khi_chon):
+        super().__init__()
+        self.o_dk, self.khi_chon = o_dk, khi_chon
+        self.addItems([ten for ten, _ in DIEU_KIEN_SAN] + [TU_GO])
+        self.theo(o_dk.text())
+        qconnect(self.activated, self._chon)
+        qconnect(o_dk.textEdited, self.theo)
+
+    def _chon(self, i):
+        if i < len(DIEU_KIEN_SAN):
+            self.o_dk.setText(DIEU_KIEN_SAN[i][1])
+            self.khi_chon()
+        else:
+            self.o_dk.setFocus()
+
+    def theo(self, chu):
+        """Chọn mẫu theo câu tìm `chu` (không gọi khi_chon)."""
+        san = [dk for _, dk in DIEU_KIEN_SAN]
+        self.blockSignals(True)
+        self.setCurrentIndex(san.index(chu.strip()) if chu.strip() in san else len(san))
+        self.blockSignals(False)
+
+
 def chu_thuan(noi_dung):
-    text = html.unescape(_RE_THE.sub(" ", noi_dung or "").replace("&nbsp;", " "))
+    # sfld của note có trường sắp xếp toàn chữ số: Anki lưu dạng số nguyên
+    noi_dung = "" if noi_dung is None else str(noi_dung)
+    text = html.unescape(_RE_THE.sub(" ", noi_dung).replace("&nbsp;", " "))
     return _RE_KHOANG_TRANG.sub(" ", text).strip()
 
 

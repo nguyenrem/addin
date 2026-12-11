@@ -4,8 +4,10 @@ Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 t
 - Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc.
 - Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
   các ô điều kiện (mặc định Again/Hard hôm nay; có mẫu hôm qua); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
-- Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn hôm nay / hôm qua / N ngày qua có điểm quên trong một khoảng.
-- Tìm + Tạo (Nghe): lọc thẻ đã ôn hôm nay, tạo bộ thẻ lọc, xuất .txt theo điểm quên (xem hop_thoai_chung.Diem).
+- Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn hôm nay / hôm qua / N ngày qua / mọi lúc (bấm nút bất kỳ / có
+  Again hoặc Hard / có Again) có điểm quên trong một khoảng.
+- Tìm + Tạo (Nghe): lọc thẻ theo điều kiện (mẫu như tab Tìm tương ứng, mặc định đã ôn hôm nay), tạo bộ thẻ lọc, xuất
+  .txt theo điểm quên (xem hop_thoai_chung.Diem).
 3 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN + JP_KJ | VN_JP + JP_LS: bộ có thẻ JP_VN thì
 kèm thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn. Ô "✎ KJ" cạnh đó: bấm Build xong thì điền Expression
 (âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ, thêm nhóm "Đã học
@@ -87,11 +89,12 @@ _MAC_DINH = {
     # [["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS"]]; một phần = gộp một bộ; [] = gộp một bộ, không kèm kanji
     "moi_tach": [list(_GOP_KEM_KANJI)],
     "moi_dien_kj": "ca",  # như tim_dien_kj
-    # tab "Tìm theo điểm": cùng các dòng moi_dong, thẻ đã ôn hôm nay / hôm qua / trong diem_ngay ngày qua,
-    # điểm trong [diem_tu, diem_den]. diem_thoi_gian: "hom_nay" / "hom_qua" / "n_ngay"; "" = theo diem_ngay
+    # tab "Tìm theo điểm": cùng các dòng moi_dong, thẻ đã ôn hôm nay / hôm qua / trong diem_ngay ngày qua / mọi lúc,
+    # điểm trong [diem_tu, diem_den]. diem_thoi_gian: "hom_nay" / "hom_qua" / "n_ngay" / "moi_luc"; "" = theo diem_ngay
     # (config cũ: 1 = hôm nay, hơn 1 = N ngày qua)
     "diem_thoi_gian": "",
     "diem_ngay": 1,
+    "diem_bam": "",  # nút đã bấm trong khoảng đó: "" = bất kỳ, "again_hard" = có Again hoặc Hard, "again" = có Again
     "diem_dieu_kien": "",
     "diem_tu": None,
     "diem_den": None,  # None = không giới hạn

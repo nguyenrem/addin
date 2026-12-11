@@ -141,14 +141,21 @@ Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ th�
 bộ thứ hai không tạo. Add-on tự lưu.
 
 **diem_…**: tab "Tìm theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
-`diem_thoi_gian` = lấy thẻ đã ôn lúc nào: `hom_nay` (`rated:1`), `hom_qua` (`prop:rated=-1`) hoặc `n_ngay` = trong
-`diem_ngay` ngày qua, tính cả hôm nay (`rated:N`); điểm cũng chỉ tính các lần bấm trong khoảng đó. Trống = theo
-`diem_ngay` (config cũ: 1 = hôm nay);
+`diem_thoi_gian` = lấy thẻ đã ôn lúc nào: `hom_nay` (`rated:1`), `hom_qua` (`prop:rated=-1`), `n_ngay` = trong
+`diem_ngay` ngày qua, tính cả hôm nay (`rated:N`), hoặc `moi_luc` = mọi thẻ đã từng ôn (`-is:new`, như "Tất cả thẻ"
+nhưng bỏ thẻ mới: thẻ mới chưa có điểm); điểm cũng chỉ tính các lần bấm trong khoảng đó. Trống = theo `diem_ngay`
+(config cũ: 1 = hôm nay);
+`diem_bam` = nút đã bấm trong khoảng đó (ô `Bấm:`): `""` bất kỳ, `again_hard` = có Again hoặc Hard (hôm nay:
+`(rated:1:1 or rated:1:2)`), `again` = có Again (`rated:1:1`); cùng ô ngày là đủ các mẫu điều kiện của tab Tìm tương
+ứng (Again/Hard hôm nay, Again hôm qua, Again/Hard 7 ngày qua…). Tên bộ thẻ lọc ghi kèm, vd `Điểm Again ≥3 hôm qua`;
 `diem_dieu_kien` = điều kiện thêm (không bắt buộc); `diem_tu` / `diem_den` = khoảng điểm (`null` = 0 / không giới hạn),
 điểm tính riêng từng thẻ theo công thức ở **nhom_xuat**; `diem_thu_tu`: `diem` (điểm cao trước) hoặc như `moi_thu_tu`;
 `diem_loai`, `diem_so_luong`, `diem_lay_het`, `diem_tach`: như `moi_loai`, `moi_so_luong`, `moi_lay_het`, `moi_tach` (dòng của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
 
-**on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`.
+**on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm
+tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, Tự gõ điều kiện): chọn là
+lọc luôn. Để trống = tất cả thẻ. Cột Again / Hard / Điểm đếm các lần bấm trong khoảng ngày của rated trong điều kiện;
+không có rated (vd Tất cả thẻ) = mọi lúc.
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).
 
