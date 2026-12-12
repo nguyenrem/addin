@@ -105,17 +105,15 @@ Tạo bộ thẻ lọc > "Thẻ JP_VN + VN_JP + JP_LS tương ứng" = mặt kia
 Menu "Tạo bộ thẻ lọc…" luôn theo đúng loại gốc / các loại đang tích: từng loại tương ứng, tất cả, thẻ gốc,
 thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm (khi **tim_tach** là gộp 1 bộ). Chữ mục menu luôn đủ,
 không "…"; rê chuột vào một mục: tên và số thẻ từng loại của các bộ sẽ tạo, vd
-`Tìm chéo JP+VN+LS 7 ngày: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ` rồi `Tìm KJ chéo JP+VN+LS 7 ngày: JP_KJ 540 thẻ`.
+`漢字_語彙::JP+VN+LS_Tìm: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ` rồi `JP_KJ::KJ_Tìm: JP_KJ 540 thẻ`.
 
 **tim_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách thẻ từ theo loại
 (tag) thành nhiều bộ, kèm thẻ kanji thành bộ riêng. Thẻ từ đang tách (có `|` giữa các loại từ) thì menu chỉ còn một
-mục: thẻ tương ứng của mọi loại đã tìm, ghi các bộ sẽ tạo là `các loại (số thẻ)` ngăn bởi `|`, vd tìm chéo, chọn
-`JP_VN | VN_JP + JP_LS | JP_KJ`: `JP_VN (500) | VN_JP + JP_LS (1600) | JP_KJ (541)` (số thẻ không tính thẻ suspend /
-bury, phần không có thẻ thì không tạo bộ); muốn tạo bộ thẻ gốc, thẻ không có cặp, theo điểm thì chọn lựa chọn thẻ
-từ gộp (chỉ có thể có `| JP_KJ`). Tên mỗi bộ theo loại của nó, vd `Tìm chéo JP 22:07`, `Tìm chéo VN+LS 22:07`; bộ
-thẻ kanji: `Tìm KJ chéo JP+VN+LS 22:07`. Một loại gốc thì thẻ tương ứng không có loại gốc, vd JP_VN gốc cùng cách
-tách trên chỉ ra `VN_JP + JP_LS (1280) | JP_KJ (300)`, bộ `Tìm VN+LS 22:07` và `Tìm KJ VN+LS 22:07`.
-Add-on tự lưu.
+mục: thẻ gốc + thẻ tương ứng của mọi loại đã tìm, chia theo loại, ghi các bộ sẽ tạo là `các loại (số thẻ)` ngăn bởi
+`|`, vd JP_VN gốc (hoặc Mọi loại), chọn `JP_VN | VN_JP + JP_LS | JP_KJ`: `JP_VN (7) | VN_JP + JP_LS (14) | JP_KJ (20)`
+= bộ thẻ gốc `JP_Tìm_22:07`, bộ thẻ tương ứng `VN+LS_Tìm_22:07`, bộ thẻ kanji `KJ_Tìm_22:07` (số thẻ không tính thẻ
+suspend / bury; phần không có thẻ thì không tạo bộ). Muốn chỉ thẻ gốc, chỉ thẻ tương ứng, thẻ không có cặp, theo
+điểm thì chọn lựa chọn thẻ từ gộp (chỉ có thể có `| JP_KJ`). Add-on tự lưu.
 
 **moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
 
@@ -124,6 +122,13 @@ Add-on tự lưu.
 
 **moi_loai**: các ô tích "Loại" của tab "Tạo thẻ mới": `[]` = mọi loại, hoặc vd `["JP_VN", "JP_LS"]`
 (chỉ lấy các loại đó, cột loại khác bị ẩn).
+
+**moi_kem**: ô "→ kèm thẻ tương ứng" ngay sau ô Loại của tab "Tạo thẻ mới" (chỉ hiện các loại không tích ở ô Loại):
+mỗi thẻ chọn trong bảng kèm thẻ cùng câu (ghép theo **truong_ghep**, như tab Tìm tương ứng) của các loại đó, mới hay
+đã học, trừ suspend/bury. Vd Loại `["JP_VN"]`, kèm `["VN_JP", "JP_LS"]`, ô tách `JP_VN | VN_JP + JP_LS | JP_KJ`: bảng
+chọn thẻ JP_VN (số Lấy như cũ, chỉ đếm thẻ JP_VN) vào bộ `JP_Mới_08:30`, thẻ VN_JP, JP_LS của chính các câu đó vào bộ
+`VN+LS_Mới_08:30`, thẻ JP_KJ của mọi chữ kanji trong chúng vào `KJ_Mới_08:30`. Dòng tổng ghi số thẻ tương ứng mỗi
+loại và số thẻ không có cặp (đỏ). `[]` = không kèm; add-on tự lưu (giữ cả loại đang ẩn vì đang tích ở ô Loại).
 
 **moi_dong**: các dòng (nhóm) của tab "Tạo thẻ mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
 (theo tag, mọi deck) và "N2-N3 khác" / "N4-N5 khác" (thẻ trong deck đó không có

@@ -1,7 +1,8 @@
 """Add-on: tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS.
 
 Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 tab:
-- Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc.
+- Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc; ô "kèm thẻ
+  tương ứng": thêm thẻ cùng câu của các loại khác, vd chọn thẻ JP_VN kèm VN_JP + JP_LS của chính các câu đó.
 - Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
   các ô điều kiện (mặc định Again/Hard hôm nay; có mẫu hôm qua); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn hôm nay / hôm qua / N ngày qua / mọi lúc (bấm nút bất kỳ / có
@@ -87,6 +88,9 @@ _MAC_DINH = {
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
     "moi_loai": [],  # các loại hiện; [] = mọi loại (JP_VN, VN_JP, JP_LS); vd ["JP_VN", "JP_LS"]
+    # ô "→ kèm thẻ tương ứng": mỗi thẻ đã chọn kèm thẻ cùng câu của các loại này (trừ loại ở moi_loai), vd moi_loai
+    # ["JP_VN"] + moi_kem ["VN_JP", "JP_LS"]; [] = không kèm
+    "moi_kem": [],
     # [khoá, câu tìm]: mỗi dòng của tab Tạo thẻ mới (luôn kèm thêm điều kiện loại: JP_VN, VN_JP hoặc JP_LS)
     "moi_dong": [
         ["N2", '"tag:N2"'],
