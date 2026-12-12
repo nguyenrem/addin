@@ -26,6 +26,8 @@ Nút "Sinh thẻ" (thanh menu chính, ngay sau menu JP_VN; sinh_the): thêm note
 câu (chép từ note có sẵn của câu) và note JP_KJ cho chữ kanji chưa có thẻ, xem trước rồi mới ghi, một bước hoàn tác.
 Browser có nút "Sinh thẻ" như thế (thanh menu, trước Help; chuột phải > "Sinh thẻ cho note đã chọn"): chỉ các câu có
 note đang chọn.
+Liên kết ngữ pháp (hop_lien_ket, ngu_phap): nối câu ví dụ với điểm ngữ pháp (note Japanese_GM) bằng tay, ghi vào Note_
+của note ngữ pháp. Mở từ Browser > chuột phải, màn ôn > chuột phải, menu JP_VN > "Liên kết ngữ pháp...".
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
@@ -131,6 +133,10 @@ _MAC_DINH = {
     # câu có JP_VN ở N2-N3 thì VN_JP vào N2-N3, JP_LS vào Japanese_LS), vd {"JP_LS": "Daily_JP::復習::Japanese_LS"}
     "sinh_the_deck": {},
     "sinh_the_bo_tag": ["leech", "marked"],  # tag không chép sang note mới
+    # liên kết ngữ pháp (ngu_phap.py, hop_lien_ket.py): kiểu note ngữ pháp (mỗi note một điểm), trường chứa các câu ví dụ
+    # đã liên kết (khối <div class="gm-vd"> add-on ghi; chữ tự ghi ngoài khối giữ nguyên)
+    "gm_kieu_note": "Japanese_GM",
+    "gm_truong_vd": "Note_",
 }
 
 
@@ -243,9 +249,10 @@ def _mo():
 def _dong():
     import sys
 
-    hop_thoai = sys.modules.get(__name__ + ".hop_thoai")
-    if hop_thoai is not None:
-        hop_thoai.dong()
+    for ten in ("hop_thoai", "hop_lien_ket"):
+        m = sys.modules.get(f"{__name__}.{ten}")
+        if m is not None:
+            m.dong()
 
 
 def _cap_nhat_nhom():
@@ -273,16 +280,35 @@ def _browser_nut(browser):
     browser.form.menubar.insertAction(tro_giup.menuAction() if tro_giup is not None else None, nut)
 
 
+def _lien_ket(chon=None, parent=None):
+    """Hộp Liên kết ngữ pháp: chon = nid các note đang chọn (câu / note ngữ pháp); None = các câu chưa liên kết."""
+    if mw.col is None:
+        return
+    from .hop_lien_ket import mo
+
+    mo(_cau_hinh(), chon, parent)
+
+
 def _browser_chuot_phai(browser, menu):
     menu.addSeparator()
     qconnect(menu.addAction("Sinh thẻ cho note đã chọn").triggered, lambda: _sinh_the(browser))
+    qconnect(menu.addAction("Liên kết ngữ pháp...").triggered, lambda: _lien_ket(browser.selected_notes(), browser))
+
+
+def _on_chuot_phai(reviewer, menu):
+    """Màn ôn > chuột phải > "Liên kết ngữ pháp...": câu (hoặc điểm ngữ pháp) đang ôn."""
+    card = reviewer.card
+    if card is not None:
+        menu.addSeparator()
+        qconnect(menu.addAction("Liên kết ngữ pháp...").triggered, lambda: _lien_ket([card.nid], mw))
 
 
 def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    for chu, ham in (("Tạo bộ thẻ lọc...", _mo), ("Cập nhật nhóm câu của bộ thẻ lọc...", _cap_nhat_nhom)):
+    for chu, ham in (("Tạo bộ thẻ lọc...", _mo), ("Cập nhật nhóm câu của bộ thẻ lọc...", _cap_nhat_nhom),
+                     ("Liên kết ngữ pháp...", lambda: _lien_ket())):
         action = QAction(chu, mw)
         qconnect(action.triggered, ham)
         menu.addAction(action)
@@ -335,3 +361,4 @@ gui_hooks.profile_will_close.append(_dong)
 gui_hooks.webview_did_receive_js_message.append(_mo_the_goc)
 gui_hooks.browser_menus_did_init.append(_browser_nut)
 gui_hooks.browser_will_show_context_menu.append(_browser_chuot_phai)
+gui_hooks.reviewer_will_show_context_menu.append(_on_chuot_phai)

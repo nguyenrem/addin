@@ -263,4 +263,17 @@ bấm Sinh thẻ.
   theo config của add-on đó; chữ trong `bo_qua` của add-on đó không thêm). Expression đề xuất theo âm KANJIDIC2 (âm
   Kun đứng một mình, không có thì âm On), nháy đúp ô để sửa. Add-on Thẻ kanji tắt thì bỏ bước này.
 
+**Liên kết ngữ pháp**: nối câu ví dụ (JP_VN / VN_JP / JP_LS) với điểm ngữ pháp bằng tay. Mở: Browser > chọn note >
+chuột phải > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện các câu của nó), màn ôn > chuột phải, hoặc menu **JP_VN**
+> "Liên kết ngữ pháp..." (các câu chưa liên kết).
+- **gm_kieu_note** (mặc định `Japanese_GM`): kiểu note ngữ pháp, mỗi note một điểm (tên ở **truong_tu**, nghĩa ở
+  `Mean_VI`).
+- **gm_truong_vd** (mặc định `Note_`): add-on ghi các câu đã liên kết vào trường này của note ngữ pháp, khối
+  `<div class="gm-vd">`, mỗi câu một dòng `<span data-nid="…" data-bt="biến thể">` (Expression của câu, furigana sẵn).
+  Chữ tự ghi ngoài khối giữ nguyên. Không gắn tag, không sửa note câu.
+- Hộp: trái là các câu (Câu đã chọn / Câu chưa liên kết / Mọi câu, ô lọc), chọn nhiều; phải là các điểm đã liên kết
+  với câu đang chọn (Bỏ liên kết), ô tìm điểm ngữ pháp, ô biến thể (vd `ちゅう` / `じゅう` của `N + 中 (ちゅう / じゅう)`),
+  nút Liên kết (câu đã liên kết: đổi biến thể). Bấm là ghi ngay, mỗi lần một bước hoàn tác `Liên kết ngữ pháp`.
+  "Thêm điểm ngữ pháp..." mở cửa sổ Add với tên lấy từ ô tìm.
+
 Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
