@@ -1,12 +1,12 @@
 """Hộp "Xoá bộ thẻ lọc": liệt kê các bộ thẻ lọc add-on đã tạo, tích chọn rồi xoá (nút ở cả 4 tab).
 
 Xoá bộ thẻ lọc không mất thẻ nào: thẻ về lại deck gốc với hạn ôn cũ (như nút Delete của Anki), hoàn tác được
-bằng Edit > Undo. Bộ thẻ lọc add-on đã tạo = mọi bộ thẻ lọc trong deck_bo_loc (deck_cha), và bộ thẻ lọc ở nơi
-khác có tên kiểu add-on đặt (ten_bo_loc: "<Mới / Tìm / Điểm / Nghe> … HH:MM"), vd tạo trước khi có
-deck_bo_loc. Deck thường không bao giờ được liệt kê."""
+bằng Edit > Undo. Bộ thẻ lọc add-on đã tạo = mọi bộ thẻ lọc trong deck_bo_loc (deck_cha, kể cả trong deck chứa
+nhóm câu), và bộ thẻ lọc ở nơi khác có tên kiểu add-on đặt (ten_bo_loc: "<Mới / Tìm / Điểm / Nghe> … HH:MM"), vd
+tạo trước khi có deck_bo_loc. Deck thường không bao giờ được liệt kê. Nút "Cập nhật nhóm câu…" (khi chia nhóm
+câu): chuyển thẻ đang nằm sai nhóm sau khi gắn tag (nhom_cau.cap_nhat)."""
 
 import html
-import re
 import time
 
 import aqt
@@ -29,11 +29,11 @@ from aqt.qt import (
 from aqt.theme import theme_manager
 from aqt.utils import restoreGeom, saveGeom, tooltip
 
-from .hop_thoai_chung import cot_keo_duoc, deck_cha, luu_cot
+from .hop_thoai_chung import RE_TEN_BO_LOC, cot_keo_duoc, deck_cha, luu_cot
+from .nhom_cau import DON, GHEP, NhomCau, cap_nhat
 
 # đầu tên bộ thẻ lọc (ten_bo_loc) -> tab tạo ra nó
 TAB_CUA = {"Mới": "Tạo thẻ mới", "Tìm": "Tìm tương ứng", "Điểm": "Tìm theo điểm", "Nghe": "Tìm + Tạo (Nghe)"}
-_RE_TEN = re.compile(r"^(Mới|Tìm|Điểm|Nghe) .*\d{1,2}:\d{2}$")
 _COT_TICH, _COT_TEN, _COT_TAB, _COT_SO, _COT_TAO = range(5)
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung_xoa_bo_loc"
 
@@ -49,7 +49,7 @@ def bo_loc_da_tao():
             continue
         la = d.name.rsplit("::", 1)[-1]
         trong_cha = bool(tien_to) and d.name[: len(tien_to)].casefold() == tien_to.casefold()
-        if trong_cha or _RE_TEN.match(la):
+        if trong_cha or RE_TEN_BO_LOC.match(la):
             kq.append((d.id, d.name, d.name[len(tien_to):] if trong_cha else d.name, la.split(" ", 1)[0]))
     return sorted(kq, key=lambda x: -x[0])  # id của deck = thời điểm tạo
 
@@ -113,6 +113,15 @@ class HopThoaiXoaBoLoc(QDialog):
         self.nut_xoa = _nut("Xoá", self._xoa)
         nut_dong = _nut("Đóng", self.reject)
         hang_nut = QHBoxLayout()
+        nc = NhomCau()
+        if nc.bat:  # gắn tag sau khi tạo bộ: chuyển thẻ sang đúng nhóm câu, không phải xoá rồi tạo lại
+            nut_nhom = _nut("Cập nhật nhóm câu…", lambda: cap_nhat(self, xong=self._nap))
+            nut_nhom.setToolTip(
+                f"Sau khi gắn tag {', '.join(nc.tag_ghep) or '-'} (câu ghép) hoặc {', '.join(nc.tag_don) or '-'} (từ, "
+                f"câu đơn): chuyển thẻ đang nằm sai nhóm sang bộ cùng tên trong {nc.ten_deck(DON)} / "
+                f"{nc.ten_deck(GHEP)}, không phải xoá rồi tạo lại bộ."
+            )
+            hang_nut.addWidget(nut_nhom)
         hang_nut.addStretch()
         hang_nut.addWidget(self.nut_xoa)
         hang_nut.addWidget(nut_dong)

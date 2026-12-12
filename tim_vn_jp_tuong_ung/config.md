@@ -195,9 +195,31 @@ Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm t
 mọi điểm: `Điểm tất cả …`. Mọi nhóm có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
 Thẻ ôn không phải hôm nay thì tên kèm ngày: `Tìm VN hôm qua 08:30`, `Điểm ≥3 7 ngày JP N2 21:10`, `Nghe hôm qua 22:00`.
 
-**Xoá bộ thẻ lọc…** (nút ở cả 4 tab): liệt kê các bộ thẻ lọc trong **deck_bo_loc** (và bộ thẻ lọc ở nơi khác có tên
-kiểu trên, vd tạo trước khi có deck_bo_loc), cột Tab = tab đã tạo, Số thẻ (0 = đã học hết), Tạo lúc; các bộ của tab
-đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ; hoàn tác bằng Edit > Undo.
-Deck thường không bao giờ bị liệt kê.
+**nhom_cau_deck** (mặc định `["1 Từ, câu đơn", "2 Câu ghép"]`): thẻ JP_VN / VN_JP / JP_LS (cả 4 tab) chia tiếp
+2 nhóm câu, mỗi nhóm một deck chứa trong **deck_bo_loc**; trong mỗi deck chứa vẫn tách như ô tách, vd
+`Daily_JP::復習::Filter::1 Từ, câu đơn::Mới JP N2-5 08:30`, `…::1 Từ, câu đơn::Mới VN+LS N2-5 08:30`,
+`…::2 Câu ghép::Mới JP N2-5 08:30`, `…::2 Câu ghép::Mới VN+LS N2-5 08:30`. Thẻ kanji (`Mới KJ …`) và thẻ không
+phải thẻ từ (tab Nghe, vd thẻ ngữ pháp) vẫn nằm thẳng trong deck_bo_loc. `[]` = tắt (như trước).
+Nhóm của một note, xét lần lượt:
+1. có tag **tag_cau_ghep** (mặc định `["長文"]`) → câu ghép;
+2. có tag **tag_cau_don** (mặc định `["漢字", "語彙"]`: 漢字 = từ đơn lẻ, 語彙 = câu đơn) → từ, câu đơn;
+3. không có các tag đó: đoán theo chữ trường **truong_tu** (không tính dấu câu, dấu cách): từ **cau_ghep_chu**
+   (mặc định 20) chữ trở lên; hoặc từ 12 chữ có 2 câu trở lên (ngăn bởi 。！？, xuống dòng); hoặc từ 15 chữ có 、 sau
+   vế nối câu (…て、 …で、 …たら、 …ば、 …が、 …けど、 …ので、 …から、 …のに、 …し、 …ても、 …ながら、 …と、) → câu ghép;
+   còn lại → từ, câu đơn.
+
+Note cùng câu (JP_VN, VN_JP, JP_LS cùng chữ ở truong_tu) luôn chung nhóm: gắn tag ở một note là đủ. Đoán sai thì gắn
+`長文` (thành câu ghép) hoặc `語彙` (thành câu đơn); tag con (`語彙::N4`) cũng tính.
+
+**Cập nhật nhóm câu** (menu **JP_VN** > "Cập nhật nhóm câu của bộ thẻ lọc...", hoặc nút trong hộp Xoá bộ thẻ lọc):
+gắn tag sau khi đã tạo bộ (vd trên điện thoại, đồng bộ về máy) thì bấm cái này, không phải xoá rồi tạo lại bộ. Hỏi
+trước, liệt kê thẻ sẽ chuyển; thẻ nằm sai nhóm chuyển sang bộ cùng tên ở deck chứa của nhóm kia (chưa có thì tạo,
+tuỳ chọn chép từ bộ cùng tên), bộ hết thẻ thì xoá; bộ tạo trước khi có nhóm câu (thẳng trong deck_bo_loc) cũng được
+chia vào 2 deck chứa. Thẻ kanji, thẻ khác giữ nguyên bộ; deck ngoài deck_bo_loc không bị đụng. Hoàn tác: Edit > Undo.
+
+**Xoá bộ thẻ lọc…** (nút ở cả 4 tab): liệt kê các bộ thẻ lọc trong **deck_bo_loc** (cả trong deck chứa nhóm câu, và
+bộ thẻ lọc ở nơi khác có tên kiểu trên, vd tạo trước khi có deck_bo_loc), cột Tab = tab đã tạo, Số thẻ (0 = đã học
+hết), Tạo lúc; các bộ của tab đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ;
+hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không bao giờ bị liệt kê.
 
 Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

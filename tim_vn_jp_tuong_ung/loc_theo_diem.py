@@ -26,8 +26,9 @@ class HopThoaiLocTheoDiem(QDialog):
     """diem: {nid gốc: điểm}; cap: {loại đích: {nid gốc: [nid tương ứng]}}; ten_goc: cách gọi thẻ gốc,
     vd "JP_VN gốc"; dich: [loại đã tìm, theo thứ tự config]; khoang: [[từ, đến, tên file, ý nghĩa]];
     pham_vi: khoảng thời gian tính điểm, vd "trong 1 ngày qua"; dat_ten(các loại tương ứng lấy, kem_goc): phần
-    tên bộ lọc theo các loại lấy (bộ thẻ kanji riêng: hop_thoai._cac_bo); xem_kanji(nids): (chữ HTML thêm
-    sau số note: thẻ kanji kèm, ✎ KJ sẽ đổi; chú thích) như dòng tổng tab Tạo thẻ mới, None = không hiện."""
+    tên bộ lọc theo các loại lấy (bộ thẻ kanji riêng, chia nhóm câu: hop_thoai._cac_bo); xem_kanji(nids): (chữ HTML
+    thêm sau số note: số note mỗi nhóm câu, thẻ kanji kèm, ✎ KJ sẽ đổi; chú thích) như dòng tổng tab Tạo thẻ mới,
+    None = không hiện."""
 
     def __init__(self, parent, diem, cap, ten_goc, dich, khoang, pham_vi, dat_ten, xem_kanji=None):
         super().__init__(parent)

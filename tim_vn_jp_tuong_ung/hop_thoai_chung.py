@@ -300,6 +300,10 @@ def ten_bo_loc(*phan):
     return " ".join(p for p in phan if p) + time.strftime(" %H:%M")
 
 
+# tên kiểu ten_bo_loc đặt (tác vụ của 4 tab ... giờ): nhận ra bộ add-on tạo ở ngoài deck_bo_loc
+RE_TEN_BO_LOC = re.compile(r"^(Mới|Tìm|Điểm|Nghe) .*\d{1,2}:\d{2}$")
+
+
 def ten_loai(loai, cac_loai):
     """Tên ngắn các loại cho tên bộ lọc, nối bằng +: JP_VN -> JP, VN_JP -> VN, JP_LS -> LS.
     Lấy phần đầu của tag; trùng tên của loại đứng trước thì lấy phần sau; vẫn trùng thì giữ cả tag.
@@ -374,8 +378,9 @@ def _hop_loc_dang_mo():
 
 def tao_nhieu_bo_loc(cac_bo, parent=None):
     """Tạo lần lượt các bộ thẻ lọc [(câu tìm, tên gợi ý[, khi_tao])] qua hộp của Anki: bấm Build ở hộp của bộ trước
-    thì hộp của bộ sau mới mở. Huỷ một hộp thì dừng, báo các bộ chưa tạo. khi_tao(): gọi sau khi bộ đó đã tạo (vd
-    điền thẻ kanji theo từ, kanji.ham_dien); None = không."""
+    thì hộp của bộ sau mới mở. Huỷ một hộp thì dừng, báo các bộ chưa tạo. Tên gợi ý (sau deck_cha) có thể kèm deck chứa
+    của nhóm câu, vd "1 Từ, câu đơn::Tìm JP 08:30" (nhom_cau). khi_tao(): gọi sau khi bộ đó đã tạo (vd điền thẻ kanji
+    theo từ, kanji.ham_dien); None = không."""
     if not cac_bo:
         return
     (tim, ten, *khi_tao), con_lai = cac_bo[0], list(cac_bo[1:])
@@ -457,8 +462,9 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None):
         o.setText(ten)
         hop.form.limit.setValue(max(hop.form.limit.value(), so_the))
         o.setFocus()
-        # chọn sẵn phần tên sau deck cha: gõ đè chỉ đổi tên, bộ lọc vẫn nằm trong deck cha
-        o.setSelection(len(ten) - len(ten_goi_y), len(ten_goi_y))
+        # chọn sẵn tên của bộ (sau deck cha và deck chứa nhóm câu): gõ đè chỉ đổi tên, bộ lọc vẫn nằm đúng chỗ
+        dau = ten.rfind("::") + 2 if "::" in ten else 0
+        o.setSelection(dau, len(ten) - dau)
         if tiep or khi_tao:
             # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X:
             # reject. Gọi tiep sau khi hộp đóng hẳn, để hộp kế tiếp mở được.

@@ -14,6 +14,9 @@ kanji trong các thẻ đã chọn luôn là một bộ thẻ lọc riêng (tab 
 (âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ, thêm nhóm "Đã học
 nhiều": các từ có chữ đó học nhiều nhất, số từ ở ô "★ học nhiều") của thẻ JP_KJ (kanji.py).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
+Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "1 Từ, câu đơn" (tag 漢字,
+語彙) và "2 Câu ghép" (tag 長文; không có tag: đoán theo chữ), trong mỗi deck vẫn tách như ô tách. Gắn tag sau khi
+tạo: JP_VN > "Cập nhật nhóm câu của bộ thẻ lọc..." (hoặc nút trong hộp Xoá) chuyển thẻ sang đúng nhóm.
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
 gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
@@ -67,6 +70,13 @@ _MAC_DINH = {
     "tim_dien_kj": "ca",  # ô ✎ KJ: ca / expr / note / khong (kanji.DIEN_KJ)
     # deck chứa mọi bộ thẻ lọc add-on tạo ra (tên đầy đủ "<deck>::<tên bộ lọc>"); "" = ngoài cùng
     "deck_bo_loc": "Daily_JP::復習::Filter",
+    # nhóm câu (nhom_cau.py): bộ thẻ từ chia tiếp 2 nhóm, mỗi nhóm một deck chứa trong deck_bo_loc: [đơn = từ đơn lẻ,
+    # câu đơn; ghép = câu ghép, câu dài]; [] = không chia. Nhóm của note: tag_cau_ghep > tag_cau_don > đoán theo chữ
+    # (ghép khi từ cau_ghep_chu chữ, hoặc 2 câu, hoặc câu nối bằng 、 sau て/で, たら, ので, が…)
+    "nhom_cau_deck": ["1 Từ, câu đơn", "2 Câu ghép"],
+    "tag_cau_don": ["漢字", "語彙"],
+    "tag_cau_ghep": ["長文"],
+    "cau_ghep_chu": 20,
     "on_dieu_kien": "rated:1",
     "thu_muc_xuat": "",
     "nhom_xuat": [list(d) for d in _KHOANG_MOI],
@@ -212,13 +222,22 @@ def _dong():
         hop_thoai.dong()
 
 
+def _cap_nhat_nhom():
+    if mw.col is None:
+        return
+    from .nhom_cau import cap_nhat
+
+    cap_nhat(mw, _cau_hinh())
+
+
 def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
         menu.addSeparator()
-    action = QAction("Tạo bộ thẻ lọc...", mw)
-    qconnect(action.triggered, _mo)
-    menu.addAction(action)
+    for chu, ham in (("Tạo bộ thẻ lọc...", _mo), ("Cập nhật nhóm câu của bộ thẻ lọc...", _cap_nhat_nhom)):
+        action = QAction(chu, mw)
+        qconnect(action.triggered, ham)
+        menu.addAction(action)
 
 
 def _mo_the_goc(handled, message, context):

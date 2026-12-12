@@ -2,7 +2,8 @@
 bất kỳ / có Again hoặc Hard / có Again trong khoảng đó (như các mẫu điều kiện của tab Tìm tương ứng), có điểm
 (hop_thoai_chung.Diem, tính riêng từng thẻ, chỉ từ các lần bấm trong khoảng đó) trong một khoảng; chọn số thẻ theo
 nhóm, lấy chung trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại
-thành nhiều bộ (config diem_tach, như moi_tach; có cả lựa chọn kèm thẻ kanji JP_KJ như tab Tạo thẻ mới).
+thành nhiều bộ (config diem_tach, như moi_tach; có cả lựa chọn kèm thẻ kanji JP_KJ như tab Tạo thẻ mới). Thẻ từ chia
+theo nhóm câu trước (nhom_cau) như tab Tạo thẻ mới.
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
 from aqt import mw
@@ -21,6 +22,7 @@ from aqt.qt import (
 
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, ten_ngay, tinh_diem
 from .kanji import cac_kanji
+from .nhom_cau import NhomCau
 from .tab_on_hom_nay import _chu_so, _gon, _so
 from .tab_the_moi import THU_TU, BangChon, ChonDienKJ, ChonLoai, ChonTach, NhomTheoCap, SoHocNhieu, _nut, loc_loai
 from .tab_the_moi import xep_the
@@ -48,6 +50,7 @@ class TabTheoDiem(QWidget):
         self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
         self.nhom = NhomTheoCap(cau_hinh)
         self.kanji = cac_kanji(cau_hinh)
+        self.nhom_cau = NhomCau(cau_hinh)
         self.tho = None  # {(nhóm, loại): [cid]} đã lọc nút đã bấm, chưa lọc điểm; None = chưa đếm
         self.diem = {}  # cid -> Diem
         self._dung_giao_dien()
@@ -145,7 +148,7 @@ class TabTheoDiem(QWidget):
         hang_thu_tu.addStretch()
 
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji; nằm ngay sau nút tạo
-        self.chon_tach = ChonTach(self.loai, c.get("diem_tach"), self.kanji)
+        self.chon_tach = ChonTach(self.loai, c.get("diem_tach"), self.kanji, nhom_cau=self.nhom_cau)
         qconnect(self.chon_tach.activated, self._doi_tach)
         # điền thẻ kanji theo từ khi tạo bộ; ô "★ học nhiều" ngay sau
         self.chon_dien = ChonDienKJ(c.get("diem_dien_kj"), SoHocNhieu(c, self.luu_cau_hinh))
@@ -155,7 +158,7 @@ class TabTheoDiem(QWidget):
         self.bang = BangChon(
             c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, self._ten_bo,
             lay_het=c.get("diem_lay_het"), khoa_cot="chon_diem_gop", mo_theo_cid=True, tach=self.chon_tach.tach,
-            kanji=self._kanji, dien_kj=self.chon_dien.kieu,
+            kanji=self._kanji, dien_kj=self.chon_dien.kieu, nhom_cau=self.nhom_cau,
         )
         self.bang.hang_nut.insertWidget(1, self.chon_tach)
         self.bang.hang_nut.insertWidget(2, self.chon_dien)

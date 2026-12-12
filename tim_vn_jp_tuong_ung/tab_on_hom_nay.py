@@ -1,7 +1,8 @@
 """Tab "Tìm + Tạo (Nghe)": lọc thẻ theo điều kiện (mặc định đã ôn hôm nay; ô chọn mẫu như tab Tìm tương ứng:
 Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, hoặc tự gõ), tạo bộ thẻ lọc, xuất ra
 nhiều file .txt theo điểm (xem hop_thoai_chung.Diem: Again + 0.5 × Hard, +1 nếu cuối khoảng vẫn chưa nhớ ra), mỗi
-khoảng điểm một file. Điểm tính các lần bấm trong khoảng ngày của rated trong điều kiện; không có rated: mọi lúc."""
+khoảng điểm một file. Điểm tính các lần bấm trong khoảng ngày của rated trong điều kiện; không có rated: mọi lúc.
+Bộ thẻ lọc: thẻ từ chia theo nhóm câu (nhom_cau), thẻ kanji một bộ riêng."""
 
 import html
 import os
@@ -51,6 +52,7 @@ from .hop_thoai_chung import (
     tinh_diem,
     vua_tieu_de,
 )
+from .nhom_cau import NhomCau
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (khoá config, chữ hiện, mặc định) — giống hộp Export của Anki
@@ -457,16 +459,26 @@ class TabOnHomNay(QWidget):
 
     def _tao_bo_loc(self):
         """Bộ thẻ lọc của các thẻ khớp điều kiện; thẻ kanji (tag_jp_kj) khớp điều kiện thành một bộ riêng ("Nghe KJ
-        …"), như các tab khác. Điều kiện trống (Tất cả thẻ): bộ thẻ lọc cần câu tìm, deck:* = mọi thẻ."""
+        …"), như các tab khác. Chia nhóm câu (nhom_cau): thẻ từ mỗi nhóm câu một bộ trong deck chứa của nhóm, thẻ khác
+        (không phải thẻ từ, không phải kanji) một bộ thẳng trong deck chứa bộ thẻ lọc; câu tìm là danh sách thẻ.
+        Điều kiện trống (Tất cả thẻ): bộ thẻ lọc cần câu tìm, deck:* = mọi thẻ."""
         if not self.ds:
             return
         dk, ngay = self.dk_da_loc or "deck:*", ten_ngay(self.khoang)
         kj = (self.c.get("tag_jp_kj") or "").strip()
-        cac_bo = [(dk, ten_bo_loc("Nghe", ngay))]
+        ten, nc = ten_bo_loc("Nghe", ngay), NhomCau(self.c)
+        khong_kj = f'({dk}) -"tag:{kj}"' if kj else dk
+        cac_bo = [(khong_kj, ten)]
+        if nc.bat:
+            cids = mw.col.find_cards(khong_kj)
+            nhom, cac_bo = nc.cua_the(cids), []
+            for g in nc.cac_nhom():
+                ds = [c for c in cids if nhom.get(c) == g]
+                if ds:
+                    cac_bo.append((f"cid:{','.join(map(str, ds))}", nc.trong_nhom(g, ten)))
         if kj:
-            cac_bo = [(f'({dk}) -"tag:{kj}"', ten_bo_loc("Nghe", ngay)),
-                      (f'({dk}) "tag:{kj}"', ten_bo_loc("Nghe", "KJ", ngay))]
-            cac_bo = [b for b in cac_bo if mw.col.find_cards(b[0])]  # bỏ bộ không có thẻ
+            cac_bo.append((f'({dk}) "tag:{kj}"', ten_bo_loc("Nghe", "KJ", ngay)))
+        cac_bo = [b for b in cac_bo if mw.col.find_cards(b[0])]  # bỏ bộ không có thẻ
         tao_nhieu_bo_loc(cac_bo, parent=self.window())
 
     # ---------- xuất ----------
