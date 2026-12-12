@@ -186,6 +186,11 @@ Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, 
 Điểm càng cao = hôm nay quên càng nhiều = càng chưa thuộc. Mặc định (cũng là nút "Khoảng gợi ý"):
 0–1 → `0.txt`, 1.5–2 → `1.txt`, 2.5–4 → `2.txt`, từ 4.5 → `3.txt`.
 
+Thẻ kanji (**tag_jp_kj**) không có audio nên không xuất note kanji mà xuất các note JP_VN của từ nhóm "Đang ôn" trong
+Note_ (✎ KJ ghi; từ là thẻ VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo **truong_ghep**; nhóm "Đã học nhiều" không
+lấy), vào file theo điểm thẻ kanji. Một note xuất từ nhiều dòng (dòng của nó, các thẻ kanji) vào file của điểm cao
+nhất. Cột File của thẻ kanji: `2.txt ← 3 JP_VN` (rê chuột: các từ).
+
 **cach_tinh_diem**: add-on tự đặt; dùng để đổi khoảng của cách tính cũ `(Again + Hard) / 2` sang khoảng mới.
 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).

@@ -2,6 +2,9 @@
 Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, hoặc tự gõ), tạo bộ thẻ lọc, xuất ra
 nhiều file .txt theo điểm (xem hop_thoai_chung.Diem: Again + 0.5 × Hard, +1 nếu cuối khoảng vẫn chưa nhớ ra), mỗi
 khoảng điểm một file. Điểm tính các lần bấm trong khoảng ngày của rated trong điều kiện; không có rated: mọi lúc.
+Thẻ kanji (tag_jp_kj) không có audio: không xuất note kanji mà xuất các note JP_VN của từ nhóm "Đang ôn" trong Note_
+(✎ KJ ghi; từ là note VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo truong_ghep), vào file theo điểm thẻ kanji. Một
+note xuất từ nhiều dòng (dòng của nó, các thẻ kanji) vào file của điểm cao nhất.
 Bộ thẻ lọc: thẻ từ chia theo nhóm câu (nhom_cau), thẻ kanji một bộ riêng."""
 
 import html
@@ -36,14 +39,17 @@ from aqt.qt import (
 )
 from aqt.utils import showWarning, tooltip
 
+from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import (
     CONG_THUC,
     ChonDieuKien,
     Diem,
+    cac_loai,
     chu_ngay,
     chu_thuan,
     cot_keo_duoc,
     khoang_ngay,
+    loai_cua_note,
     luu_cot,
     mo_browser,
     tao_nhieu_bo_loc,
@@ -52,6 +58,7 @@ from .hop_thoai_chung import (
     tinh_diem,
     vua_tieu_de,
 )
+from .kanji import tu_dang_on
 from .nhom_cau import KANJI, NhomCau
 from .xoa_bo_loc import mo_xoa_bo_loc
 
@@ -134,6 +141,8 @@ class TabOnHomNay(QWidget):
         self.luu_cau_hinh = luu_cau_hinh
         self.ds = []  # [Dong], đã lọc
         self.theo_nid = {}
+        self.jp_vn = {}  # nid note kanji trong ds -> [nid note JP_VN xuất thay] (_tim_jp_vn)
+        self.ten_jv = {}  # nid các note JP_VN đó -> tên
         self.khoang = (1, 0)  # khoảng ngày tính điểm của lần lọc gần nhất (khoang_ngay; None = mọi lúc)
         self._dung_giao_dien()
 
@@ -257,8 +266,8 @@ class TabOnHomNay(QWidget):
         self.nut_xuat.setAutoDefault(False)
         qconnect(self.nut_xuat.clicked, self._xuat)
         hang_xuat = QHBoxLayout()
-        hang_xuat.addWidget(QLabel("<small>Định dạng: Notes in Plain Text (.txt). "
-                                   "File trùng tên sẽ bị ghi đè.</small>"))
+        hang_xuat.addWidget(QLabel("<small>Định dạng: Notes in Plain Text (.txt). File trùng tên sẽ bị ghi đè. "
+                                   "Thẻ kanji: xuất note JP_VN của các từ trong Note_ (có audio).</small>"))
         hang_xuat.addStretch()
         hang_xuat.addWidget(self.nut_xuat)
 
@@ -328,12 +337,24 @@ class TabOnHomNay(QWidget):
             kq.append((_so(tu) or 0, _so(den), ten))
         return kq
 
-    def _file_cua(self, dong, nhom):
-        diem = dong.diem
+    @staticmethod
+    def _file_cua(diem, nhom):
         for tu, den, ten in nhom:
             if diem >= tu and (den is None or diem <= den):
                 return ten
         return None
+
+    def _ke_hoach(self, nhom):
+        """{nid note xuất: file}. Dòng thẻ kanji xuất các note JP_VN tương ứng (self.jp_vn) thay note kanji; một note
+        xuất từ nhiều dòng (dòng của nó, các thẻ kanji) vào file của dòng điểm cao nhất (trong các dòng có file)."""
+        chon = {}  # nid -> (điểm, file)
+        for d in self.ds:
+            file = self._file_cua(d.diem, nhom)
+            if file:
+                for n in self.jp_vn.get(d.nid, (d.nid,)):
+                    if n not in chon or d.diem > chon[n][0]:
+                        chon[n] = (d.diem, file)
+        return {n: f for n, (_, f) in chon.items()}
 
     def _luu(self):
         c = self.c
@@ -357,7 +378,7 @@ class TabOnHomNay(QWidget):
         try:
             cids = mw.col.find_cards(dk)
         except SearchError as err:
-            self.ds = []
+            self.ds, self.jp_vn, self.ten_jv = [], {}, {}
             self._hien_bang()
             self.tom_tat.setText(f"<span style='color:#e53935'>Điều kiện bị lỗi: {html.escape(str(err))}</span>")
             return
@@ -389,8 +410,37 @@ class TabOnHomNay(QWidget):
             for nid, did in did_cua.items()
         ]
         self.theo_nid = {d.nid: d for d in self.ds}
+        self.jp_vn, self.ten_jv = self._tim_jp_vn(list(did_cua))
         self._luu()
         self._hien_bang()
+
+    def _tim_jp_vn(self, nids):
+        """Thẻ kanji (tag_jp_kj) không có audio, file nghe cần audio: ({nid note kanji trong `nids`: [nid note JP_VN xuất
+        thay]}, {nid các note JP_VN đó: tên}). Note JP_VN = các từ nhóm "Đang ôn" trong Note_ (kanji.tu_dang_on): từ là
+        note JP_VN thì lấy luôn, note VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo truong_ghep (như tab Tìm tương
+        ứng); không ghép được thì bỏ."""
+        c = self.c
+        kj, jv, cac = (c.get("tag_jp_kj") or "").strip(), (c.get("tag_jp_vn") or "").strip(), cac_loai(c)
+        if not nids or not kj or not jv or kj in cac:
+            return {}, {}
+        co_kj = set(mw.col.find_notes(f'"tag:{kj}"'))
+        tu = tu_dang_on(c, [n for n in nids if n in co_kj])
+        loai = loai_cua_note(list({n for ds in tu.values() for n in ds}), cac)
+        cap, kq = {}, {}
+        for k, ds in tu.items():
+            ra = []
+            for n in ds:
+                l = loai.get(n)
+                if l == jv:
+                    ra.append(n)
+                elif l:
+                    if l not in cap:
+                        cap[l] = tim_ghi_chu_doi(mw.col, l, jv, "", c["truong_ghep"]).cap
+                    ra.extend(cap[l].get(n, ()))
+            kq[k] = list(dict.fromkeys(ra))
+        tat = {n for ds in kq.values() for n in ds}
+        ten = mw.col.db.all(f"select id, sfld from notes where id in {ids2str(tat)}") if tat else []
+        return kq, {n: chu_thuan(s) for n, s in ten}
 
     def _ap_dung(self):
         self._cap_nhat_file()
@@ -416,22 +466,44 @@ class TabOnHomNay(QWidget):
         self._cap_nhat_file()  # bật lại sắp xếp trong đó
 
     def _cap_nhat_file(self):
-        """Chỉ tính lại cột File và dòng tóm tắt theo các khoảng hiện tại."""
+        """Chỉ tính lại cột File và dòng tóm tắt theo các khoảng hiện tại. Dòng thẻ kanji: file + số note JP_VN xuất
+        thay (rê chuột: các từ); dòng thường vào file khác vì là từ của thẻ kanji điểm cao hơn: "(theo kanji)"."""
         nhom = self.nhom()
-        dem = {}
-        khong_file = 0
+        ke = self._ke_hoach(nhom)
+        nguoc = {}  # nid note JP_VN -> [nid note kanji xuất nó]
+        for k, ds in self.jp_vn.items():
+            for n in ds:
+                nguoc.setdefault(n, []).append(k)
+        khong_file = khong_tu = 0
+        chu_thuong = self.bang.palette().text()
         self.bang.setUpdatesEnabled(False)
         self.bang.setSortingEnabled(False)
         for hang in range(self.bang.rowCount()):
             d = self.theo_nid[self.bang.item(hang, 0).data(_VAI_TRO_NID)]
-            file = self._file_cua(d, nhom)
-            if file:
-                dem[file] = dem.get(file, 0) + 1
+            file, jv, goi_y = self._file_cua(d.diem, nhom), self.jp_vn.get(d.nid), ""
+            if jv is None:  # note thường: xuất chính nó
+                chu = ke.get(d.nid)
+                if not chu:
+                    chu, khong_file = "(không xuất)", khong_file + 1
+                elif chu != file:
+                    goi_y = (f"Theo điểm: {file or 'không xuất'}. Note là từ “Đang ôn” của thẻ kanji "
+                             f"{', '.join(self.theo_nid[k].ten for k in nguoc.get(d.nid, ()))} (điểm cao hơn): "
+                             f"xuất vào {chu}.")
+                    chu += " (theo kanji)"
+            elif not file:
+                chu, khong_file = "(không xuất)", khong_file + 1
+            elif not jv:
+                chu, khong_tu = "(không có từ JP_VN)", khong_tu + 1
+                goi_y = ("Thẻ kanji không có audio: xuất note JP_VN của các từ nhóm “Đang ôn” trong Note_. Note_ chưa có "
+                         "từ nào (chưa điền ✎ KJ) nên không xuất.")
             else:
-                khong_file += 1
+                chu = f"{file} ← {len(jv)} JP_VN"
+                goi_y = "Thẻ kanji không có audio: xuất note JP_VN của các từ nhóm “Đang ôn” trong Note_:\n" + "\n".join(
+                    f"• {self.ten_jv.get(n, n)}" + (f"  → {ke[n]}" if ke.get(n, file) != file else "") for n in jv)
             o_file = self.bang.item(hang, _COT_FILE)
-            o_file.setText(file or "(không xuất)")
-            o_file.setForeground(_DO if not file else self.bang.palette().text())
+            o_file.setText(chu)
+            o_file.setToolTip(goi_y)
+            o_file.setForeground(_DO if chu.startswith("(") else chu_thuong)
         self.bang.setSortingEnabled(True)
         self.bang.setUpdatesEnabled(True)
         if not self.ds:
@@ -439,10 +511,20 @@ class TabOnHomNay(QWidget):
                 self.tom_tat.setText("Không có thẻ nào thoả điều kiện.")
         else:
             msg = f"<b>{len(self.ds)}</b> note ({self.so_the} thẻ); điểm tính các lần bấm {chu_ngay(self.khoang)}."
+            dem = {}
+            for f in ke.values():
+                dem[f] = dem.get(f, 0) + 1
             if dem:
                 msg += " Xuất: " + ", ".join(f"<b>{html.escape(f)}</b> {dem[f]}" for f in dict.fromkeys(t for *_, t in nhom) if f in dem) + "."
+            if self.jp_vn:
+                so_jv = len(nguoc.keys() & ke.keys())
+                msg += (f" Thẻ kanji: {len(self.jp_vn)} note, không có audio nên xuất <b>{so_jv}</b> note JP_VN của các "
+                        "từ “Đang ôn” trong Note_ thay vào.")
             if khong_file:
                 msg += f" <span style='color:#e53935'>{khong_file} note không thuộc khoảng nào, sẽ không xuất.</span>"
+            if khong_tu:
+                msg += (f" <span style='color:#e53935'>{khong_tu} note kanji chưa có từ trong Note_ (chưa điền ✎ KJ), "
+                        "không xuất.</span>")
             self.tom_tat.setText(msg)
         self._bat_nut()
 
@@ -499,11 +581,9 @@ class TabOnHomNay(QWidget):
             showWarning("Chưa có khoảng nào có tên file.", parent=self.window())
             return
         self._ap_dung()  # bảng khớp với các khoảng đang dùng để xuất
-        theo_file = {}
-        for d in self.ds:
-            file = self._file_cua(d, nhom)
-            if file:
-                theo_file.setdefault(file, []).append(d.nid)
+        theo_file = {}  # thẻ kanji: các note JP_VN thay note kanji (_ke_hoach)
+        for nid, file in self._ke_hoach(nhom).items():
+            theo_file.setdefault(file, []).append(nid)
         chon = {k: o.isChecked() for k, o in self.tuy_chon.items()}
 
         def chay(col):

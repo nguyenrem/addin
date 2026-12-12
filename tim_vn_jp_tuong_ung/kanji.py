@@ -22,7 +22,8 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
   "★ học nhiều" cạnh ô ✎ KJ; xem _hoc_nhieu). Mẫu thẻ hiện hai khối thành hai nhóm ngăn bằng vạch kẻ. Mỗi dòng
   có data-on = số lần ôn của từ (mẫu thẻ hiện số nhỏ ở góc ô); từ đọc theo cụm / bị biến âm: data-cum / data-bien (ô
   nền cam, đứng đầu nhóm); âm gốc của chữ trong từ: data-am (mẫu thẻ tô ô theo màu của âm; bấm âm trên Expression:
-  chỉ hiện các từ đọc âm đó).
+  chỉ hiện các từ đọc âm đó); note của từ: data-nid (mẫu thẻ bấm mở Browser; tab Tìm + Tạo (Nghe) xuất note JP_VN
+  của các từ nhóm "Đang ôn" thay thẻ kanji: tu_dang_on).
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
 import html
@@ -72,6 +73,28 @@ def _vi_tri(mid, ten):
         return None
     ten = ten.casefold()
     return next((i for i, f in enumerate(kieu["flds"]) if f["name"].casefold() == ten), None)
+
+
+# khối nhóm "Đang ôn" trong Note_ (lớp đúng "kj-tu"; khối "Đã học nhiều" là "kj-tu kj-tu-nhieu"); mỗi dòng data-nid
+_RE_KHOI_DANG_ON = re.compile(r'<div class="kj-tu"[^>]*>(.*?)</div\s*>', re.IGNORECASE | re.DOTALL)
+_RE_DATA_NID = re.compile(r'\bdata-nid="([\d,]+)"')
+
+
+def tu_dang_on(c, nids_kj):
+    """{nid note kanji: [nid note từ của nhóm "Đang ôn" trong Note_ (kj_note)]}: data-nid các dòng khối
+    <div class="kj-tu"> (✎ KJ ghi; không lấy khối "Đã học nhiều"), theo thứ tự, không trùng; [] nếu Note_ chưa điền
+    hoặc là dạng cũ không có data-nid."""
+    ten, kq, vi_tri = c.get("kj_note") or "Note_", {}, {}
+    if not nids_kj:
+        return kq
+    for nid, mid, flds in mw.col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids_kj)}"):
+        if mid not in vi_tri:
+            vi_tri[mid] = _vi_tri(mid, ten)
+        cac, i = flds.split("\x1f"), vi_tri[mid]
+        m = _RE_KHOI_DANG_ON.search(cac[i]) if i is not None and i < len(cac) else None
+        kq[nid] = list(dict.fromkeys(
+            int(x) for g in _RE_DATA_NID.findall(m.group(1)) for x in g.split(",") if x)) if m else []
+    return kq
 
 
 class KanjiKem:
