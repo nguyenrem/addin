@@ -760,7 +760,7 @@ class HopThoaiTimThe(QDialog):
 
     def _chu_thich(self, cac_bo, loai_cua, so):
         """Chú thích (tooltip) một mục menu: mỗi bộ sẽ tạo một dòng, tên (chưa có giờ; deck chứa nhóm câu / kanji ở
-        đầu) và số thẻ từng loại, vd "漢字,語彙::JP+VN+LS_Tìm: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ",
+        đầu) và số thẻ từng loại, vd "漢字_語彙::JP+VN+LS_Tìm: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ",
         "JP_KJ::KJ_Tìm: JP_KJ 540 thẻ"."""
         dong = []
         for ns, kj, loai, ten, nc in cac_bo:
@@ -772,7 +772,7 @@ class HopThoaiTimThe(QDialog):
         return "\n".join(dong)
 
     def _tao_bo_loc(self, nids):
-        """Tạo các bộ thẻ lọc từ note `nids` (_cac_bo), mở lần lượt hộp tạo của từng bộ, vd "漢字,語彙::JP+VN_Tìm_08:30",
+        """Tạo các bộ thẻ lọc từ note `nids` (_cac_bo), mở lần lượt hộp tạo của từng bộ, vd "漢字_語彙::JP+VN_Tìm_08:30",
         "長文::JP+VN_Tìm_08:30", "JP_KJ::KJ_Tìm_08:30"."""
         if mw.col is None or not nids:
             return

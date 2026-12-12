@@ -376,7 +376,7 @@ def _hop_loc_dang_mo():
 def tao_nhieu_bo_loc(cac_bo, parent=None):
     """Tạo lần lượt các bộ thẻ lọc [(câu tìm, tên gợi ý[, khi_tao])] qua hộp của Anki: bấm Build ở hộp của bộ trước
     thì hộp của bộ sau mới mở. Huỷ một hộp thì dừng, báo các bộ chưa tạo. Tên gợi ý (sau deck_cha) có thể kèm deck chứa
-    của nhóm câu / kanji, vd "漢字,語彙::JP_Tìm_08:30" (nhom_cau). khi_tao(): gọi sau khi bộ đó đã tạo (vd điền thẻ kanji
+    của nhóm câu / kanji, vd "漢字_語彙::JP_Tìm_08:30" (nhom_cau). khi_tao(): gọi sau khi bộ đó đã tạo (vd điền thẻ kanji
     theo từ, kanji.ham_dien); None = không."""
     if not cac_bo:
         return

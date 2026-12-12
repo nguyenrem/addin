@@ -840,7 +840,7 @@ class BangChon(QWidget):
         kj = self._kanji(chon)
         # mỗi bộ một tên: <loại của bộ (_bo)>_<nhiệm vụ>_<giờ>, vd JP_VN | VN_JP + JP_LS | JP_KJ: "JP_Mới_08:30",
         # "VN+LS_Mới_08:30", "KJ_Mới_08:30"; bộ thẻ từ nằm trong deck chứa nhóm câu của nó, bộ thẻ kanji trong deck
-        # chứa kanji, vd "漢字,語彙::JP_Mới_08:30", "長文::JP_Mới_08:30", "JP_KJ::KJ_Mới_08:30"
+        # chứa kanji, vd "漢字_語彙::JP_Mới_08:30", "長文::JP_Mới_08:30", "JP_KJ::KJ_Mới_08:30"
         kieu = self.dien_kj() if self.dien_kj else "khong"
         cids_tu = [cid for _, ds in chon for cid in ds]  # âm / Note_ của thẻ kanji: mọi thẻ từ đã chọn
         cac_bo = []

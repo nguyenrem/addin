@@ -14,9 +14,9 @@ kanji trong các thẻ đã chọn luôn là một bộ thẻ lọc riêng (tab 
 (âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ, thêm nhóm "Đã học
 nhiều": các từ có chữ đó học nhiều nhất, số từ ở ô "★ học nhiều") của thẻ JP_KJ (kanji.py).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
-Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "漢字,語彙" (từ, câu đơn;
+Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "漢字_語彙" (từ, câu đơn;
 tag 漢字, 語彙) và "長文" (câu ghép; tag 長文; không có tag: đoán theo chữ), trong mỗi deck vẫn tách như ô tách; bộ thẻ
-kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<nhiệm vụ>_<giờ>, vd 漢字,語彙::JP_Mới_08:30,
+kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<nhiệm vụ>_<giờ>, vd 漢字_語彙::JP_Mới_08:30,
 長文::VN+LS_Mới_08:30, JP_KJ::KJ_Mới_08:30. Gắn tag sau khi tạo, bộ tạo bằng bản trước: JP_VN > "Cập nhật nhóm câu
 của bộ thẻ lọc..." (hoặc nút trong hộp Xoá) đưa thẻ về đúng nhóm, bộ về đúng tên, đúng deck chứa.
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
@@ -75,7 +75,7 @@ _MAC_DINH = {
     # nhóm câu (nhom_cau.py): bộ thẻ từ chia tiếp 2 nhóm, mỗi nhóm một deck chứa trong deck_bo_loc: [đơn = từ đơn lẻ,
     # câu đơn; ghép = câu ghép, câu dài]; [] = không chia. Nhóm của note: tag_cau_ghep > tag_cau_don > đoán theo chữ
     # (ghép khi từ cau_ghep_chu chữ, hoặc 2 câu, hoặc câu nối bằng 、 sau て/で, たら, ので, が…)
-    "nhom_cau_deck": ["漢字,語彙", "長文"],
+    "nhom_cau_deck": ["漢字_語彙", "長文"],
     "kanji_deck": "JP_KJ",  # deck chứa các bộ thẻ kanji trong deck_bo_loc; "" = ngoài cùng
     "tag_cau_don": ["漢字", "語彙"],
     "tag_cau_ghep": ["長文"],
@@ -133,11 +133,11 @@ def _cau_hinh():
 def _doi_ten_cu(conf):
     """Config cũ: dòng "… không tag cấp" giờ tên "… khác"; bảng suspend đã bỏ;
     khoảng gợi ý của cách tính điểm cũ đổi sang khoảng mới (giữ tên file); thẻ VN_KJ đã bỏ; deck chứa nhóm câu mặc
-    định cũ ("1 Từ, câu đơn", "2 Câu ghép") đổi sang mặc định mới."""
+    định của các bản trước (nhom_cau.MAC_DINH_CU, vd "1 Từ, câu đơn", "漢字,語彙") đổi sang mặc định mới."""
     conf.pop("moi_so_luong_suspend", None)
-    from .nhom_cau import DECK_CU, DECK_MAC_DINH
+    from .nhom_cau import DECK_MAC_DINH, MAC_DINH_CU
 
-    if conf.get("nhom_cau_deck") == list(DECK_CU):
+    if conf.get("nhom_cau_deck") in MAC_DINH_CU:
         conf["nhom_cau_deck"] = list(DECK_MAC_DINH)
     doi = lambda k: k.replace(" không tag cấp", " khác")
     conf["moi_dong"] = [[doi(k), tim] for k, tim in conf["moi_dong"]]

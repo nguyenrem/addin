@@ -1,9 +1,9 @@
 """Deck chứa của các bộ thẻ lọc add-on tạo trong deck_bo_loc, và nhóm câu của thẻ từ (JP_VN / VN_JP / JP_LS).
 
-Thẻ từ chia 2 nhóm câu, mỗi nhóm một deck chứa (config nhom_cau_deck): "漢字,語彙" = từ đơn lẻ, câu đơn; "長文" = câu
+Thẻ từ chia 2 nhóm câu, mỗi nhóm một deck chứa (config nhom_cau_deck): "漢字_語彙" = từ đơn lẻ, câu đơn; "長文" = câu
 ghép, câu dài. Trong mỗi deck chứa, các bộ thẻ lọc vẫn chia như cũ theo ô tách (vd JP | VN+LS). Thẻ kanji (tag_jp_kj)
 nằm trong deck chứa kanji_deck (mặc định "JP_KJ"); thẻ khác (không phải thẻ từ, không phải kanji) nằm thẳng trong
-deck_bo_loc. Vd Daily_JP::復習::Filter::漢字,語彙::JP_Mới_08:30, …::長文::VN+LS_Mới_08:30, …::JP_KJ::KJ_Mới_08:30.
+deck_bo_loc. Vd Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30, …::長文::VN+LS_Mới_08:30, …::JP_KJ::KJ_Mới_08:30.
 
 Nhóm câu của một note, xét lần lượt:
 1. có tag câu ghép (tag_cau_ghep, mặc định 長文) -> ghép;
@@ -15,8 +15,8 @@ note là đủ (add-on dong_bo_tuong_ung còn chép tag đó sang các note tư�
 
 cap_nhat (menu JP_VN > "Cập nhật nhóm câu của bộ thẻ lọc…", nút trong hộp Xoá bộ thẻ lọc) đưa các bộ đã tạo về đúng
 quy tắc hiện tại, không phải xoá rồi tạo lại: thẻ nằm sai nhóm (vd vừa gắn tag) sang bộ cùng họ ở deck chứa đúng; bộ
-tên kiểu cũ đổi tên; bộ nằm sai deck chứa (deck chứa kiểu cũ "1 Từ, câu đơn", bộ kanji ngoài cùng) chuyển vào đúng
-deck chứa; deck chứa kiểu cũ đã trống thì xoá."""
+tên kiểu cũ đổi tên; bộ nằm sai deck chứa (deck chứa kiểu cũ DECK_CU, vd "1 Từ, câu đơn", "漢字,語彙"; bộ kanji ngoài
+cùng) chuyển vào đúng deck chứa; deck chứa kiểu cũ đã trống thì xoá."""
 
 import html
 import re
@@ -34,9 +34,12 @@ from .hop_thoai_chung import cac_loai, deck_cha, doc_ten_bo_loc, ten_chuan, ten_
 
 DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), thẻ kanji; None = thẻ khác
 TEN_NGAN = {DON: "đơn", GHEP: "ghép"}
-DECK_MAC_DINH = ["漢字,語彙", "長文"]  # nhom_cau_deck mặc định
+DECK_MAC_DINH = ["漢字_語彙", "長文"]  # nhom_cau_deck mặc định
 KANJI_MAC_DINH = "JP_KJ"  # kanji_deck mặc định
-DECK_CU = {"1 Từ, câu đơn": DON, "2 Câu ghép": GHEP}  # deck chứa nhóm câu của bản trước: cap_nhat chuyển bộ ra
+# nhom_cau_deck mặc định của các bản trước: config đã lưu còn giá trị đó thì dùng mặc định mới
+MAC_DINH_CU = (["1 Từ, câu đơn", "2 Câu ghép"], ["漢字,語彙", "長文"])
+# deck chứa nhóm câu của các bản trước: cap_nhat chuyển bộ sang deck chứa hiện tại, deck chứa trống thì xoá
+DECK_CU = {"1 Từ, câu đơn": DON, "2 Câu ghép": GHEP, "漢字,語彙": DON}
 CHU_GHEP = 20  # cau_ghep_chu mặc định
 
 _RE_RT = re.compile(r"<(rt|rp)\b[^>]*>.*?</\1\s*>", re.I | re.S)
@@ -149,7 +152,7 @@ class NhomCau:
         c = c if c is not None else (mw.addonManager.getConfig(__name__) or {})
         deck = c.get("nhom_cau_deck", DECK_MAC_DINH)
         ten = [_ten_chua(t) for t in ([deck] if isinstance(deck, str) else deck or [])][:2]
-        if ten == list(DECK_CU):  # mặc định của bản trước (config đã lưu): mặc định mới
+        if ten in MAC_DINH_CU:  # mặc định của bản trước (config đã lưu): mặc định mới
             ten = list(DECK_MAC_DINH)
         self.bat = len(ten) == 2 and all(ten) and ten[0].casefold() != ten[1].casefold()
         self.ten = dict(zip((DON, GHEP), ten)) if self.bat else {}  # nhóm -> deck chứa
@@ -177,7 +180,7 @@ class NhomCau:
         return self.ten.get(nhom, "")
 
     def trong_nhom(self, nhom, ten):
-        """Tên bộ thẻ lọc (sau deck_bo_loc) đặt trong deck chứa của nhóm, vd "漢字,語彙::JP_Tìm_08:30"."""
+        """Tên bộ thẻ lọc (sau deck_bo_loc) đặt trong deck chứa của nhóm, vd "漢字_語彙::JP_Tìm_08:30"."""
         d = self.ten_deck(nhom)
         return f"{d}::{ten}" if d else ten
 
@@ -411,7 +414,7 @@ def _ten_nhom(nc, g):
 
 def mo_ta(nc, tien_to, viec, chua_xoa=(), toi_da=12):
     """Chữ (không HTML) cho hộp hỏi: mỗi họ một dòng tên, dưới là từng việc, vd "• JP_Mới_08:30" / "    1 Từ, câu
-    đơn::Mới JP N2-5 08:30 → 漢字,語彙::JP_Mới_08:30" / "    3 thẻ 漢字,語彙 → 長文 (bộ mới)"; quá toi_da họ thì
+    đơn::Mới JP N2-5 08:30 → 漢字_語彙::JP_Mới_08:30" / "    3 thẻ 漢字_語彙 → 長文 (bộ mới)"; quá toi_da họ thì
     gọn lại; cuối là các bộ, deck chứa sẽ xoá."""
     dong, xoa, so_ho = [], [], 0
     for v in viec:
