@@ -241,4 +241,24 @@ bộ thẻ lọc ở nơi khác có tên kiểu trên, vd tạo trước khi có
 hết), Tạo lúc; các bộ của tab đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ;
 hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không bao giờ bị liệt kê.
 
+**Sinh thẻ** (nút bấm thẳng trên thanh menu chính, ngay sau menu **JP_VN**): thêm note JP_VN / VN_JP / JP_LS còn
+thiếu của mỗi câu và note JP_KJ cho chữ kanji chưa có thẻ. Đủ cả thì chỉ báo; có việc thì mở hộp xem trước, tích chọn
+rồi bấm "Sinh …"; một bước hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: chỉ cần import một loại (vd JP_VN) rồi
+bấm Sinh thẻ.
+- Câu = các note ghép cặp được với nhau theo **truong_ghep** (như tab Tìm tương ứng), mỗi loại một note. Câu thiếu
+  loại nào thì thêm note loại đó, chép từ note có sẵn của câu (JP_VN trước, rồi VN_JP, JP_LS): mọi trường cùng tên
+  (note mới ghép cặp được ngay, add-on Đồng bộ tự nhận vào nhóm), tag của note đó trừ tag loại và
+  **sinh_the_bo_tag** (mặc định `["leech", "marked"]`), thêm tag loại mới. Kiểu note = kiểu note dùng nhiều nhất của
+  loại đó (vd Japanese_VN-JP).
+- Deck: **sinh_the_deck** `{tag: deck}` nếu có, vd `{"JP_LS": "Daily_JP::復習::Japanese_LS"}`; không ghi thì theo
+  cách các câu đủ loại đang xếp: note có sẵn ở deck nào thì note mới vào deck mà loại đó hay ở nhất trong các câu đủ
+  loại có note cùng loại, cùng deck (vd JP_VN ở `N2-N3` -> VN_JP vào `N2-N3`, JP_LS vào `Japanese_LS`; VN_JP ở `文章`
+  -> JP_VN vào `文章`); không có câu nào như thế thì deck nhiều thẻ nhất của loại đó. Vài note lạc deck không làm đổi
+  kết quả. Thẻ đang trong bộ thẻ lọc tính theo deck gốc. Cột "Sẽ thêm → deck" ghi trước deck của từng note.
+- Không sinh, chỉ báo (bấm để xem trong Browser): note trống mọi trường ghép (note mới cũng không ghép được), note
+  trùng câu với note cùng loại (vd import hai lần), note khớp nhiều câu.
+- Chữ kanji trong **truong_tu** của mọi câu chưa có note JP_KJ: thêm bằng add-on Thẻ kanji (Japan = chữ, deck, tag
+  theo config của add-on đó; chữ trong `bo_qua` của add-on đó không thêm). Expression đề xuất theo âm KANJIDIC2 (âm
+  Kun đứng một mình, không có thì âm On), nháy đúp ô để sửa. Add-on Thẻ kanji tắt thì bỏ bước này.
+
 Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

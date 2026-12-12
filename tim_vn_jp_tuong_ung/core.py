@@ -85,6 +85,61 @@ def _khong_lech(a, b):
     return all(a[ten] == b[ten] for ten in a.keys() & b.keys())
 
 
+class ChiaCau(NamedTuple):
+    cau: list  # [{tag: nid}]: mỗi câu một nhóm note ghép cặp được với nhau, mỗi tag một note
+    loai: dict  # {nid: tag} mọi note mang một trong các tag (kể cả note ngoài câu)
+    khoa: dict  # {nid: {tên trường ghép: khoá}} các note có dữ liệu ở trường ghép
+    khong_khoa: list  # [nid] note trống mọi trường ghép: không ghép được với note nào
+    trung: list  # [(nid, nid đã có)]: note cùng câu, cùng tag với một note đã có
+    mo_ho: list  # [nid] note khớp nhiều câu không gộp được với nhau
+
+
+def chia_cau(col, tags, ten_truong):
+    """Chia các note mang một trong `tags` thành câu: các note ghép cặp được với nhau (như tim_ghi_chu_doi) vào một
+    nhóm, mỗi tag một note. Note mang nhiều tag tính theo tag đứng trước; xét note theo thứ tự tag rồi nid (JP_VN
+    trước). Note khớp hai câu rời (vd JP_LS chung Audio_JP với câu này, Audio_VN với câu kia) thì gộp hai câu, nếu
+    chúng không lệch nhau (như dong_bo_tuong_ung). Note trùng (câu khớp đã có note cùng tag) và note khớp nhiều câu
+    không gộp được thì đứng ngoài, không vào câu nào."""
+    loai = {}
+    for t in tags:
+        for n in col.find_notes(f'"tag:{t}"'):
+            loai.setdefault(n, t)
+    khoa = dict(_doc_khoa(col, list(loai), ten_truong))
+    thu_tu = {t: i for i, t in enumerate(tags)}
+    cau, khoa_cau, chi_muc = [], [], {}  # chi_muc: (tên trường, khoá) -> {vị trí câu}
+    trung, mo_ho = [], []
+    for n in sorted(khoa, key=lambda n: (thu_tu[loai[n]], n)):
+        t, k = loai[n], khoa[n]
+        khop = sorted(u for u in {u for cap in k.items() for u in chi_muc.get(cap, ())} if _khong_lech(k, khoa_cau[u]))
+        co_tag = [u for u in khop if t in cau[u]]
+        if co_tag:
+            trung.append((n, cau[co_tag[0]][t]))
+            continue
+        if any(cau[a].keys() & cau[b].keys() or not _khong_lech(khoa_cau[a], khoa_cau[b])
+               for i, a in enumerate(khop) for b in khop[i + 1:]):
+            mo_ho.append(n)
+            continue
+        if khop:
+            u = khop[0]
+            for v in khop[1:]:  # gộp các câu rời vào câu đầu
+                cau[u].update(cau[v])
+                khoa_cau[u].update(khoa_cau[v])
+                for cap in khoa_cau[v].items():
+                    chi_muc[cap].discard(v)
+                    chi_muc[cap].add(u)
+                cau[v] = {}
+        else:
+            u = len(cau)
+            cau.append({})
+            khoa_cau.append({})
+        cau[u][t] = n
+        khoa_cau[u].update(k)
+        for cap in k.items():
+            chi_muc.setdefault(cap, set()).add(u)
+    khong_khoa = sorted(n for n in loai if n not in khoa)
+    return ChiaCau([c for c in cau if c], loai, khoa, khong_khoa, trung, mo_ho)
+
+
 def tim_ghi_chu_doi(col, tag_goc, tag_dich, dieu_kien, ten_truong):
     """Tìm ghi chú mang `tag_dich` ứng với các ghi chú mang `tag_goc` thoả
     `dieu_kien` (cú pháp tìm kiếm của Anki, ví dụ "(rated:1:1 or rated:1:2)"),

@@ -22,6 +22,8 @@ kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<n
 của bộ thẻ lọc..." (hoặc nút trong hộp Xoá) đưa thẻ về đúng nhóm, bộ về đúng tên, đúng deck chứa.
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
 gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc.
+Nút "Sinh thẻ" (thanh menu chính, ngay sau menu JP_VN; sinh_the): thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
+câu (chép từ note có sẵn của câu) và note JP_KJ cho chữ kanji chưa có thẻ, xem trước rồi mới ghi, một bước hoàn tác.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
@@ -123,6 +125,10 @@ _MAC_DINH = {
     "diem_lay_het": [],
     "diem_tach": [list(p) for p in _TACH_MAC_DINH],  # như moi_tach
     "diem_dien_kj": "ca",  # như tim_dien_kj
+    # nút Sinh thẻ (sinh_the.py): {tag: deck} deck của note mới loại đó; không ghi = như các câu đủ loại đang xếp (vd
+    # câu có JP_VN ở N2-N3 thì VN_JP vào N2-N3, JP_LS vào Japanese_LS), vd {"JP_LS": "Daily_JP::復習::Japanese_LS"}
+    "sinh_the_deck": {},
+    "sinh_the_bo_tag": ["leech", "marked"],  # tag không chép sang note mới
 }
 
 
@@ -248,6 +254,14 @@ def _cap_nhat_nhom():
     cap_nhat(mw, _cau_hinh())
 
 
+def _sinh_the():
+    if mw.col is None:
+        return
+    from .sinh_the import mo
+
+    mo(_cau_hinh())
+
+
 def _them_menu():
     menu = _menu_rieng()
     if menu.actions():
@@ -256,6 +270,13 @@ def _them_menu():
         action = QAction(chu, mw)
         qconnect(action.triggered, ham)
         menu.addAction(action)
+    # nút bấm thẳng trên thanh menu chính, ngay sau menu JP_VN (không phải thanh Decks / Add / Browse… phía dưới)
+    thanh = mw.form.menubar
+    cac = thanh.actions()
+    i = next((i for i, a in enumerate(cac) if a is menu.menuAction()), len(cac) - 1)
+    nut = QAction("Sinh thẻ", mw)
+    qconnect(nut.triggered, _sinh_the)
+    thanh.insertAction(cac[i + 1] if i + 1 < len(cac) else None, nut)
 
 
 def _mo_the_goc(handled, message, context):

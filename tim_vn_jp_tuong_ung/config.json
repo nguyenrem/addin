@@ -108,5 +108,7 @@
     "diem_so_luong": {},
     "diem_lay_het": [],
     "diem_tach": [["JP_VN", "VN_JP", "JP_LS"], ["JP_KJ"]],
-    "diem_dien_kj": "ca"
+    "diem_dien_kj": "ca",
+    "sinh_the_deck": {},
+    "sinh_the_bo_tag": ["leech", "marked"]
 }

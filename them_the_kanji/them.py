@@ -66,6 +66,14 @@ def doc_kun(kun):
     return "・".join(ra)
 
 
+def expression_chu(k):
+    """Expression đề xuất cho note thẻ kanji mới của chữ k (như Dong.furi của doc): âm Kun đứng một mình 上[うえ・かみ],
+    không có thì mọi âm On 降[こう・ご] (KANJIDIC2), không có nữa thì furigana của pykakasi."""
+    on, kun = am.tra(k)
+    doc = doc_kun(kun) or doc_on(on)
+    return f"{k}[{doc}]" if doc else furigana.add_furigana(k)
+
+
 def kanji_trong_media(thu_muc):
     """Các chữ kanji có file tên đúng một chữ trong thư mục, không trùng, theo mã Unicode (= theo bộ thủ).
     漢_zh.gif, 漢_tw.gif (GIF tiếng Trung / Đài Loan), 漢字.gif, 嬉1.gif… bị bỏ."""

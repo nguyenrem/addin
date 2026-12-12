@@ -235,6 +235,11 @@ class KanjiKem:
         the = list(dict.fromkeys(c for ch in chu for c in self._the.get(ch, ())))
         return chu, the, [ch for ch in chu if ch not in self._co_note]
 
+    def chu_cua(self, nid):
+        """Các chữ kanji trong trường từ của note từ `nid`, theo thứ tự, không trùng."""
+        self._doc_tu([nid])
+        return self._chu_cua[nid]
+
     def kem_the(self, cids):
         """Như kem_note, cho các thẻ từ `cids`; thẻ kanji không lặp lại thẻ đã có trong `cids`."""
         can = [c for c in cids if c not in self._nid_cua]
@@ -327,15 +332,21 @@ def kieu_dien(gia_tri):
     return gia_tri if gia_tri in [x[0] for x in DIEN_KJ] else "ca"
 
 
-def theo_tu():
-    """Module them_the_kanji.theo_tu (add-on Thẻ kanji, có dữ liệu KANJIDIC2); None nếu add-on đó không có / đang tắt."""
+def addon_the_kanji(ten=""):
+    """Module của add-on Thẻ kanji: them_the_kanji (ten "") hoặc module con them_the_kanji.<ten>, vd "theo_tu" (có dữ
+    liệu KANJIDIC2), "them"; None nếu add-on đó không có / đang tắt."""
     try:
         am = mw.addonManager
         if hasattr(am, "isEnabled") and not am.isEnabled("them_the_kanji"):
             return None
-        return importlib.import_module("them_the_kanji.theo_tu")
+        return importlib.import_module("them_the_kanji" + (f".{ten}" if ten else ""))
     except Exception:
         return None
+
+
+def theo_tu():
+    """Module them_the_kanji.theo_tu; None nếu add-on Thẻ kanji không có / đang tắt."""
+    return addon_the_kanji("theo_tu")
 
 
 def _tu_da_hoc(k, tt, ch, cat):
