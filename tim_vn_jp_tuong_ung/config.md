@@ -272,8 +272,14 @@ chuột phải > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện c
   `<div class="gm-vd">`, mỗi câu một dòng `<span data-nid="…" data-bt="biến thể">` (Expression của câu, furigana sẵn).
   Chữ tự ghi ngoài khối giữ nguyên. Không gắn tag, không sửa note câu.
 - Hộp: trái là các câu (Câu đã chọn / Câu chưa liên kết / Mọi câu, ô lọc), chọn nhiều; phải là các điểm đã liên kết
-  với câu đang chọn (Bỏ liên kết), ô tìm điểm ngữ pháp, ô biến thể (vd `ちゅう` / `じゅう` của `N + 中 (ちゅう / じゅう)`),
-  nút Liên kết (câu đã liên kết: đổi biến thể). Bấm là ghi ngay, mỗi lần một bước hoàn tác `Liên kết ngữ pháp`.
-  "Thêm điểm ngữ pháp..." mở cửa sổ Add với tên lấy từ ô tìm.
+  với câu đang chọn (Bỏ liên kết), ô tìm điểm ngữ pháp, ô biến thể, nút Liên kết (câu đã liên kết: đổi biến thể).
+  Bấm là ghi ngay, mỗi lần một bước hoàn tác `Liên kết ngữ pháp`. "Thêm điểm ngữ pháp..." mở cửa sổ Add với tên lấy
+  từ ô tìm.
+- Ô biến thể gõ tay được; danh sách gợi ý lấy từ tên điểm ngữ pháp (bỏ cách đọc `[かな]`, mỗi biến thể tối đa 12 ký tự),
+  rồi các biến thể đã dùng. Mẫu thẻ tô màu theo đúng thứ tự này.
+  - Các phần trong ngoặc, ngăn bằng `/ ・ 、 , ;`: `N + 中 (ちゅう / じゅう)` -> `ちゅう`, `じゅう`.
+  - Từng dòng, các phần ngăn bằng `/` ngoài ngoặc. Phần đầu bỏ đoạn chung phía trước (tới dấu `+` cuối); phần đầu không
+    có `+` thì phần cuối bỏ đoạn chung phía sau (từ dấu `+` đầu). `別に + V-ない / Adj-くない / N + ではない` ->
+    `V-ない`, `Adj-くない`, `N + ではない`; `V-る / V-た + 通りに` -> `V-る`, `V-た`.
 
 Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

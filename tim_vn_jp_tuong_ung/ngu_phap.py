@@ -35,6 +35,11 @@ _RE_THUOC = re.compile(r'\bdata-(nid|bt)="([^"]*)"')
 _RE_BR_CUOI = re.compile(r"(?:\s|&nbsp;)*<br\s*/?>(?:\s|&nbsp;)*$", re.IGNORECASE)
 _RE_NGOAC = re.compile(r"[(（]([^()（）]*)[)）]")
 _RE_TACH_BT = re.compile(r"[/／・、,，;；]")
+_RE_GACH = re.compile(r"[/／]")
+_RE_CONG = re.compile(r"[+＋]")
+_RE_XUONG_DONG = re.compile(r"<br\s*/?>|</?(?:div|p|li)\b[^>]*>", re.IGNORECASE)
+_RE_THE_HTML = re.compile(r"<[^>]*>")
+_RE_BO_DOC = re.compile(r"([々㐀-䶿一-鿿豈-﫿])\[[^\[\]]*\]")
 # furigana 漢字[かんじ] -> <ruby> khi không có add-on Thẻ kanji (theo_tu.ruby kỹ hơn: kana đầu cách đọc, dấu câu dính)
 _RE_FURI = re.compile(r" ?([々㐀-䶿一-鿿豈-﫿]+)\[([^\[\]]+)\]")
 _RE_KHOI = re.compile(r"<br\s*/?>|</?(?:div|p|li|ul|ol)\b[^>]*>", re.IGNORECASE)
@@ -95,14 +100,34 @@ def khoa_tim(chu):
 
 
 def bien_the_goi_y(ten):
-    """Biến thể gợi ý theo tên điểm ngữ pháp: các phần trong ngoặc, ngăn bằng / ・ 、 ,
-    vd "N + 中 (ちゅう / じゅう)" -> ["ちゅう", "じゅう"]."""
+    """Biến thể gợi ý theo trường tên của điểm ngữ pháp (HTML; furigana 漢字[かな] bỏ phần đọc), mỗi biến thể ≤ 12 ký tự:
+    1. các phần trong ngoặc, ngăn bằng / ・ 、 , ; — vd "N + 中 (ちゅう / じゅう)" -> ちゅう, じゅう;
+    2. từng dòng, các phần ngăn bằng / ngoài ngoặc: phần đầu bỏ đoạn chung phía trước (tới dấu + cuối), phần đầu không
+       có + thì phần cuối bỏ đoạn chung phía sau (từ dấu + đầu) — vd "別に + V-ない / Adj-くない / N + ではない" ->
+       V-ない, Adj-くない, N + ではない; "V-る / V-た + 通りに" -> V-る, V-た.
+    Mẫu thẻ Japanese_JP-GM (back_JP-GM.html, gmGoiY) tính y như vậy để tô màu: sửa thì sửa cả hai."""
+    chu = _RE_THE_HTML.sub("", _RE_XUONG_DONG.sub("\n", ten or "")).replace("&nbsp;", " ")
+    chu = _RE_BO_DOC.sub(r"\1", html.unescape(chu))
     ra = []
-    for trong in _RE_NGOAC.findall(ten or ""):
+
+    def them(x):
+        x = re.sub(r"\s+", " ", x).strip()
+        if x and len(x) <= 12 and x not in ra:
+            ra.append(x)
+
+    for trong in _RE_NGOAC.findall(chu):
         for x in _RE_TACH_BT.split(trong):
-            x = x.strip()
-            if x and len(x) <= 12 and x not in ra:
-                ra.append(x)
+            them(x)
+    for dong in chu.split("\n"):
+        phan = _RE_GACH.split(_RE_NGOAC.sub(" ", dong))
+        if len(phan) < 2:
+            continue
+        if _RE_CONG.search(phan[0]):
+            phan[0] = _RE_CONG.split(phan[0])[-1]
+        elif _RE_CONG.search(phan[-1]):
+            phan[-1] = _RE_CONG.split(phan[-1])[0]
+        for x in phan:
+            them(x)
     return ra
 
 
@@ -139,7 +164,7 @@ class Diem(NamedTuple):
     ten: str  # trường từ (truong_tu, vd Japan), chữ thuần; trống thì nghĩa
     nghia: str  # Mean_VI, chữ thuần
     lk: list  # [(nids, biến thể)] các câu đã liên kết, theo thứ tự trong Note_
-    bt: list  # biến thể gợi ý: trong ngoặc của tên, rồi các biến thể đã dùng
+    bt: list  # biến thể gợi ý: theo tên (bien_the_goi_y), rồi các biến thể đã dùng
 
 
 def doc_diem(col, c):
@@ -155,7 +180,7 @@ def doc_diem(col, c):
     for n in nids:
         t, ng = chu_thuan(ten.get(n, "")), chu_thuan(nghia.get(n, ""))
         lk = doc_lien_ket(vd.get(n, ""))
-        bt = bien_the_goi_y(t)
+        bt = bien_the_goi_y(str(ten.get(n, "")))  # HTML: cần xuống dòng
         bt += [b for b in dict.fromkeys(b for _, b in lk) if b and b not in bt]
         ra.append(Diem(n, t or ng, ng, lk, bt))
     return sorted(ra, key=lambda d: (khoa_tim(d.ten), d.nid))
