@@ -120,25 +120,28 @@ suspend / bury; phần không có thẻ thì không tạo bộ). Muốn chỉ th
 **moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
 Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS của nhóm).
 
-**moi_loai**: các ô tích "Loại" của tab "Tạo thẻ mới": `[]` = mọi loại, hoặc vd `["JP_VN", "JP_LS"]`
-(chỉ lấy các loại đó, cột loại khác bị ẩn).
-
-**moi_kem**: ô "→ kèm thẻ tương ứng" ngay sau ô Loại của tab "Tạo thẻ mới" (chỉ hiện các loại không tích ở ô Loại):
-mỗi thẻ chọn trong bảng kèm thẻ cùng câu (ghép theo **truong_ghep**, như tab Tìm tương ứng) của các loại đó, mới hay
-đã học, trừ suspend/bury. Vd Loại `["JP_VN"]`, kèm `["VN_JP", "JP_LS"]`, ô tách `JP_VN | VN_JP + JP_LS | JP_KJ`: bảng
-chọn thẻ JP_VN (số Lấy như cũ, chỉ đếm thẻ JP_VN) vào bộ `JP_Mới_08:30`, thẻ VN_JP, JP_LS của chính các câu đó vào bộ
-`VN+LS_Mới_08:30`, thẻ JP_KJ của mọi chữ kanji trong chúng vào `KJ_Mới_08:30`. Dòng tổng ghi số thẻ tương ứng mỗi
-loại và số thẻ không có cặp (đỏ). `[]` = không kèm; add-on tự lưu (giữ cả loại đang ẩn vì đang tích ở ô Loại).
+**moi_goc**, **moi_kem**: hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" của tab "Tạo thẻ mới", như tab Tìm tương
+ứng; add-on tự lưu. **moi_goc**: loại gốc, bảng chỉ chọn (và chỉ hiện cột) thẻ loại này, vd `"JP_VN"`; `"*"` = Mọi
+loại: bảng chọn chung thẻ của mọi loại; `""` = lấy theo khoá cũ `moi_loai` (đúng một loại thì loại đó, không thì Mọi
+loại). **moi_kem**: các ô tích sau mũi tên: mỗi thẻ chọn trong bảng kèm thẻ cùng câu (ghép theo **truong_ghep**, như
+tab Tìm tương ứng) của các loại này khác loại của nó, mới hay đã học, trừ suspend/bury; `[]` = không kèm. Đổi loại
+gốc thì tích lại mọi loại còn lại (như tab Tìm tương ứng). Vd từ thẻ `"JP_VN"`, kèm `["VN_JP", "JP_LS"]`, ô tách
+`JP_VN | VN_JP + JP_LS | JP_KJ`: bảng chọn thẻ JP_VN (số Lấy như cũ, chỉ đếm thẻ JP_VN) vào bộ `JP_Mới_08:30`, thẻ
+VN_JP, JP_LS của chính các câu đó vào bộ `VN+LS_Mới_08:30`, thẻ JP_KJ của mọi chữ kanji trong chúng vào
+`KJ_Mới_08:30`. Mọi loại + kèm cả 3: thẻ JP_VN đã chọn kèm VN_JP + JP_LS, thẻ VN_JP kèm JP_VN + JP_LS… Dòng tổng ghi
+số thẻ tương ứng mỗi loại và số thẻ không có cặp (đỏ).
 
 **moi_dong**: các dòng (nhóm) của tab "Tạo thẻ mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
 (theo tag, mọi deck) và "N2-N3 khác" / "N4-N5 khác" (thẻ trong deck đó không có
-tag N2..N5). Các cột JP_VN, VN_JP, JP_LS ghi số thẻ có của từng loại, cột Tổng cộng các loại đang tích.
+tag N2..N5). Các cột JP_VN, VN_JP, JP_LS ghi số thẻ có của từng loại (chỉ hiện cột của loại gốc, **moi_goc**), cột
+Tổng (Mọi loại) cộng các loại.
 Thêm dòng (vd `["N1", "\"tag:N1\""]`) tuỳ ý.
 Thẻ JP_LS nằm chung một deck nên không khớp các dòng theo deck: thẻ JP_LS thuộc một dòng khi chính nó khớp, hoặc
 thẻ JP_VN tương ứng của nó (ghép theo **truong_ghep**) khớp câu tìm của dòng.
 
-**moi_so_luong**: số thẻ lấy của mỗi dòng (cột Lấy, ngay cạnh cột Nhóm), vd `{"N2": 30}` = lấy 30 thẻ chọn chung
-trong các loại đang tích của nhóm N2 (theo **moi_thu_tu**, vd ngẫu nhiên); dòng tổng ghi số thẻ mỗi loại đã chọn.
+**moi_so_luong**: số thẻ lấy của mỗi dòng (cột Lấy, ngay cạnh cột Nhóm), vd `{"N2": 30}` = lấy 30 thẻ loại gốc của
+nhóm N2 (Mọi loại: chọn chung mọi loại, theo **moi_thu_tu**, vd ngẫu nhiên; dòng tổng ghi số thẻ mỗi loại đã chọn);
+thẻ kèm tương ứng (**moi_kem**) không tính vào số này.
 Add-on tự lưu; config cũ lưu theo từng loại (`{"N2": {"JP_VN": 10, "VN_JP": 5}}`) được cộng lại thành một số.
 Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả gom vào một bộ thẻ lọc.
 
@@ -149,7 +152,7 @@ add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ mọi dò
 kanji kèm theo là một phần riêng, vd `[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]` (ô tách ghi
 `JP_VN | VN_JP + JP_LS | JP_KJ`); một phần loại từ = gộp mọi thẻ từ đã chọn vào một bộ (mặc định
 `[["JP_VN", "VN_JP", "JP_LS"], ["JP_KJ"]]`: thẻ từ một bộ, thẻ kanji một bộ); `[]` = gộp, không kèm kanji.
-Thẻ vẫn chọn như khi gộp (số Lấy tính chung các loại đang tích), rồi chia theo loại: thẻ JP_VN vào bộ thứ nhất,
+Thẻ vẫn chọn như khi gộp (số Lấy tính chung các loại bảng đang chọn), rồi chia theo loại (cả thẻ kèm tương ứng): thẻ JP_VN vào bộ thứ nhất,
 thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lần chọn (dòng tổng ghi rõ, vd `vào 2 bộ: JP 89, VN+LS 177`).
 Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
 bộ thứ hai không tạo. Add-on tự lưu.
@@ -164,7 +167,9 @@ nhưng bỏ thẻ mới: thẻ mới chưa có điểm); điểm cũng chỉ tí
 ứng (Again/Hard hôm nay, Again hôm qua, Again/Hard 7 ngày qua…). Tên bộ thẻ lọc ghi kèm, vd `Điểm Again ≥3 hôm qua`;
 `diem_dieu_kien` = điều kiện thêm (không bắt buộc); `diem_tu` / `diem_den` = khoảng điểm (`null` = 0 / không giới hạn),
 điểm tính riêng từng thẻ theo công thức ở **nhom_xuat**; `diem_thu_tu`: `diem` (điểm cao trước) hoặc như `moi_thu_tu`;
-`diem_loai`, `diem_so_luong`, `diem_lay_het`, `diem_tach`: như `moi_loai`, `moi_so_luong`, `moi_lay_het`, `moi_tach` (dòng của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
+`diem_loai` = các ô tích "Loại" của tab này: `[]` = mọi loại, hoặc vd `["JP_VN", "JP_LS"]` (chỉ lấy các loại đó, cột
+loại khác bị ẩn); `diem_so_luong`, `diem_lay_het`, `diem_tach`: như `moi_so_luong`, `moi_lay_het`, `moi_tach` (dòng
+của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
 
 **on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm
 tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, Tự gõ điều kiện): chọn là

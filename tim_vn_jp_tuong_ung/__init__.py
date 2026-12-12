@@ -1,8 +1,8 @@
 """Add-on: tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS.
 
 Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 4 tab:
-- Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc; ô "kèm thẻ
-  tương ứng": thêm thẻ cùng câu của các loại khác, vd chọn thẻ JP_VN kèm VN_JP + JP_LS của chính các câu đó.
+- Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc; hàng "Từ thẻ
+  [loại] → kèm thẻ tương ứng" như tab Tìm tương ứng, vd từ thẻ JP_VN kèm VN_JP + JP_LS của chính các câu đó.
 - Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
   các ô điều kiện (mặc định Again/Hard hôm nay; có mẫu hôm qua); xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - Tìm theo điểm: như Tạo thẻ mới, nhưng lấy thẻ đã ôn hôm nay / hôm qua / N ngày qua / mọi lúc (bấm nút bất kỳ / có
@@ -87,9 +87,10 @@ _MAC_DINH = {
     "tuy_chon_xuat": {"html": True, "tags": True, "deck": False, "notetype": False, "guid": False},
     "moi_dieu_kien": "is:new",
     "moi_thu_tu": "due",
-    "moi_loai": [],  # các loại hiện; [] = mọi loại (JP_VN, VN_JP, JP_LS); vd ["JP_VN", "JP_LS"]
-    # ô "→ kèm thẻ tương ứng": mỗi thẻ đã chọn kèm thẻ cùng câu của các loại này (trừ loại ở moi_loai), vd moi_loai
-    # ["JP_VN"] + moi_kem ["VN_JP", "JP_LS"]; [] = không kèm
+    # hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" (như tab Tìm tương ứng): loại gốc bảng chọn thẻ ("*" = Mọi loại:
+    # chọn chung mọi loại; "" = lấy theo khoá cũ moi_loai), và các loại kèm: mỗi thẻ đã chọn kèm thẻ cùng câu của các
+    # loại này khác loại của nó, vd moi_goc "JP_VN" + moi_kem ["VN_JP", "JP_LS"]; [] = không kèm
+    "moi_goc": "",
     "moi_kem": [],
     # [khoá, câu tìm]: mỗi dòng của tab Tạo thẻ mới (luôn kèm thêm điều kiện loại: JP_VN, VN_JP hoặc JP_LS)
     "moi_dong": [
@@ -137,8 +138,13 @@ def _cau_hinh():
 def _doi_ten_cu(conf):
     """Config cũ: dòng "… không tag cấp" giờ tên "… khác"; bảng suspend đã bỏ;
     khoảng gợi ý của cách tính điểm cũ đổi sang khoảng mới (giữ tên file); thẻ VN_KJ đã bỏ; deck chứa nhóm câu mặc
-    định của các bản trước (nhom_cau.MAC_DINH_CU, vd "1 Từ, câu đơn", "漢字,語彙") đổi sang mặc định mới."""
+    định của các bản trước (nhom_cau.MAC_DINH_CU, vd "1 Từ, câu đơn", "漢字,語彙") đổi sang mặc định mới; ô tích "Loại"
+    cũ của tab Tạo thẻ mới (moi_loai) nay là ô "Từ thẻ" (moi_goc): đúng một loại thì loại đó, không thì Mọi loại."""
     conf.pop("moi_so_luong_suspend", None)
+    cu = conf.pop("moi_loai", None)
+    if not conf.get("moi_goc"):
+        cu = [cu] if isinstance(cu, str) and cu else cu if isinstance(cu, list) else []
+        conf["moi_goc"] = cu[0] if len(cu) == 1 else "*"
     from .nhom_cau import DECK_MAC_DINH, MAC_DINH_CU
 
     if conf.get("nhom_cau_deck") in MAC_DINH_CU:

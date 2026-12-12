@@ -49,6 +49,11 @@ def cac_loai(c):
     return list(dict.fromkeys(t for t in (c.get("tag_jp_vn"), c.get("tag_vn_jp"), c.get("tag_jp_ls")) if t))
 
 
+# loại gốc "Mọi loại" (ô "Từ thẻ"; lưu ở tim_goc, moi_goc): mỗi loại là gốc, tìm / kèm thẻ tương ứng ở các loại đang
+# tích khác nó
+MOI_LOAI = "*"
+
+
 def loai_cua_note(nids, cac):
     """{nid: loại (tag) của note}; note mang nhiều tag loại thì lấy loại đứng trước theo thứ tự `cac`."""
     kq = {}
@@ -71,7 +76,7 @@ def chia_theo_tach(ids, loai_cua, tach):
 
 
 def loai_da_luu(gia_tri, cac):
-    """Các loại đang hiện, từ config (moi_loai / diem_loai): [] hoặc "" = mọi loại; list tag; một tag
+    """Các loại đang hiện, từ config (diem_loai): [] hoặc "" = mọi loại; list tag; một tag
     (config cũ). Không còn loại nào hợp lệ thì hiện mọi loại."""
     if isinstance(gia_tri, str):
         gia_tri = [gia_tri] if gia_tri else []

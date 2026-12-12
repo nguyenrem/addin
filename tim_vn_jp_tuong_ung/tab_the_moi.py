@@ -1,5 +1,5 @@
 """Tab "Tạo thẻ mới": chọn số thẻ lấy theo nhóm (tag N2..N5, hoặc thẻ không tag cấp độ trong deck
-N2-N3 / N4-N5; xem config moi_dong), lấy chung trong các loại đang tích (JP_VN / VN_JP / JP_LS) theo
+N2-N3 / N4-N5; xem config moi_dong), lấy chung trong các loại của ô "Từ thẻ" (một loại, hoặc Mọi loại) theo
 thứ tự đã chọn (vd ngẫu nhiên), rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều bộ
 (vd JP_VN | VN_JP + JP_LS: thẻ đã chọn chia theo loại, mỗi phần một bộ; config moi_tach). Ô tách có cả lựa chọn
 kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn thành một bộ
@@ -7,9 +7,10 @@ riêng (kanji.KanjiKem). Chia nhóm câu (nhom_cau): thẻ từ chia trước th
 trong mỗi nhóm mới tách theo ô tách; thẻ kanji không chia nhóm.
 Thẻ suspend/bury không tính. Thẻ JP_LS nằm chung một deck: nhóm của nó xét cả theo thẻ JP_VN tương ứng
 (NhomTheoCap).
-Ô "→ kèm thẻ tương ứng" cạnh ô Loại (ChonKem, config moi_kem): mỗi thẻ chọn trong bảng kèm thẻ cùng câu của các loại
-không tích ở ô Loại (TheTuongUng, ghép như tab Tìm tương ứng), vd Loại JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN
-(số Lấy như cũ), rồi thêm thẻ VN_JP, JP_LS của chính các câu đó; thẻ kanji lấy chữ từ mọi thẻ đó.
+Hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" như tab Tìm tương ứng (ChonGoc, config moi_goc, moi_kem): bảng chọn
+thẻ của loại gốc (Mọi loại: chọn chung mọi loại), mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đang tích khác loại
+của nó (TheTuongUng, ghép như tab Tìm tương ứng), vd từ thẻ JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN (số Lấy như
+cũ), rồi thêm thẻ VN_JP, JP_LS của chính các câu đó; thẻ kanji lấy chữ từ mọi thẻ đó.
 
 Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước (mo_tao_bo_loc), nên không sót."""
 
@@ -50,6 +51,7 @@ from aqt.utils import showWarning, tooltip
 
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import (
+    MOI_LOAI,
     cac_loai,
     cot_keo_duoc,
     loai_da_luu,
@@ -195,48 +197,84 @@ class ChonLoai(QWidget):
         return [] if len(chon) == len(self.cac) else chon
 
 
-class ChonKem(QWidget):
-    """Ô "→ kèm thẻ tương ứng:" ngay sau ô Loại (ChonLoai): mỗi thẻ chọn trong bảng kèm thẻ cùng câu (TheTuongUng) của
-    các loại tích ở đây. Chỉ hiện ô của các loại không tích ở ô Loại (dat_goc); ô Loại tích hết thì ẩn cả hàng. Phát
-    doi khi đổi. da_luu: config moi_kem (các loại đang tích, kể cả ô đang ẩn); truong: các trường ghép (truong_ghep)."""
+class ChonGoc(QWidget):
+    """Hàng "Từ thẻ [loại ▾]  → kèm thẻ tương ứng: ☑ … ☑ …" của tab Tạo thẻ mới, như tab Tìm tương ứng. Bảng chọn thẻ
+    của loại gốc (Mọi loại: chọn chung mọi loại); mỗi thẻ đã chọn kèm thẻ cùng câu (TheTuongUng) của các loại tích ở
+    đây, khác loại của nó. Ô của loại gốc bị ẩn (Mọi loại: hiện cả); đổi loại gốc thì tích mọi ô đang hiện (như tab
+    Tìm tương ứng); không tích ô nào = không kèm. Phát doi_goc khi đổi loại gốc, doi_kem khi đổi ô tích.
+    cac: các loại; goc: loại gốc đã lưu (moi_goc; MOI_LOAI = Mọi loại); kem: các loại kèm đã lưu (moi_kem); truong:
+    các trường ghép (truong_ghep)."""
 
-    doi = pyqtSignal()
+    doi_goc = pyqtSignal()
+    doi_kem = pyqtSignal()
 
-    def __init__(self, cac, da_luu, truong):
+    def __init__(self, cac, goc, kem, truong):
         super().__init__()
-        self.cac, self.goc = cac, list(cac)
+        self.cac = cac
+        self.o_goc = QComboBox()
+        for l in cac:
+            self.o_goc.addItem(l, l)
+        self.o_goc.addItem("Mọi loại", MOI_LOAI)
+        self.o_goc.setItemData(
+            len(cac),
+            "Bảng chọn chung thẻ của mọi loại; mỗi thẻ đã chọn kèm thẻ tương ứng ở các loại đang tích khác loại của nó "
+            "(vd JP_VN → VN_JP + JP_LS, VN_JP → JP_VN + JP_LS); không tích ô nào = không kèm",
+            Qt.ItemDataRole.ToolTipRole,
+        )
+        self.o_goc.setCurrentIndex(max(0, self.o_goc.findData(goc if goc in cac else MOI_LOAI)))
+        qconnect(self.o_goc.activated, self._doi_goc)
         hang = QHBoxLayout(self)
         hang.setContentsMargins(0, 0, 0, 0)
-        hang.addWidget(QLabel("→ kèm thẻ tương ứng:"))
-        da_luu = da_luu if isinstance(da_luu, list) else []
-        self.o = {}
+        hang.addWidget(QLabel("Từ thẻ"))
+        hang.addWidget(self.o_goc)
+        self.nhan = QLabel("  →  kèm thẻ tương ứng:")
+        hang.addWidget(self.nhan)
+        kem = kem if isinstance(kem, list) else []
+        self.o = {}  # loại -> ô tích "kèm loại này"
         for l in cac:
             o = QCheckBox(l)
-            o.setChecked(l in da_luu)
-            qconnect(o.toggled, lambda _bat: self.doi.emit())
+            o.setChecked(l in kem)
+            qconnect(o.toggled, lambda _bat: self.doi_kem.emit())
             hang.addWidget(o)
             self.o[l] = o
-        self.setToolTip(
-            "Mỗi thẻ chọn trong bảng kèm thẻ cùng câu của các loại tích ở đây (ghép theo "
-            f"{', '.join(truong)}, như tab Tìm tương ứng), mới hay đã học, trừ suspend/bury.\n"
-            "Vd Loại JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN (cột Lấy chỉ đếm thẻ của các loại ở ô Loại), rồi "
-            "thêm thẻ VN_JP, JP_LS của chính các câu đó; ô tách chia chúng vào các bộ như thường."
+        goi_y = (
+            f"Mỗi thẻ chọn trong bảng kèm thẻ cùng câu của các loại tích ở đây (ghép theo {', '.join(truong)}, như tab "
+            "Tìm tương ứng), mới hay đã học, trừ suspend/bury; cột Lấy chỉ đếm thẻ của loại gốc.\n"
+            "Vd từ thẻ JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN, rồi thêm thẻ VN_JP, JP_LS của chính các câu đó; ô "
+            "tách chia chúng vào các bộ như thường. Không tích ô nào = không kèm."
         )
+        for w in (self.nhan, *self.o.values()):
+            w.setToolTip(goi_y)
+        self._an_o()
 
-    def dat_goc(self, goc):
-        """goc: các loại đang tích ở ô Loại; ô kèm của chúng bị ẩn."""
-        self.goc = list(goc)
+    def goc(self):
+        """Loại gốc đang chọn, hoặc MOI_LOAI."""
+        return self.o_goc.currentData()
+
+    def hien(self):
+        """Các loại bảng chọn thẻ: loại gốc; Mọi loại: mọi loại."""
+        goc = self.goc()
+        return list(self.cac) if goc == MOI_LOAI else [goc]
+
+    def _an_o(self):
+        goc = self.goc()
         for l, o in self.o.items():
-            o.setVisible(l not in self.goc)
-        self.setVisible(any(l not in self.goc for l in self.cac))
+            o.setVisible(l != goc)
+        self.nhan.setVisible(any(l != goc for l in self.cac))
 
-    def chon(self):
-        """Các loại kèm đang dùng: tích ở đây và không tích ở ô Loại."""
-        return [l for l in self.cac if l not in self.goc and self.o[l].isChecked()]
+    def _doi_goc(self, _i):
+        goc = self.goc()
+        for l, o in self.o.items():  # như tab Tìm tương ứng: tích mọi loại còn lại
+            o.blockSignals(True)
+            o.setChecked(l != goc)
+            o.blockSignals(False)
+        self._an_o()
+        self.doi_goc.emit()
 
-    def luu(self):
-        """Giá trị lưu config: mọi loại đang tích, kể cả ô đang ẩn (bỏ loại đó khỏi ô Loại thì ô kèm hiện lại như cũ)."""
-        return [l for l in self.cac if self.o[l].isChecked()]
+    def kem(self):
+        """Các loại kèm thẻ tương ứng: tích, khác loại gốc."""
+        goc = self.goc()
+        return [l for l in self.cac if l != goc and self.o[l].isChecked()]
 
 
 class ChonTach(QComboBox):
@@ -613,7 +651,7 @@ class BangChon(QWidget):
     loại một bộ riêng; dien_kj() -> khoá ô ✎ KJ (kanji.DIEN_KJ): điền thẻ kanji theo từ khi bộ thẻ kanji đã tạo,
     dòng tổng ghi trước số note sẽ đổi; nhom_cau: nhom_cau.NhomCau: mỗi bộ thẻ từ chia tiếp theo nhóm câu (đơn / ghép),
     mỗi nhóm trong deck chứa của nó, bộ thẻ kanji trong deck chứa kanji; None = không chia, mọi bộ ngoài cùng;
-    kem: TheTuongUng, loai_kem() -> [loại]: mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đó (trừ loại đang hiện), cùng
+    kem: TheTuongUng, loai_kem() -> [loại]: mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đó khác loại của nó, cùng
     vào các bộ như thẻ đã chọn; None = không kèm.
     Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
 
@@ -648,13 +686,13 @@ class BangChon(QWidget):
         self.bang.setHorizontalHeaderLabels(["Nhóm", "Lấy", "", *loai, "Tổng"])
         tieu_de = self.bang.horizontalHeaderItem
         tieu_de(_COT_LAY).setToolTip(
-            'Số thẻ lấy của nhóm, chọn chung trong mọi loại đang tích theo ô "Chọn thẻ nào trước"'
+            'Số thẻ lấy của nhóm, chọn chung trong mọi loại đang hiện theo ô "Chọn thẻ nào trước"'
             + ("; thẻ kèm tương ứng không tính vào số này" if kem is not None else "")
         )
         tieu_de(_COT_HET).setToolTip("Lấy hết mọi nhóm (bỏ qua số)")
         for j, l in enumerate(loai):
             tieu_de(_cot_co(j)).setToolTip(f"Số thẻ {l} có trong nhóm")
-        tieu_de(self.cot_tong).setToolTip("Số thẻ có trong nhóm, cộng các loại đang tích")
+        tieu_de(self.cot_tong).setToolTip("Số thẻ có trong nhóm, cộng các loại đang hiện")
         qconnect(self.dau.bam_tich, self._bam_dau_cot)
         self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.bang.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
@@ -840,10 +878,10 @@ class BangChon(QWidget):
         return kq
 
     def _dich_kem(self):
-        """Các loại kèm thẻ tương ứng (loai_kem), trừ các loại đang hiện; [] = không kèm."""
+        """Các loại kèm thẻ tương ứng (loai_kem); [] = không kèm. Mỗi thẻ chỉ kèm các loại khác loại của nó."""
         if self.kem is None or self.loai_kem is None:
             return []
-        return [l for l in self.loai_kem() if l in self.loai and l not in self.hien]
+        return [l for l in self.loai_kem() if l in self.loai]
 
     def _kem_san(self, dich):
         """Thẻ tương ứng (TheTuongUng.ban_do) của mọi thẻ có sẵn thuộc các loại đang hiện, ở các loại kèm `dich`: ({cid:
@@ -881,7 +919,7 @@ class BangChon(QWidget):
                         da_co.add(k)
                         them.append(k)
                         kem[k] = l
-                thieu.update(l for l in dich if l not in co)
+                thieu.update(l for l in dich if l != loai_cua.get(cid) and l not in co)
             lay.append((tag, ds + them))
         return _Lay(chon, lay, {**loai_cua, **loai_kem}, kem, thieu)
 
@@ -990,16 +1028,16 @@ class BangChon(QWidget):
             # số thẻ từng bộ, vd "vào 5 bộ: đơn: JP 50, VN+LS 80 · ghép: JP 20, VN+LS 30 · KJ 75"
             chia = f" vào {len(bo)} bộ: " + self._chu_bo(bo)
         dich = self._dich_kem()
-        # kèm thẻ tương ứng: ghi loại của thẻ đã chọn, vd "20 thẻ JP_VN + 38 thẻ tương ứng (VN_JP 20, JP_LS 18)"
-        the = f"{tong} thẻ {' + '.join(map(html.escape, self.hien))}" if dich else f"{tong} thẻ"
+        # kèm thẻ tương ứng từ một loại gốc: ghi loại đó, vd "20 thẻ JP_VN + 38 thẻ tương ứng (VN_JP 20, JP_LS 18)"
+        the = f"{tong} thẻ {html.escape(self.hien[0])}" if dich and len(self.hien) == 1 else f"{tong} thẻ"
         self.tong.setText(
             f"Sẽ lấy <b>{the}</b>{self._chu_kem(kq)}{tom_tat(kj)}{xem}{chia} — "
             f"{'; '.join(phan) or 'chưa chọn số lượng'}"
         )
         kem_goi_y = (
-            f"Thẻ tương ứng: thẻ {' + '.join(dich)} cùng câu với thẻ đã chọn (ghép theo {', '.join(self.kem.truong)}), "
-            "mới hay đã học, trừ suspend/bury; không có cặp = không có note tương ứng, hoặc mọi thẻ của nó bị "
-            "suspend/bury." if dich else ""
+            f"Thẻ tương ứng: thẻ cùng câu với thẻ đã chọn, thuộc {' / '.join(dich)} (khác loại của thẻ đó; ghép theo "
+            f"{', '.join(self.kem.truong)}), mới hay đã học, trừ suspend/bury; không có cặp = không có note tương ứng, "
+            "hoặc mọi thẻ của nó bị suspend/bury." if dich else ""
         )
         self.tong.setToolTip("\n".join(x for x in [kem_goi_y, goi_y(kj), *dong_xem] if x))
         self.nut_tao.setText(f"Tạo {len(bo)} bộ thẻ lọc…" if len(bo) > 1 else "Tạo bộ thẻ lọc…")
@@ -1090,12 +1128,10 @@ class TabTheMoi(QWidget):
         self.chon_thu_tu.setCurrentIndex(khoa.index(c["moi_thu_tu"]) if c["moi_thu_tu"] in khoa else 0)
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
 
-        self.chon_loai = ChonLoai(self.loai, c.get("moi_loai"))
-        qconnect(self.chon_loai.doi, self._doi_loai)
-        # kèm thẻ cùng câu của các loại không tích ở ô Loại
-        self.chon_kem = ChonKem(self.loai, c.get("moi_kem"), c["truong_ghep"])
-        self.chon_kem.dat_goc(self._loai_hien())
-        qconnect(self.chon_kem.doi, self._doi_kem)
+        # "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …", như tab Tìm tương ứng
+        self.chon_goc = ChonGoc(self.loai, c.get("moi_goc"), c.get("moi_kem"), c["truong_ghep"])
+        qconnect(self.chon_goc.doi_goc, self._doi_goc)
+        qconnect(self.chon_goc.doi_kem, self._doi_kem)
 
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji (một bộ riêng); nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.loai, c.get("moi_tach"), self.kanji, nhom_cau=self.nhom_cau)
@@ -1112,10 +1148,7 @@ class TabTheMoi(QWidget):
         hang_dk.addWidget(_nut("Đếm lại", self.dem))
 
         hang_thu_tu = QHBoxLayout()
-        hang_thu_tu.addWidget(QLabel("Loại:"))
-        hang_thu_tu.addWidget(self.chon_loai)
-        hang_thu_tu.addSpacing(12)
-        hang_thu_tu.addWidget(self.chon_kem)
+        hang_thu_tu.addWidget(self.chon_goc)
         hang_thu_tu.addSpacing(20)
         hang_thu_tu.addWidget(QLabel("Chọn thẻ nào trước:"))
         hang_thu_tu.addWidget(self.chon_thu_tu)
@@ -1124,13 +1157,13 @@ class TabTheMoi(QWidget):
         self.bang_thuong = BangChon(
             c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Mới",
             lay_het=c.get("moi_lay_het"), tach=self.chon_tach.tach, kanji=self._kanji, dien_kj=self.chon_dien.kieu,
-            nhom_cau=self.nhom_cau, kem=self.ghep, loai_kem=self.chon_kem.chon,
+            nhom_cau=self.nhom_cau, kem=self.ghep, loai_kem=self.chon_goc.kem,
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
         self.bang_thuong.hang_nut.insertWidget(3, self.chon_dien.hoc_nhieu)
         self.chon_dien.hoc_nhieu.khi_doi(self.bang_thuong._cap_nhat_tong)
-        self.bang_thuong.dat_loai(self._loai_hien())
+        self.bang_thuong.dat_loai(self.chon_goc.hien())
 
         bo_cuc = QVBoxLayout(self)
         bo_cuc.addLayout(hang_dk)
@@ -1144,12 +1177,8 @@ class TabTheMoi(QWidget):
         else:
             self.o_dk.setFocus()
 
-    def _loai_hien(self):
-        return self.chon_loai.chon()
-
-    def _doi_loai(self):
-        self.chon_kem.dat_goc(self._loai_hien())  # trước dat_loai: dòng tổng đọc loại kèm mới
-        self.bang_thuong.dat_loai(self._loai_hien())
+    def _doi_goc(self):
+        self.bang_thuong.dat_loai(self.chon_goc.hien())
         self.luu()
 
     def _doi_kem(self):
@@ -1201,8 +1230,8 @@ class TabTheMoi(QWidget):
     def luu(self):
         self.c["moi_dieu_kien"] = self.o_dk.text().strip()
         self.c["moi_thu_tu"] = THU_TU[self.chon_thu_tu.currentIndex()][1]
-        self.c["moi_loai"] = self.chon_loai.luu()
-        self.c["moi_kem"] = self.chon_kem.luu()
+        self.c["moi_goc"] = self.chon_goc.goc()
+        self.c["moi_kem"] = self.chon_goc.kem()
         self.c["moi_so_luong"] = self.bang_thuong.so_luong()
         self.c["moi_lay_het"] = self.bang_thuong.lay_het_luu()
         self.c["moi_tach"] = self.chon_tach.luu()

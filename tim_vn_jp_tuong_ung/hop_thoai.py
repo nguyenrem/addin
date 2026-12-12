@@ -39,6 +39,7 @@ from aqt.utils import restoreGeom, saveGeom, tooltip
 
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import chu_thuan as _chu_thuan
+from .hop_thoai_chung import MOI_LOAI as _MOI_LOAI
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai
@@ -54,8 +55,6 @@ from .xoa_bo_loc import mo_xoa_bo_loc
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
 _NOI = [("và", "and"), ("hoặc", "or")]  # cách nối một ô điều kiện thêm với các ô phía trên
-# loại gốc "Mọi loại" (giá trị lưu ở tim_goc): mỗi loại là gốc, tìm ở các loại đang tích còn lại
-_MOI_LOAI = "*"
 _MAU_LOI = Qt.GlobalColor.red
 _MAU_NHAT = Qt.GlobalColor.gray
 _VAI_TRO_NID = Qt.ItemDataRole.UserRole
