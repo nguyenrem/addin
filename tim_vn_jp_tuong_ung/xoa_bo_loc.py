@@ -2,9 +2,10 @@
 
 Xoá bộ thẻ lọc không mất thẻ nào: thẻ về lại deck gốc với hạn ôn cũ (như nút Delete của Anki), hoàn tác được
 bằng Edit > Undo. Bộ thẻ lọc add-on đã tạo = mọi bộ thẻ lọc trong deck_bo_loc (deck_cha, kể cả trong deck chứa
-nhóm câu), và bộ thẻ lọc ở nơi khác có tên kiểu add-on đặt (ten_bo_loc: "<Mới / Tìm / Điểm / Nghe> … HH:MM"), vd
-tạo trước khi có deck_bo_loc. Deck thường không bao giờ được liệt kê. Nút "Cập nhật nhóm câu…" (khi chia nhóm
-câu): chuyển thẻ đang nằm sai nhóm sau khi gắn tag (nhom_cau.cap_nhat)."""
+nhóm câu / kanji), và bộ thẻ lọc ở nơi khác có tên kiểu add-on đặt (hop_thoai_chung.doc_ten_bo_loc: "JP_Mới_08:30",
+kiểu cũ "Mới JP N2-5 08:30"), vd tạo trước khi có deck_bo_loc. Deck thường không bao giờ được liệt kê. Nút "Cập nhật
+nhóm câu…": đưa các bộ về đúng quy tắc hiện tại, vd chuyển thẻ đang nằm sai nhóm sau khi gắn tag, đổi tên kiểu cũ
+(nhom_cau.cap_nhat)."""
 
 import html
 import time
@@ -29,18 +30,18 @@ from aqt.qt import (
 from aqt.theme import theme_manager
 from aqt.utils import restoreGeom, saveGeom, tooltip
 
-from .hop_thoai_chung import RE_TEN_BO_LOC, cot_keo_duoc, deck_cha, luu_cot
-from .nhom_cau import DON, GHEP, NhomCau, cap_nhat
+from .hop_thoai_chung import cot_keo_duoc, deck_cha, doc_ten_bo_loc, luu_cot
+from .nhom_cau import DON, GHEP, KANJI, NhomCau, cap_nhat
 
-# đầu tên bộ thẻ lọc (ten_bo_loc) -> tab tạo ra nó
+# nhiệm vụ trong tên bộ thẻ lọc (ten_bo_loc) -> tab tạo ra nó
 TAB_CUA = {"Mới": "Tạo thẻ mới", "Tìm": "Tìm tương ứng", "Điểm": "Tìm theo điểm", "Nghe": "Tìm + Tạo (Nghe)"}
 _COT_TICH, _COT_TEN, _COT_TAB, _COT_SO, _COT_TAO = range(5)
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung_xoa_bo_loc"
 
 
 def bo_loc_da_tao():
-    """[(did, tên đầy đủ, tên hiện, đầu tên)] các bộ thẻ lọc add-on đã tạo, mới tạo trước; tên hiện bỏ phần
-    deck_cha."""
+    """[(did, tên đầy đủ, tên hiện, nhiệm vụ trong tên: Mới / Tìm / Điểm / Nghe, "" = tên khác)] các bộ thẻ lọc add-on
+    đã tạo, mới tạo trước; tên hiện bỏ phần deck_cha."""
     cha = deck_cha()
     tien_to = f"{cha}::" if cha else ""
     kq = []
@@ -49,13 +50,14 @@ def bo_loc_da_tao():
             continue
         la = d.name.rsplit("::", 1)[-1]
         trong_cha = bool(tien_to) and d.name[: len(tien_to)].casefold() == tien_to.casefold()
-        if trong_cha or RE_TEN_BO_LOC.match(la):
-            kq.append((d.id, d.name, d.name[len(tien_to):] if trong_cha else d.name, la.split(" ", 1)[0]))
+        doc = doc_ten_bo_loc(la)
+        if trong_cha or doc:
+            kq.append((d.id, d.name, d.name[len(tien_to):] if trong_cha else d.name, doc[1] if doc else ""))
     return sorted(kq, key=lambda x: -x[0])  # id của deck = thời điểm tạo
 
 
 def mo_xoa_bo_loc(parent, dau_ten):
-    """Mở hộp xoá. dau_ten: đầu tên bộ thẻ lọc của tab đang mở (Mới / Tìm / Điểm / Nghe): các bộ của tab
+    """Mở hộp xoá. dau_ten: nhiệm vụ trong tên bộ thẻ lọc của tab đang mở (Mới / Tìm / Điểm / Nghe): các bộ của tab
     đó được tích sẵn."""
     if mw.col is not None:
         HopThoaiXoaBoLoc(parent, dau_ten).exec()
@@ -114,14 +116,17 @@ class HopThoaiXoaBoLoc(QDialog):
         nut_dong = _nut("Đóng", self.reject)
         hang_nut = QHBoxLayout()
         nc = NhomCau()
-        if nc.bat:  # gắn tag sau khi tạo bộ: chuyển thẻ sang đúng nhóm câu, không phải xoá rồi tạo lại
-            nut_nhom = _nut("Cập nhật nhóm câu…", lambda: cap_nhat(self, xong=self._nap))
-            nut_nhom.setToolTip(
-                f"Sau khi gắn tag {', '.join(nc.tag_ghep) or '-'} (câu ghép) hoặc {', '.join(nc.tag_don) or '-'} (từ, "
-                f"câu đơn): chuyển thẻ đang nằm sai nhóm sang bộ cùng tên trong {nc.ten_deck(DON)} / "
-                f"{nc.ten_deck(GHEP)}, không phải xoá rồi tạo lại bộ."
-            )
-            hang_nut.addWidget(nut_nhom)
+        # gắn tag sau khi tạo bộ, bộ tên kiểu cũ: đưa về đúng quy tắc hiện tại, không phải xoá rồi tạo lại
+        nut_nhom = _nut("Cập nhật nhóm câu…", lambda: cap_nhat(self, xong=self._nap))
+        nut_nhom.setToolTip(
+            "Đưa các bộ đã tạo về đúng quy tắc hiện tại, không phải xoá rồi tạo lại bộ:\n"
+            + (f"• sau khi gắn tag {', '.join(nc.tag_ghep) or '-'} (câu ghép) hoặc {', '.join(nc.tag_don) or '-'} "
+               f"(từ, câu đơn): thẻ nằm sai nhóm chuyển sang bộ cùng tên trong {nc.ten_deck(DON)} / "
+               f"{nc.ten_deck(GHEP)};\n" if nc.bat else "")
+            + "• bộ tên kiểu cũ (Mới JP N2-5 08:30) đổi tên: JP_Mới_08:30"
+            + (f";\n• bộ thẻ kanji vào {nc.ten_deck(KANJI)}." if nc.ten_deck(KANJI) else ".")
+        )
+        hang_nut.addWidget(nut_nhom)
         hang_nut.addStretch()
         hang_nut.addWidget(self.nut_xoa)
         hang_nut.addWidget(nut_dong)

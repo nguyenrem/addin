@@ -61,13 +61,13 @@ def loai_cua_note(nids, cac):
 
 
 def chia_theo_tach(ids, loai_cua, tach):
-    """Chia ids (thẻ hoặc note) theo cách tách [[loại]]: mỗi phần gồm các id có loại thuộc phần đó, giữ thứ
+    """Chia ids (thẻ hoặc note) theo cách tách [[loại]]: [(các loại của phần, [id có loại thuộc phần đó])], giữ thứ
     tự; id không thuộc loại nào vào phần đầu (không bỏ sót). Bỏ phần rỗng."""
     phan = [[] for _ in tach]
     for i in ids:
         l = loai_cua.get(i)
         phan[next((k for k, p in enumerate(tach) if l in p), 0)].append(i)
-    return [p for p in phan if p]
+    return [(p, ds) for p, ds in zip(tach, phan) if ds]
 
 
 def loai_da_luu(gia_tri, cac):
@@ -148,11 +148,6 @@ def chu_ngay(khoang, ngan=False):
     if b == 0:
         return f"{a} ngày" if ngan else f"trong {a} ngày qua"
     return f"{b}–{a - 1} ngày trước" if ngan else f"từ {a - 1} đến {b} ngày trước"
-
-
-def ten_ngay(khoang):
-    """Phần ngày trong tên bộ thẻ lọc: hôm nay / mọi lúc thì bỏ, còn lại vd "hôm qua", "7 ngày"."""
-    return "" if khoang in (None, (1, 0)) else chu_ngay(khoang, ngan=True)
 
 
 def _moc(khoang):
@@ -295,13 +290,41 @@ def vua_tieu_de(bang, *cot):
             bang.setColumnWidth(c, can)
 
 
-def ten_bo_loc(*phan):
-    """Tên bộ thẻ lọc: tác vụ + các phần (bỏ phần trống) + giờ tạo, vd "Mới JP N2-3 08:30"."""
-    return " ".join(p for p in phan if p) + time.strftime(" %H:%M")
+VIEC = ("Mới", "Tìm", "Điểm", "Nghe")  # nhiệm vụ trong tên bộ thẻ lọc = tab tạo ra nó
+_RE_TEN = re.compile(r"^(?:(?P<loai>[^_\s]+)_)?(?P<viec>Mới|Tìm|Điểm|Nghe)_(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
+# tên kiểu cũ: "<nhiệm vụ> <loại, cấp, khoảng điểm, ngày…> HH:MM", vd "Mới JP N2-5 08:30", "Nghe hôm qua 22:00"
+_RE_TEN_CU = re.compile(r"^(?P<viec>Mới|Tìm|Điểm|Nghe) (?:.* )?(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
+_RE_LOAI = re.compile(r"^[A-Z]{2,}(?:\+[A-Z]{2,})*$")  # tên ngắn các loại trong tên cũ, vd JP, VN+LS, KJ
 
 
-# tên kiểu ten_bo_loc đặt (tác vụ của 4 tab ... giờ): nhận ra bộ add-on tạo ở ngoài deck_bo_loc
-RE_TEN_BO_LOC = re.compile(r"^(Mới|Tìm|Điểm|Nghe) .*\d{1,2}:\d{2}$")
+def ten_bo_loc(loai, viec):
+    """Tên bộ thẻ lọc: <các loại>_<nhiệm vụ>_<giờ tạo>, vd "JP_Mới_08:30", "VN+LS_Tìm_08:30", "KJ_Nghe_22:00";
+    loai: tên ngắn các loại trong bộ (ten_loai), "" = bỏ; viec: một trong VIEC."""
+    return f"{loai}_{viec}{time.strftime('_%H:%M')}" if loai else f"{viec}{time.strftime('_%H:%M')}"
+
+
+def doc_ten_bo_loc(ten):
+    """(loại, nhiệm vụ, giờ + dấu + Anki thêm khi trùng tên) của tên bộ thẻ lọc add-on đặt, kiểu mới (ten_bo_loc)
+    hoặc kiểu cũ ("Mới JP N2-5 08:30": loại là chữ đầu tiên dạng JP / VN+LS / KJ, không có thì ""); None nếu không
+    phải tên add-on đặt."""
+    m = _RE_TEN.match(ten)
+    if m:
+        return m["loai"] or "", m["viec"], m["gio"] + m["cong"]
+    m = _RE_TEN_CU.match(ten)
+    if not m:
+        return None
+    loai = next((p for p in ten.split()[1:-1] if _RE_LOAI.match(p)), "")
+    return loai, m["viec"], m["gio"] + m["cong"]
+
+
+def ten_chuan(ten):
+    """Tên theo quy tắc hiện tại của một tên bộ thẻ lọc add-on đặt (kiểu cũ đổi sang kiểu mới), vd "Mới JP N2-5
+    08:30" -> "JP_Mới_08:30"; không phải tên add-on đặt: giữ nguyên."""
+    doc = doc_ten_bo_loc(ten)
+    if doc is None:
+        return ten
+    loai, viec, gio = doc
+    return f"{loai}_{viec}_{gio}" if loai else f"{viec}_{gio}"
 
 
 def ten_loai(loai, cac_loai):
@@ -315,38 +338,12 @@ def ten_loai(loai, cac_loai):
     return "+".join(ngan[l] for l in cac_loai if l in loai)
 
 
-def ten_cap(dong):
-    """Cấp của các dòng đã chọn, gọn: ["N2", "N3", "N2-N3 khác"] -> "N2-3", ["N2", "N5"] -> "N2,5".
-    Dòng không có số cấp thì giữ tên."""
-    so, khac = set(), []
-    for khoa in dong:
-        cap = [int(c) for c in re.findall(r"N(\d)", khoa)]
-        if cap:
-            so.update(cap)
-        else:
-            khac.append(khoa)
-    ds, doan = sorted(so), []
-    i = 0
-    while i < len(ds):
-        j = i
-        while j + 1 < len(ds) and ds[j + 1] == ds[j] + 1:
-            j += 1
-        doan.append(str(ds[i]) if i == j else f"{ds[i]}-{ds[j]}")
-        i = j + 1
-    return " ".join(([f"N{','.join(doan)}"] if doan else []) + khac)
-
-
-def ten_khoang(tu, den, khoang=None):
-    """Khoảng điểm cho tên bộ lọc: "0-1", "≥2.5", mọi điểm -> "tất cả". Trùng đúng một khoảng chia
-    file trong `khoang` ([từ, đến, tên file, ý nghĩa], tức nút chọn nhanh) thì thêm tên đó ở trước:
-    "2.txt 2.5-4"."""
-    tu = tu or 0
-    ten = next((str(d[2]) for d in khoang or [] if len(d) > 2 and d[2] and (d[0] or 0) == tu and d[1] == den), "")
-    if den is None:
-        so = f"≥{tu:g}" if tu else "tất cả"
-    else:
-        so = f"{tu:g}-{den:g}"
-    return " ".join(p for p in (ten, so) if p)
+def ten_loai_the(cids, cac_loai):
+    """Tên ngắn các loại từ có trong các thẻ `cids` (ten_loai), vd "JP+VN+LS"; không có thẻ từ: ""."""
+    if not cids:
+        return ""
+    nids = mw.col.db.list(f"select distinct nid from cards where id in {ids2str(cids)}")
+    return ten_loai(set(loai_cua_note(nids, cac_loai).values()), cac_loai)
 
 
 def mo_browser(nids):
@@ -379,7 +376,7 @@ def _hop_loc_dang_mo():
 def tao_nhieu_bo_loc(cac_bo, parent=None):
     """Tạo lần lượt các bộ thẻ lọc [(câu tìm, tên gợi ý[, khi_tao])] qua hộp của Anki: bấm Build ở hộp của bộ trước
     thì hộp của bộ sau mới mở. Huỷ một hộp thì dừng, báo các bộ chưa tạo. Tên gợi ý (sau deck_cha) có thể kèm deck chứa
-    của nhóm câu, vd "1 Từ, câu đơn::Tìm JP 08:30" (nhom_cau). khi_tao(): gọi sau khi bộ đó đã tạo (vd điền thẻ kanji
+    của nhóm câu / kanji, vd "漢字,語彙::JP_Tìm_08:30" (nhom_cau). khi_tao(): gọi sau khi bộ đó đã tạo (vd điền thẻ kanji
     theo từ, kanji.ham_dien); None = không."""
     if not cac_bo:
         return

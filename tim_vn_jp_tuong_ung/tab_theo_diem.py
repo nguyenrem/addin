@@ -20,7 +20,7 @@ from aqt.qt import (
     qconnect,
 )
 
-from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, ten_khoang, ten_ngay, tinh_diem
+from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, tinh_diem
 from .kanji import cac_kanji
 from .nhom_cau import NhomCau
 from .tab_on_hom_nay import _chu_so, _gon, _so
@@ -156,7 +156,7 @@ class TabTheoDiem(QWidget):
         qconnect(self.chon_dien.activated, self._doi_dien)
 
         self.bang = BangChon(
-            c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, self._ten_bo,
+            c.get("diem_so_luong") or {}, self.dong, self.loai, self._tim, self._xep, self.luu, "Điểm",
             lay_het=c.get("diem_lay_het"), khoa_cot="chon_diem_gop", mo_theo_cid=True, tach=self.chon_tach.tach,
             kanji=self._kanji, dien_kj=self.chon_dien.kieu, nhom_cau=self.nhom_cau,
         )
@@ -314,14 +314,6 @@ class TabTheoDiem(QWidget):
         diem = [self._diem(cid) for cid in cids]
         for nut, tu, den, chu in self.nut_nhanh:
             nut.setText(chu if self.tho is None else f"{chu} ({sum(_trong(d, tu or 0, den) for d in diem)})")
-
-    def _ten_bo(self):
-        """Đầu tên bộ lọc, vd "Điểm 2.txt 2.5-4" (khoảng trùng nút chọn nhanh), "Điểm ≥3", "Điểm 0-1 hôm qua",
-        "Điểm 0-1 7 ngày", "Điểm Again ≥3 mọi lúc", "Điểm Again/Hard 0-1 hôm qua"."""
-        khoang = ten_khoang(*self._khoang(), self.c.get("nhom_xuat"))
-        bam = {"again_hard": "Again/Hard", "again": "Again"}.get(self._bam(), "")
-        ngay = "mọi lúc" if self._thoi_gian() == "moi_luc" else ten_ngay(self._ngay()[0])
-        return " ".join(p for p in ("Điểm", bam, khoang, ngay) if p)
 
     def luu_cot(self):
         self.bang.luu_cot()

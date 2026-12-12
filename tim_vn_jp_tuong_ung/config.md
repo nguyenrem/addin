@@ -12,7 +12,7 @@ chuột lên một lựa chọn: các bộ sẽ tạo. Ô ✎ KJ ghi khi bấm B
 Dòng tổng ghi vd `Sẽ lấy 266 thẻ + 110 thẻ JP_KJ (120 chữ kanji, chưa có thẻ: 10 JP_KJ) … vào 2 bộ: JP+VN+LS 266,
 KJ 110`; rê chuột lên dòng đó xem mọi chữ chưa có thẻ. Tab Tìm tương ứng: mục menu ghi thêm số thẻ kanji sau `|`
 (bộ riêng), vd `Thẻ JP_VN gốc (40 note | 52 JP_KJ)`. Tab Tìm + Tạo (Nghe): thẻ JP_KJ khớp điều kiện cũng thành bộ
-riêng (`Nghe KJ 22:00`). Để trống tag thì bỏ hẳn loại đó (ô tách không có lựa chọn kèm loại đó).
+riêng (`JP_KJ::KJ_Nghe_22:00`). Để trống tag thì bỏ hẳn loại đó (ô tách không có lựa chọn kèm loại đó).
 Config cũ có ô tích `moi_kanji` (…) được tự chuyển vào `moi_tach` (…); ô tách cũ có JP_KJ chung bộ với loại từ
 (`[["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS"]]`) được tự tách thành bộ riêng (`[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]`).
 Thẻ VN_KJ đã bỏ: config cũ có `tag_vn_kj` thì khoá đó và tag `VN_KJ` trong các ô tách được tự xoá.
@@ -184,22 +184,22 @@ Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, 
 thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ lọc>`, chọn sẵn phần tên bộ lọc (gõ đè chỉ đổi phần
 đó). Deck chưa có thì Anki tự tạo; deck này phải là deck thường, không phải bộ thẻ lọc. Để trống = tạo ở ngoài cùng.
 
-Tên bộ thẻ lọc tạo ra = tác vụ + loại (JP = JP_VN, VN = VN_JP, LS = JP_LS) + cấp / khoảng điểm + giờ tạo, vd
-`Mới JP N2-3 08:30`, `Mới JP+VN+LS N4-5 08:35` (tách JP_VN | VN_JP + JP_LS: `Mới JP N4-5 08:35` và
-`Mới VN+LS N4-5 08:35`), `Điểm ≥3 VN N4-5 21:10`, `Nghe 22:00`, `Tìm VN 22:05`, `Tìm VN+LS 22:05`,
-`Tìm JP gốc 0-2 22:06`. Tìm từ Mọi loại thì có chữ `chéo`: `Tìm chéo JP+VN+LS 22:07` (thẻ tương ứng),
-`Tìm chéo JP+VN+LS kèm gốc 22:07`; chỉ thẻ gốc: `Tìm JP+VN+LS gốc 22:07`. Bộ thẻ kanji (riêng) ghi `KJ` thay cho
-các loại: `Mới KJ N2-5 08:30`, `Điểm 2.txt 2.5-4 KJ N2-5`, `Tìm KJ JP gốc 22:06`, `Tìm KJ chéo JP+VN+LS kèm gốc 22:07`,
-`Nghe KJ 22:00`.
-Khoảng điểm trùng một khoảng chia file (nút chọn nhanh) thì kèm tên file: `Điểm 2.txt 2.5-4 JP N2-5`;
-mọi điểm: `Điểm tất cả …`. Mọi nhóm có lấy đều tích lấy hết thì thêm `hết`: `Mới JP N2-5 hết 08:31`.
-Thẻ ôn không phải hôm nay thì tên kèm ngày: `Tìm VN hôm qua 08:30`, `Điểm ≥3 7 ngày JP N2 21:10`, `Nghe hôm qua 22:00`.
+Tên bộ thẻ lọc tạo ra = `<loại>_<nhiệm vụ>_<giờ tạo>`: loại = tên ngắn các loại trong bộ (JP = JP_VN, VN = VN_JP,
+LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `KJ`); nhiệm vụ = tab tạo ra nó: `Mới` (Tạo thẻ mới), `Tìm` (Tìm tương ứng),
+`Điểm` (Tìm theo điểm), `Nghe` (Tìm + Tạo (Nghe)). Vd `JP+VN+LS_Mới_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
+`JP_Mới_08:30`, `VN+LS_Mới_08:30`, `KJ_Mới_08:30`; `VN_Tìm_22:05`, `JP+VN_Tìm_22:05` (JP_VN gốc + VN_JP tương ứng),
+`JP_Điểm_21:10`, `JP+VN+LS_Nghe_22:00`. Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
+thẻ VN_JP), nên các nhóm câu của một lần tạo cùng tên. Tab Nghe: thẻ không phải thẻ từ (vd ngữ pháp) thành bộ
+`Khác_Nghe_22:00`. Tạo 2 lần trong cùng một phút thì Anki thêm `+` vào tên trùng.
 
-**nhom_cau_deck** (mặc định `["1 Từ, câu đơn", "2 Câu ghép"]`): thẻ JP_VN / VN_JP / JP_LS (cả 4 tab) chia tiếp
-2 nhóm câu, mỗi nhóm một deck chứa trong **deck_bo_loc**; trong mỗi deck chứa vẫn tách như ô tách, vd
-`Daily_JP::復習::Filter::1 Từ, câu đơn::Mới JP N2-5 08:30`, `…::1 Từ, câu đơn::Mới VN+LS N2-5 08:30`,
-`…::2 Câu ghép::Mới JP N2-5 08:30`, `…::2 Câu ghép::Mới VN+LS N2-5 08:30`. Thẻ kanji (`Mới KJ …`) và thẻ không
-phải thẻ từ (tab Nghe, vd thẻ ngữ pháp) vẫn nằm thẳng trong deck_bo_loc. `[]` = tắt (như trước).
+**nhom_cau_deck** (mặc định `["漢字,語彙", "長文"]`): thẻ JP_VN / VN_JP / JP_LS (cả 4 tab) chia tiếp 2 nhóm câu, mỗi
+nhóm một deck chứa trong **deck_bo_loc**: `漢字,語彙` = từ, câu đơn; `長文` = câu ghép. Trong mỗi deck chứa vẫn tách như
+ô tách, vd `Daily_JP::復習::Filter::漢字,語彙::JP_Mới_08:30`, `…::漢字,語彙::VN+LS_Mới_08:30`, `…::長文::JP_Mới_08:30`,
+`…::長文::VN+LS_Mới_08:30`. Thẻ không phải thẻ từ (tab Nghe, vd thẻ ngữ pháp) nằm thẳng trong deck_bo_loc. `[]` = tắt.
+Config còn mặc định của bản trước (`["1 Từ, câu đơn", "2 Câu ghép"]`) thì tự dùng mặc định mới.
+
+**kanji_deck** (mặc định `JP_KJ`): deck chứa các bộ thẻ kanji trong **deck_bo_loc**, vd `…::JP_KJ::KJ_Mới_08:30`.
+`""` = thẳng trong deck_bo_loc. Trùng tên một deck chứa nhóm câu thì bỏ (bộ thẻ kanji ra ngoài cùng).
 Nhóm của một note, xét lần lượt:
 1. có tag **tag_cau_ghep** (mặc định `["長文"]`) → câu ghép;
 2. có tag **tag_cau_don** (mặc định `["漢字", "語彙"]`: 漢字 = từ đơn lẻ, 語彙 = câu đơn) → từ, câu đơn;
@@ -212,12 +212,16 @@ Note cùng câu (JP_VN, VN_JP, JP_LS cùng chữ ở truong_tu) luôn chung nhó
 `長文` (thành câu ghép) hoặc `語彙` (thành câu đơn); tag con (`語彙::N4`) cũng tính.
 
 **Cập nhật nhóm câu** (menu **JP_VN** > "Cập nhật nhóm câu của bộ thẻ lọc...", hoặc nút trong hộp Xoá bộ thẻ lọc):
-gắn tag sau khi đã tạo bộ (vd trên điện thoại, đồng bộ về máy) thì bấm cái này, không phải xoá rồi tạo lại bộ. Hỏi
-trước, liệt kê thẻ sẽ chuyển; thẻ nằm sai nhóm chuyển sang bộ cùng tên ở deck chứa của nhóm kia (chưa có thì tạo,
-tuỳ chọn chép từ bộ cùng tên), bộ hết thẻ thì xoá; bộ tạo trước khi có nhóm câu (thẳng trong deck_bo_loc) cũng được
-chia vào 2 deck chứa. Thẻ kanji, thẻ khác giữ nguyên bộ; deck ngoài deck_bo_loc không bị đụng. Hoàn tác: Edit > Undo.
+đưa các bộ thẻ lọc đã tạo về đúng quy tắc hiện tại, không phải xoá rồi tạo lại bộ. Hỏi trước, liệt kê việc sẽ làm:
+- gắn tag sau khi đã tạo bộ (vd trên điện thoại, đồng bộ về máy): thẻ nằm sai nhóm chuyển sang bộ cùng tên ở deck
+  chứa của nhóm kia (chưa có thì tạo, tuỳ chọn chép từ bộ cùng tên), bộ hết thẻ thì xoá;
+- bộ tên kiểu cũ (`Mới JP N2-5 08:30`) đổi tên theo quy tắc trên (`JP_Mới_08:30`); các bộ cùng loại, nhiệm vụ, giờ là
+  một họ; bộ trong deck chứa kiểu cũ (`1 Từ, câu đơn`, `2 Câu ghép`) chuyển sang `漢字,語彙` / `長文`, bộ thẻ kanji
+  ngoài cùng vào `JP_KJ`; deck chứa kiểu cũ đã trống thì xoá;
+- bộ tạo trước khi có nhóm câu (thẳng trong deck_bo_loc) được chia vào 2 deck chứa.
+Thẻ không đổi lịch ôn; bộ tự đặt tên khác, deck ngoài deck_bo_loc không bị đụng. Hoàn tác: Edit > Undo.
 
-**Xoá bộ thẻ lọc…** (nút ở cả 4 tab): liệt kê các bộ thẻ lọc trong **deck_bo_loc** (cả trong deck chứa nhóm câu, và
+**Xoá bộ thẻ lọc…** (nút ở cả 4 tab): liệt kê các bộ thẻ lọc trong **deck_bo_loc** (cả trong deck chứa nhóm câu / kanji, và
 bộ thẻ lọc ở nơi khác có tên kiểu trên, vd tạo trước khi có deck_bo_loc), cột Tab = tab đã tạo, Số thẻ (0 = đã học
 hết), Tạo lúc; các bộ của tab đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ;
 hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không bao giờ bị liệt kê.
