@@ -24,6 +24,8 @@ Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu th�
 gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc.
 Nút "Sinh thẻ" (thanh menu chính, ngay sau menu JP_VN; sinh_the): thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
 câu (chép từ note có sẵn của câu) và note JP_KJ cho chữ kanji chưa có thẻ, xem trước rồi mới ghi, một bước hoàn tác.
+Browser có nút "Sinh thẻ" như thế (thanh menu, trước Help; chuột phải > "Sinh thẻ cho note đã chọn"): chỉ các câu có
+note đang chọn.
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
 
@@ -254,12 +256,26 @@ def _cap_nhat_nhom():
     cap_nhat(mw, _cau_hinh())
 
 
-def _sinh_the():
+def _sinh_the(browser=None):
+    """Nút Sinh thẻ: cửa sổ chính -> cả bộ sưu tập; Browser -> các note đang chọn (chưa chọn gì: cả bộ sưu tập)."""
     if mw.col is None:
         return
     from .sinh_the import mo
 
-    mo(_cau_hinh())
+    mo(_cau_hinh(), browser, browser.selected_notes() if browser is not None else None)
+
+
+def _browser_nut(browser):
+    """Browser: nút "Sinh thẻ" bấm thẳng trên thanh menu (trước Help), như trên thanh menu chính."""
+    nut = QAction("Sinh thẻ", browser)
+    qconnect(nut.triggered, lambda: _sinh_the(browser))
+    tro_giup = getattr(browser.form, "menu_Help", None)
+    browser.form.menubar.insertAction(tro_giup.menuAction() if tro_giup is not None else None, nut)
+
+
+def _browser_chuot_phai(browser, menu):
+    menu.addSeparator()
+    qconnect(menu.addAction("Sinh thẻ cho note đã chọn").triggered, lambda: _sinh_the(browser))
 
 
 def _them_menu():
@@ -275,7 +291,7 @@ def _them_menu():
     cac = thanh.actions()
     i = next((i for i, a in enumerate(cac) if a is menu.menuAction()), len(cac) - 1)
     nut = QAction("Sinh thẻ", mw)
-    qconnect(nut.triggered, _sinh_the)
+    qconnect(nut.triggered, lambda: _sinh_the())
     thanh.insertAction(cac[i + 1] if i + 1 < len(cac) else None, nut)
 
 
@@ -317,3 +333,5 @@ def _mo_the_goc(handled, message, context):
 _them_menu()
 gui_hooks.profile_will_close.append(_dong)
 gui_hooks.webview_did_receive_js_message.append(_mo_the_goc)
+gui_hooks.browser_menus_did_init.append(_browser_nut)
+gui_hooks.browser_will_show_context_menu.append(_browser_chuot_phai)

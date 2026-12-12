@@ -1,5 +1,7 @@
 """Nút "Sinh thẻ" trên thanh menu chính (ngay sau menu JP_VN): thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
 câu, kèm note thẻ kanji (JP_KJ) cho chữ kanji chưa có thẻ.
+Browser: nút "Sinh thẻ" trên thanh menu (trước Help) và chuột phải > "Sinh thẻ cho note đã chọn": như trên nhưng chỉ
+các câu có note đang chọn, chữ kanji của các câu đó (chưa chọn gì: cả bộ sưu tập).
 
 Câu = các note ghép cặp được với nhau (core.chia_cau: chung trường ghép, không trường ghép nào lệch), mỗi loại một
 note. Câu thiếu loại nào thì thêm note loại đó, chép từ note có sẵn của câu (loại đứng trước: JP_VN > VN_JP > JP_LS):
@@ -88,6 +90,7 @@ class KeHoach(NamedTuple):
     khong_khoa: list  # [nid] note trống mọi trường ghép
     trung: list  # [(nid, nid đã có)] note trùng câu với note cùng loại
     mo_ho: list  # [nid] note khớp nhiều câu
+    chon: int = 0  # số note đã chọn trong Browser; 0 = cả bộ sưu tập
 
     def co_viec(self):
         """Có gì để sinh hoặc để báo (mở hộp) không."""
@@ -187,11 +190,21 @@ def _kanji_moi(col, c, nids):
     return [ChuKanji(ch, them.expression_chu(ch), ns, _chu(col, c, ns[0])) for ch, ns in cau.items()], ""
 
 
-def ke_hoach(col, c):
-    """Đọc (luồng phụ): các câu thiếu loại, chữ kanji chưa có thẻ, các note không sinh được. Không ghi gì."""
+def ke_hoach(col, c, chon=None):
+    """Đọc (luồng phụ): các câu thiếu loại, chữ kanji chưa có thẻ, các note không sinh được. Không ghi gì.
+    chon: nid các note đã chọn trong Browser (None = cả bộ sưu tập): chỉ các câu có note đã chọn, chữ kanji của các
+    câu đó, các note không sinh được trong số đã chọn. Kiểu note, deck vẫn học theo cả bộ sưu tập."""
     tags = cac_loai(c)
     cc = chia_cau(col, tags, c.get("truong_ghep") or [])
-    thieu = [x for x in cc.cau if len(x) < len(tags)]
+    cac_cau, nids_kj, khong_khoa, trung, mo_ho = cc.cau, cc.loai, cc.khong_khoa, cc.trung, cc.mo_ho
+    if chon is not None:
+        chon = set(chon)
+        cac_cau = [x for x in cc.cau if chon.intersection(x.values())]
+        nids_kj = {n for x in cac_cau for n in x.values()} | (chon & set(cc.loai))
+        khong_khoa = [n for n in khong_khoa if n in chon]
+        trung = [(n, m) for n, m in trung if n in chon or m in chon]
+        mo_ho = [n for n in mo_ho if n in chon]
+    thieu = [x for x in cac_cau if len(x) < len(tags)]
     ten = {}
 
     def ten_deck(did):
@@ -223,8 +236,9 @@ def ke_hoach(col, c):
                 loi = loi or "không biết deck"
             them.append(Them(t, l.mid, deck[0] if deck else 0, deck[1] if deck else "", loi))
         cau.append(Cau(goc, co, them, _chu(col, c, goc)))
-    kanji, kanji_loi = _kanji_moi(col, c, sorted(cc.loai, reverse=True))
-    return KeHoach(tags, len(cc.cau), cau, kanji, kanji_loi, cc.khong_khoa, cc.trung, cc.mo_ho)
+    kanji, kanji_loi = _kanji_moi(col, c, sorted(nids_kj, reverse=True)) if nids_kj else ([], "")
+    return KeHoach(tags, len(cac_cau), cau, kanji, kanji_loi, khong_khoa, trung, mo_ho,
+                   len(chon) if chon is not None else 0)
 
 
 class KetQua(NamedTuple):
@@ -284,23 +298,31 @@ def ghi(col, c, viec, kanji):
     return KetQua(col.merge_undo_entries(pos), {t: dem[t] for t in tags if dem[t]}, so_kanji, bo, loi)
 
 
-def mo(c):
-    """Bấm nút Sinh thẻ: đọc ở luồng phụ rồi mở hộp; không có gì để làm thì chỉ báo."""
+def mo(c, parent=None, chon=None):
+    """Bấm nút Sinh thẻ: đọc ở luồng phụ rồi mở hộp; không có gì để làm thì chỉ báo. parent: cửa sổ mở hộp (Browser
+    hoặc cửa sổ chính); chon: nid các note đã chọn trong Browser (None, rỗng = cả bộ sưu tập)."""
     if mw.col is None:
         return
-    QueryOp(parent=mw, op=lambda col: ke_hoach(col, c), success=lambda kh: _hien(c, kh)).with_progress(
+    parent, chon = parent or mw, list(chon) if chon else None
+    QueryOp(parent=parent, op=lambda col: ke_hoach(col, c, chon), success=lambda kh: _hien(c, kh, parent)).with_progress(
         "Sinh thẻ: đang tìm câu thiếu thẻ…"
     ).run_in_background()
 
 
-def _hien(c, kh):
+def _hien(c, kh, parent=None):
     if mw.col is None:
         return
+    parent = parent or mw
     if not kh.co_viec():
-        chu = f"Đủ cả: {kh.so_cau} câu đều có {', '.join(kh.loai)}"
-        tooltip(chu + (f".<br>{kh.kanji_loi}" if kh.kanji_loi else "; chữ kanji đều có thẻ."), period=4000)
+        if kh.chon and not kh.so_cau:  # note mang tag loại nào cũng thuộc một câu hoặc một cảnh báo (có việc)
+            tooltip(f"{kh.chon} note đã chọn không có note nào mang tag {', '.join(kh.loai)}.", period=4000,
+                    parent=parent)
+            return
+        chu = f"Đủ cả: {kh.so_cau} câu{' của các note đã chọn' if kh.chon else ''} đều có {', '.join(kh.loai)}"
+        tooltip(chu + (f".<br>{kh.kanji_loi}" if kh.kanji_loi else "; chữ kanji đều có thẻ."), period=4000,
+                parent=parent)
         return
-    HopThoaiSinhThe(mw, c, kh).exec()
+    HopThoaiSinhThe(parent, c, kh).exec()
 
 
 def _bao(kq):
@@ -342,7 +364,8 @@ class HopThoaiSinhThe(QDialog):
 
         bo_tag = ", ".join(str(t) for t in c.get("sinh_the_bo_tag") or []) or "-"
         gioi_thieu = QLabel(
-            f"<b>{kh.so_cau}</b> câu ({html.escape(loai)}), <b>{len(kh.cau)}</b> câu thiếu loại. Note mới chép mọi trường"
+            (f"<b>{kh.chon}</b> note đã chọn: " if kh.chon else "")
+            + f"<b>{kh.so_cau}</b> câu ({html.escape(loai)}), <b>{len(kh.cau)}</b> câu thiếu loại. Note mới chép mọi trường"
             f" cùng tên và tag (trừ tag loại, {html.escape(bo_tag)}) từ note có sẵn của câu. Nháy đúp một dòng: xem"
             " trong Browser. Hoàn tác: Edit > Undo."
         )
@@ -501,8 +524,9 @@ class HopThoaiSinhThe(QDialog):
         viec, kanji, c = self._viec(), self._kanji(), self.c
         if not viec and not kanji:
             return
+        parent = self.parentWidget() or mw
         self.accept()
-        CollectionOp(parent=mw, op=lambda col: ghi(col, c, viec, kanji)).success(_bao).run_in_background()
+        CollectionOp(parent=parent, op=lambda col: ghi(col, c, viec, kanji)).success(_bao).run_in_background()
 
     def done(self, r):
         for bang, khoa in ((self.bang, "sinh_the"), (self.bang_kj, "sinh_the_kj")):

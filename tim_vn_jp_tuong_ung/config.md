@@ -245,6 +245,8 @@ hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không
 thiếu của mỗi câu và note JP_KJ cho chữ kanji chưa có thẻ. Đủ cả thì chỉ báo; có việc thì mở hộp xem trước, tích chọn
 rồi bấm "Sinh …"; một bước hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: chỉ cần import một loại (vd JP_VN) rồi
 bấm Sinh thẻ.
+- Browser: chọn thẻ rồi bấm nút **Sinh thẻ** trên thanh menu của Browser (trước Help), hoặc chuột phải > "Sinh thẻ cho
+  note đã chọn": chỉ các câu có note đang chọn và chữ kanji của các câu đó (chưa chọn gì: cả bộ sưu tập).
 - Câu = các note ghép cặp được với nhau theo **truong_ghep** (như tab Tìm tương ứng), mỗi loại một note. Câu thiếu
   loại nào thì thêm note loại đó, chép từ note có sẵn của câu (JP_VN trước, rồi VN_JP, JP_LS): mọi trường cùng tên
   (note mới ghép cặp được ngay, add-on Đồng bộ tự nhận vào nhóm), tag của note đó trừ tag loại và
