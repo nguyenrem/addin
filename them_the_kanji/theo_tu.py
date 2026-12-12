@@ -559,11 +559,13 @@ def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop="", so_on=No
     cùng một dòng: "1,2") để mẫu thẻ JP_KJ bấm vào mở Browser tìm thẻ gốc.
     chu: chữ kanji của thẻ; từ đọc chữ đó theo cụm (熟字訓 / 当て字, vd 二十日[はつか] của 日) thì dòng có
     data-cum="1"; chữ đó bị biến âm trong từ (la_bien_am, vd 一緒[いっしょ] của 一) thì data-bien="いっ:いち" (âm trong
-    từ:âm gốc, nhiều cặp ngăn bằng ;). Mẫu thẻ tô nền cam cả hai loại, xếp lên đầu nhóm. Dòng gộp từ nhiều từ: theo từ
-    đang hiện (từ đầu).
+    từ:âm gốc, nhiều cặp ngăn bằng ;). Mẫu thẻ tô nền cam cả hai loại, xếp lên đầu nhóm. Âm gốc của chữ đó trong từ
+    (như trong Expression thẻ kanji, nhiều âm nối ・): data-am="にち", mẫu thẻ tô ô theo màu của âm, bấm âm trên
+    Expression thì chỉ hiện các từ đọc âm đó. Dòng gộp từ nhiều từ: theo từ đang hiện (từ đầu).
     lop: thêm lớp cho khối, vd "kj-tu-nhieu" (nhóm từ đã học nhiều nhất: mẫu thẻ hiện thành nhóm riêng).
     so_on: {khoa_tu của dòng: số lần ôn của từ}; có (> 0) thì dòng có data-on="12" (mẫu thẻ hiện số nhỏ ở góc ô)."""
-    dong, nguon, cum, bien = {}, {}, set(), {}  # khoá (chữ thuần) -> chữ của dòng; -> [nid]; dòng đọc theo cụm; biến âm
+    # khoá (chữ thuần) -> chữ của dòng; -> [nid]; dòng đọc theo cụm; biến âm; âm gốc của chữ
+    dong, nguon, cum, bien, am_ = {}, {}, set(), {}, {}
     for j, e in enumerate(cac_expression):
         e = (e or "").strip()
         khoa = khoa_tu(e)
@@ -577,6 +579,8 @@ def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop="", so_on=No
                     cum.add(khoa)
                 if (kq.bien or {}).get(chu):
                     bien[khoa] = ";".join(f"{r}:{g}" for r, g in kq.bien[chu])
+                if kq.am.get(chu):
+                    am_[khoa] = "・".join(kq.am[chu])
         nid = nids[j] if nids is not None and j < len(nids) else None
         if nid and nid not in nguon.setdefault(khoa, []):
             nguon[khoa].append(nid)
@@ -585,7 +589,7 @@ def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop="", so_on=No
         on = (so_on or {}).get(k, 0)
         thuoc = (f' data-nid="{",".join(str(n) for n in nguon[k])}"' if nguon.get(k) else "") + \
                 (' data-cum="1"' if k in cum else "") + (f' data-bien="{bien[k]}"' if k in bien else "") + \
-                (f' data-on="{on}"' if on > 0 else "")
+                (f' data-am="{html.escape(am_[k])}"' if k in am_ else "") + (f' data-on="{on}"' if on > 0 else "")
         ra.append(f"<span{thuoc}>{d}</span>" if thuoc else d)
     lop = f"{LOP_KHOI} {lop}" if lop else LOP_KHOI
     return f'<div class="{lop}">' + "<br>".join(ra) + "</div>" if ra else ""

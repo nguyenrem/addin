@@ -21,7 +21,8 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
   <div class="kj-tu kj-tu-nhieu"> = các từ có chữ đó đã học nhiều nhất trong cả bộ sưu tập (config kj_hoc_nhieu, ô
   "★ học nhiều" cạnh ô ✎ KJ; xem _hoc_nhieu). Mẫu thẻ hiện hai khối thành hai nhóm ngăn bằng vạch kẻ. Mỗi dòng
   có data-on = số lần ôn của từ (mẫu thẻ hiện số nhỏ ở góc ô); từ đọc theo cụm / bị biến âm: data-cum / data-bien (ô
-  nền cam, đứng đầu nhóm).
+  nền cam, đứng đầu nhóm); âm gốc của chữ trong từ: data-am (mẫu thẻ tô ô theo màu của âm; bấm âm trên Expression:
+  chỉ hiện các từ đọc âm đó).
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
 import html
