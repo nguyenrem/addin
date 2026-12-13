@@ -64,12 +64,12 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   mẫu thẻ mở CardBrowser bằng intent kèm `all_decks`, cần bật thêm "Allow cards to launch other apps" cùng mục Bảo
   mật (thẻ mở được app khác); chưa bật thì khung báo cách bật + nút mở kiểu cũ. iPhone / AnkiWeb: không bấm được.
   Dòng cũ (lọc trước khi có tính năng này) chưa có nid: lọc lại ✎ KJ.
-- **Ô đặc biệt (đứng đầu nhóm, hai nhóm riêng)**: trước là từ có chữ đó **bị biến âm** (**nền cam**): 連濁 (`友達`
-  だち ← たち), âm ngắt (`一緒` いっ ← いち, `学校` がっ ← がく, `八百` はっ ← はち), 半濁音, cắt âm cuối (`日本` に ← にち),
-  連声 (dòng có `data-bien="いっ:いち"` = âm trong từ:âm gốc; rê chuột lên ô xem); okurigana viết gộp trong furigana
-  (`割引` わり) không phải biến âm. Sau là từ đọc chữ đó theo cụm (**nền đỏ nhạt**; 熟字訓 / 当て字, vd `八百屋[やおや]`,
-  `二十日[はつか]`, `今日[きょう]` trên thẻ 日; dòng Note_ có `data-cum="1"`; Note_ cũ chưa có: mẫu thẻ dò theo các cụm
-  sau `、` của Expression; từ có cả hai: nhóm này).
+- **Ô đặc biệt (đứng đầu nhóm, hai nhóm riêng)**: luôn đứng trước là từ đọc chữ đó theo cụm (**nền đỏ nhạt**; 熟字訓 /
+  当て字, vd `八百屋[やおや]`, `二十日[はつか]`, `今日[きょう]` trên thẻ 日; dòng Note_ có `data-cum="1"`; Note_ cũ chưa
+  có: mẫu thẻ dò theo các cụm sau `、` của Expression; từ có cả hai loại: nhóm này). Sau là từ có chữ đó **bị biến âm**
+  (**nền cam**): 連濁 (`友達` だち ← たち), âm ngắt (`一緒` いっ ← いち, `学校` がっ ← がく, `八百` はっ ← はち), 半濁音,
+  cắt âm cuối (`日本` に ← にち), 連声 (dòng có `data-bien="いっ:いち"` = âm trong từ:âm gốc; rê chuột lên ô xem);
+  okurigana viết gộp trong furigana (`割引` わり) không phải biến âm.
 - **Số lần ôn** của mỗi từ (cả hai nhóm, cộng các thẻ JP_VN / VN_JP / JP_LS của từ đó, tính lúc lọc): dòng có
   `data-on="12"`, mẫu thẻ hiện số rất nhỏ, xám nhạt ở góc trên bên phải ô; từ chưa ôn lần nào thì không có số.
 - **Nhóm "Đã học nhiều"** (`kj_hoc_nhieu`, mặc định `5`; ô `★ học nhiều` cạnh ô ✎ KJ, chung cả 3 tab, add-on tự lưu;

@@ -20,10 +20,10 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
 - Note_ = Expression của các từ có chữ đó, mỗi từ một dòng, trong khối <div class="kj-tu">; sau đó khối thứ hai
   <div class="kj-tu kj-tu-nhieu"> = các từ có chữ đó đã học nhiều nhất trong cả bộ sưu tập (config kj_hoc_nhieu, ô
   "★ học nhiều" cạnh ô ✎ KJ; xem _hoc_nhieu). Mẫu thẻ hiện hai khối thành hai nhóm ngăn bằng vạch kẻ. Mỗi dòng
-  có data-on = số lần ôn của từ (mẫu thẻ hiện số nhỏ ở góc ô); từ bị biến âm / đọc theo cụm: data-bien / data-cum
-  (ô nền cam / đỏ nhạt, đứng đầu nhóm, hai nhóm riêng); âm gốc của chữ trong từ: data-am (mẫu thẻ tô ô theo màu của
-  âm; bấm âm trên Expression: chỉ hiện các từ đọc âm đó); note của từ: data-nid (mẫu thẻ bấm mở Browser; tab Tìm + Tạo (Nghe) xuất note JP_VN
-  của các từ nhóm "Đang ôn" thay thẻ kanji: tu_dang_on).
+  có data-on = số lần ôn của từ (mẫu thẻ hiện số nhỏ ở góc ô); từ đọc theo cụm / bị biến âm: data-cum / data-bien
+  (ô nền đỏ nhạt / cam, đứng đầu nhóm theo thứ tự đó, hai nhóm riêng); âm gốc của chữ trong từ: data-am (mẫu thẻ
+  tô ô theo màu của âm; bấm âm trên Expression: chỉ hiện các từ đọc âm đó); note của từ: data-nid (mẫu thẻ bấm mở
+  Browser; tab Tìm + Tạo (Nghe) xuất note JP_VN của các từ nhóm "Đang ôn" thay thẻ kanji: tu_dang_on).
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
 import html
@@ -317,7 +317,7 @@ DIEN_KJ = (
      "(西[にし]、 西瓜[すいか])\n"
      "• Note_ = Expression của các từ có chữ đó, mỗi từ một dòng; câu dài chỉ lấy vế có chữ. Thêm nhóm \"Đã học "
      "nhiều\": các từ có chữ đó học nhiều lần nhất từ trước tới giờ (số từ: ô ★ bên cạnh). Trên thẻ: bấm một dòng mở "
-     "thẻ gốc, số nhỏ ở góc ô = số lần ôn, từ biến âm (nền cam) rồi từ đọc theo cụm (nền đỏ nhạt) đứng đầu nhóm\n"
+     "thẻ gốc, số nhỏ ở góc ô = số lần ôn, từ đọc theo cụm (nền đỏ nhạt) rồi từ biến âm (nền cam) đứng đầu nhóm\n"
      "Giữ đến lần tạo bộ thẻ lọc sau. Huỷ hộp Build thì không ghi gì"),
     ("expr", "✎ KJ: chỉ Expression", "Chỉ ghi Expression của thẻ kanji (âm trong các từ đã chọn); Note_ để nguyên"),
     ("note", "✎ KJ: chỉ Note_",
