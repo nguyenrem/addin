@@ -28,4 +28,8 @@ tên đã có trong media thì không gọi Google, chỉ ghi vào trường. Ch
 
 **bo_chon**: các trường audio đang bỏ tích (`kiểu note::trường`), add-on tự lưu.
 
+Nút loa trên thanh công cụ trình sửa note (Add / Browser / Edit): tạo ngay cho note đang mở, dùng giọng, khoảng lặng,
+tốc độ và các trường đang tích đã lưu; note chưa có số thì lấy cặp số mới của hôm nay. Cửa sổ Add: chỉ điền vào
+trường, bấm Add mới lưu note.
+
 Kí tự đã gửi Google trong tháng: `user_files/su_dung.json` (con số của web app tính riêng).

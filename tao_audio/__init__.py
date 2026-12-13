@@ -1,7 +1,8 @@
 """Add-on: tạo audio bằng Google Cloud Text-to-Speech và ghi [sound:] vào các trường Audio.
 
 Trong Browser chọn note, rồi menu Notes > "Tạo audio..." (hoặc chuột phải, hoặc menu JP_VN trên thanh menu chính:
-mở Browser và dùng các note đang chọn ở đó). Quy tắc đặt tên, SSML, giọng mặc định giống tính năng "Tạo Audio" của
+mở Browser và dùng các note đang chọn ở đó). Trong trình sửa note (Add / Browser / Edit) có nút loa trên thanh công
+cụ: tạo ngay cho note đang mở. Quy tắc đặt tên, SSML, giọng mặc định giống tính năng "Tạo Audio" của
 TextToImageWebAPI. Chỉ ghi vào trường đang trống; hoàn tác bằng Edit > Undo.
 Cài đặt ở Tools > Add-ons > (chọn add-on) > Config.
 """
@@ -100,13 +101,21 @@ def _menu_chuot_phai(browser, menu):
         menu.addAction(action)
 
 
+def _them_nut_soan(buttons, editor):
+    from . import nut_soan
+
+    nut_soan.them_nut(buttons, editor, _cau_hinh)
+
+
 def _dong_profile():
-    hop_thoai = sys.modules.get(__name__ + ".hop_thoai")
-    if hop_thoai is not None:
-        hop_thoai.dong()
+    for ten in ("hop_thoai", "nut_soan"):
+        m = sys.modules.get(f"{__name__}.{ten}")
+        if m is not None:
+            m.dong()
 
 
 _them_menu_chinh()
 gui_hooks.browser_menus_did_init.append(_them_menu)
 gui_hooks.browser_will_show_context_menu.append(_menu_chuot_phai)
+gui_hooks.editor_did_init_buttons.append(_them_nut_soan)
 gui_hooks.profile_will_close.append(_dong_profile)

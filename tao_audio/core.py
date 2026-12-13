@@ -12,6 +12,7 @@ import collections
 import json
 import os
 import re
+import threading
 import time
 from typing import NamedTuple
 
@@ -21,6 +22,7 @@ from anki.utils import ids2str
 from . import google_tts as tts
 
 TEN_HOAN_TAC = "Tạo audio"
+LOI_TRUNG_TEN = "tên file vừa có trong media (lượt tạo khác dùng cùng số): bỏ, tạo lại để lấy số mới"
 _RE_SO = re.compile(r"^(le|chan)(?:-(\d+))?$")
 _RE_SOUND = re.compile(r"\[sound:([^\]]+)\]")
 RE_TEN = re.compile(r"^(?P<p>.+?)-(?P<d>\d{1,2}-\d{1,2}-\d{4})_(?P<n>\d+)(?P<v>-\d+)?\.mp3$", re.IGNORECASE)
@@ -101,6 +103,24 @@ class DuLieu(NamedTuple):
     thieu: list  # [(kiểu note, trường)] cấu hình nhắc tới nhưng kiểu note không có
 
 
+# Số mới đã cấp cho lượt đang chạy (nút trên trình sửa) mà file chưa ghi xong: lượt khác lập kế hoạch thì tránh.
+_dang_giu = set()  # {(tiền tố viết thường, ngày, số)}
+_khoa_giu = threading.Lock()
+
+
+def giu_so(ten_file, giu=True):
+    """Giữ (giu=True) hoặc trả các số trong tên file mới cho tới khi file đã nằm trong media."""
+    with _khoa_giu:
+        for ten in ten_file:
+            m = RE_TEN.match(ten)
+            if m:
+                k = (m["p"].lower(), m["d"], int(m["n"]))
+                if giu:
+                    _dang_giu.add(k)
+                else:
+                    _dang_giu.discard(k)
+
+
 def so_da_dung(col, ten_media):
     ra = collections.defaultdict(set)
 
@@ -114,6 +134,9 @@ def so_da_dung(col, ten_media):
     for flds in col.db.list("select flds from notes where flds like '%[sound:%'"):
         for ten in _RE_SOUND.findall(flds):
             them(ten)
+    with _khoa_giu:
+        for p, d, n in _dang_giu:
+            ra[(p, d)].add(n)
     return ra
 
 
@@ -129,6 +152,24 @@ def ten_file_web():
         return []
 
 
+def _note_audio(nid, kieu, gia_tri, cau_hinh, thieu):
+    ds = cau_hinh.get(kieu) or []
+    truong = {}
+    for t in ds:
+        for f in (t.audio, t.nguon):
+            if f in gia_tri:
+                truong[f] = gia_tri[f]
+            else:
+                thieu.add((kieu, f))
+    return NoteAudio(nid, kieu, truong, _neo(truong, ds))
+
+
+def _du_lieu(col, notes, thieu, tranh=()):
+    ten_media = os.listdir(col.media.dir())
+    da_dung = so_da_dung(col, ten_media + ten_file_web() + list(tranh))
+    return DuLieu(notes, da_dung, {t.lower() for t in ten_media}, sorted(thieu))
+
+
 def doc(col, nids, cau_hinh):
     """Đọc các note đã chọn + số đã dùng + tên file trong media (chạy ở luồng phụ)."""
     mo_hinh, notes, thieu = {}, [], set()
@@ -137,18 +178,15 @@ def doc(col, nids, cau_hinh):
             m = col.models.get(mid)
             mo_hinh[mid] = (m["name"], [f["name"] for f in m["flds"]]) if m else ("", [])
         kieu, ten_truong = mo_hinh[mid]
-        ds = cau_hinh.get(kieu) or []
-        gia_tri = dict(zip(ten_truong, flds.split("\x1f")))
-        truong = {}
-        for t in ds:
-            for f in (t.audio, t.nguon):
-                if f in gia_tri:
-                    truong[f] = gia_tri[f]
-                else:
-                    thieu.add((kieu, f))
-        notes.append(NoteAudio(nid, kieu, truong, _neo(truong, ds)))
-    ten_media = os.listdir(col.media.dir())
-    return DuLieu(notes, so_da_dung(col, ten_media + ten_file_web()), {t.lower() for t in ten_media}, sorted(thieu))
+        notes.append(_note_audio(nid, kieu, dict(zip(ten_truong, flds.split("\x1f"))), cau_hinh, thieu))
+    return _du_lieu(col, notes, thieu)
+
+
+def doc_mot_note(col, kieu, gia_tri, cau_hinh, nid=0, tranh=()):
+    """Như doc() cho note đang mở trong trình sửa (nội dung lấy từ trình sửa, nid 0 = note chưa lưu).
+    tranh: tên file mới mà cửa sổ Tạo audio đang mở đã định dùng — số của chúng coi như đã dùng."""
+    thieu = set()
+    return _du_lieu(col, [_note_audio(nid, kieu, gia_tri, cau_hinh, thieu)], thieu, tranh)
 
 
 def thong_ke(du_lieu, cau_hinh):

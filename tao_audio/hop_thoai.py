@@ -100,6 +100,18 @@ def dong():
         _dang_mo.done(0)
 
 
+def ten_dang_giu():
+    """Tên file mới trong kế hoạch của cửa sổ đang mở (chưa tạo hoặc đang tạo): nút trên trình sửa tránh các số này."""
+    if _dang_mo is None or _dang_mo.ke_hoach is None:
+        return []
+    return list(_dang_mo.ke_hoach.moi)
+
+
+def cong_su_dung(su_dung):
+    """Cộng {hạng giọng: [kí tự, request]} vào bộ đếm tháng (user_files/su_dung.json)."""
+    core.cong_su_dung(_USER_FILES, su_dung)
+
+
 def _da_huy(hop, *_):
     global _dang_mo
     if _dang_mo is hop:
@@ -140,7 +152,7 @@ def _luu_giong_tai(d):
 
 def _luu_su_dung(chay):
     su_dung, chay.su_dung = chay.su_dung, {}
-    core.cong_su_dung(_USER_FILES, su_dung)
+    cong_su_dung(su_dung)
 
 
 # ---------- lượt chạy ----------
@@ -217,12 +229,19 @@ def _nhan(chay, viec, du_lieu, loi):
             chay.dung.set()
     else:
         chay.loi_lien_tiep = 0
-        core.ghi_file(chay.thu_muc_media, viec.ten, du_lieu)
-        chay.them(viec, viec.ten)
-        chay.da_tao += 1
         dem = chay.su_dung.setdefault(tts.hang_giong(viec.giong), [0, 0])
         dem[0] += len(viec.ssml)
         dem[1] += 1
+        try:
+            da_ghi = core.ghi_file(chay.thu_muc_media, viec.ten, du_lieu)
+        except OSError as e:
+            da_ghi, loi = False, f"Không ghi được file: {e.strerror or e}"
+        if da_ghi:
+            chay.them(viec, viec.ten)
+            chay.da_tao += 1
+        else:  # trùng tên: không gắn vào note file của lượt khác
+            loi = loi or core.LOI_TRUNG_TEN
+            chay.loi.append((viec, loi))
     if chay.hop_thoai is not None:
         chay.hop_thoai.tien_do(chay, viec if loi else None, loi)
     if len(chay.cho_ghi) >= _GHI_MOI:
