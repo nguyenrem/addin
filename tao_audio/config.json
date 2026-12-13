@@ -1,0 +1,50 @@
+{
+    "khoa_google": "",
+    "giong": {
+        "english": "en-US-Standard-C",
+        "japanese": "ja-JP-Standard-A",
+        "vietnamese": "vi-VN-Standard-A",
+        "chinese": "cmn-CN-Standard-A"
+    },
+    "khoang_lang": 1.0,
+    "toc_do": 1.0,
+    "song_song": 8,
+    "request_moi_phut": 900,
+    "phim_tat": "",
+    "kieu_note": [
+        {
+            "ten": ["Japanese_JP-VN", "Japanese_VN-JP", "Japanese_JP-LS"],
+            "tien_to": "JP",
+            "truong": [
+                {"audio": "Audio_EN", "nguon": "Mean_JP", "ngon_ngu": "english", "so": "le"},
+                {"audio": "Audio_JP", "nguon": "Japan", "ngon_ngu": "japanese", "so": "chan"},
+                {"audio": "Audio_VN", "nguon": "Mean_VI", "ngon_ngu": "vietnamese", "so": "le-1"}
+            ]
+        },
+        {
+            "ten": ["Japanese_GM"],
+            "tien_to": "JP",
+            "truong": [
+                {"audio": "Audio_GM", "nguon": "Japan", "ngon_ngu": "japanese", "so": "chan"},
+                {"audio": "Audio_Explain", "nguon": "Explain", "ngon_ngu": "vietnamese", "so": "le-1"}
+            ]
+        },
+        {
+            "ten": ["English-JP/ZH"],
+            "tien_to": "EN",
+            "truong": [
+                {"audio": "Audio_EN", "nguon": "Mean_JP", "ngon_ngu": "english", "so": "le"},
+                {"audio": "Audio_JP", "nguon": "Japan", "ngon_ngu": "japanese", "so": "chan"}
+            ]
+        },
+        {
+            "ten": ["English"],
+            "tien_to": "EN",
+            "truong": [
+                {"audio": "Audio_VN", "nguon": "Mean_EN", "ngon_ngu": "vietnamese", "so": "le"},
+                {"audio": "Audio_EN", "nguon": "English", "ngon_ngu": "english", "so": "chan"}
+            ]
+        }
+    ],
+    "bo_chon": []
+}

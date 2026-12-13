@@ -12,6 +12,7 @@
 !/khong_tu_phat_mp4/
 !/tim_note_trung/
 !/xoa_audio_thua/
+!/tao_audio/
 
 # Dữ liệu riêng của Anki: config đã lưu (có thể chứa API key), file người dùng, cache
 meta.json
