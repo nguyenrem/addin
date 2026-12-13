@@ -275,14 +275,19 @@ chuột phải > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện c
   với câu đang chọn (Bỏ liên kết), ô tìm điểm ngữ pháp, ô biến thể, nút Liên kết (câu đã liên kết: đổi biến thể).
   Bấm là ghi ngay, mỗi lần một bước hoàn tác `Liên kết ngữ pháp`. "Thêm điểm ngữ pháp..." mở cửa sổ Add với tên lấy
   từ ô tìm.
-- Ô biến thể gõ tay được; danh sách gợi ý lấy từ tên điểm ngữ pháp (bỏ cách đọc `[かな]`, mỗi biến thể tối đa 12 ký tự,
-  không tính chú thích trong ngoặc), rồi các biến thể đã dùng. Mẫu thẻ tô màu theo đúng thứ tự này.
-  - Ngoặc có dấu ngăn `/ ・ 、 , ;`: các phần trong ngoặc. `N + 中 (ちゅう / じゅう)` -> `ちゅう`, `じゅう`.
-  - Ngoặc không có dấu ngăn là chú thích, giữ nguyên trong biến thể:
-    `別に + V-ない / Adj(i)-くない / Adj(na)-じゃない / N + ではない` -> `V-ない`, `Adj(i)-くない`, `Adj(na)-じゃない`,
-    `N + ではない`.
-  - Từng dòng, các phần ngăn bằng `/` ngoài ngoặc. Phần đầu bỏ đoạn chung phía trước (tới dấu `+` cuối); phần đầu không
-    có `+` thì phần cuối bỏ đoạn chung phía sau (từ dấu `+` đầu). `別に + V-ない / Adj-くない / N + ではない` ->
-    `V-ない`, `Adj-くない`, `N + ではない`; `V-る / V-た + 通りに` -> `V-る`, `V-た`.
+- Ô biến thể gõ tay được; danh sách gợi ý lấy từ tên điểm ngữ pháp theo luật dưới đây (bỏ cách đọc `[かな]`), rồi các
+  biến thể đã dùng. Mẫu thẻ gạch chân, tô màu theo đúng luật và thứ tự này.
+  - Mảnh: đoạn giữa các dấu `+` `/` và xuống dòng; `…` `〜` ở hai đầu mảnh bỏ qua. Chỗ trống: mảnh có chữ Latin ngoài
+    ngoặc hoặc từ loại (`N`, `V-る`, `A-い`, `Naだ`, `辞書形`). Chữ cố định: mảnh chữ Nhật còn lại (`といい`, `から`).
+  - Ngoặc có dấu ngăn `/ ・ 、 , ;` (mỗi phần tối đa 12 ký tự) là lựa chọn: `N + 中 (ちゅう / じゅう)` -> `ちゅう`,
+    `じゅう`. Ngoặc khác là chú thích, giữ nguyên trong biến thể: `Adj(i)-くない`.
+  - `/` ngoài ngoặc, hai mảnh hai bên cùng loại: chỉ chọn mảnh đó. `N + から / で + つくります` -> `から`, `で`;
+    `別に + V-ない / Adj-くない / N + ではない` -> `V-ない`, `Adj-くない`, `N`.
+  - Hai mảnh khác loại (một chỗ trống, một chữ cố định): chọn cả cụm, bỏ các mảnh chung ở đầu và cuối.
+    `V-た + ことがある / V-る + ことがある` -> `V-た`, `V-る`.
+  - Mỗi dòng cũng là một lựa chọn; dòng không có `/` lấy phần khác các dòng khác. Ba dòng `N/Naだ + といい`,
+    `A-い + といい`, `V-る + といい` -> `N`, `Naだ`, `A-い`, `V-る`.
+  - Chỉ một dòng, không lựa chọn: từng chỗ trống. `V-可能形 + ようになる` -> `V-可能形`; `まだ + …ていません` -> không có.
+  - Mỗi biến thể tối đa 12 ký tự (không tính khoảng trắng, chú thích trong ngoặc); xếp theo thứ tự trong mẫu.
 
 Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

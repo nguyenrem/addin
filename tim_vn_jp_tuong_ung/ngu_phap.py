@@ -33,10 +33,14 @@ _RE_DIV = re.compile(r"<div\b[^>]*>|</div\s*>", re.IGNORECASE)
 _RE_DONG = re.compile(r"<span\b([^>]*)>", re.IGNORECASE)
 _RE_THUOC = re.compile(r'\bdata-(nid|bt)="([^"]*)"')
 _RE_BR_CUOI = re.compile(r"(?:\s|&nbsp;)*<br\s*/?>(?:\s|&nbsp;)*$", re.IGNORECASE)
-_RE_NGOAC = re.compile(r"[(（]([^()（）]*)[)）]")
+_RE_NGOAC = re.compile(r"[(（][^()（）]*[)）]")
 _RE_TACH_BT = re.compile(r"[/／・、,，;；]")
-_RE_GACH = re.compile(r"[/／]")
-_RE_CONG = re.compile(r"[+＋]")
+_RE_DEM = re.compile(r"[\s〜～~…‥⋯・･]")  # bỏ ở hai đầu mảnh
+_RE_LATIN = re.compile(r"[A-Za-zÀ-ɏḀ-ỿＡ-Ｚａ-ｚ]")
+_RE_TU_LOAI = re.compile(r"詞|形|語幹")  # 名詞, 動詞, 形容詞, 辞書形, ます形…
+_RE_NHAT = re.compile(r"[々぀-ヿ㐀-䶿一-鿿豈-﫿]")
+_NGAN = "/／+＋"  # dấu ngăn mảnh ngoài ngoặc
+_NGAN_LC = "()（）/／・、,，;；+＋"  # dấu ngăn mảnh trong ngoặc lựa chọn
 _RE_XUONG_DONG = re.compile(r"<br\s*/?>|</?(?:div|p|li)\b[^>]*>", re.IGNORECASE)
 _RE_THE_HTML = re.compile(r"<[^>]*>")
 _RE_BO_DOC = re.compile(r"([々㐀-䶿一-鿿豈-﫿])\[[^\[\]]*\]")
@@ -99,40 +103,165 @@ def khoa_tim(chu):
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", chu or "").casefold())
 
 
-def bien_the_goi_y(ten):
-    """Biến thể gợi ý theo trường tên của điểm ngữ pháp (HTML; furigana 漢字[かな] bỏ phần đọc), mỗi biến thể ≤ 12 ký tự
-    (không tính chú thích trong ngoặc):
-    1. ngoặc có dấu ngăn / ・ 、 , ; : các phần trong ngoặc — vd "N + 中 (ちゅう / じゅう)" -> ちゅう, じゅう; ngoặc không
-       có dấu ngăn là chú thích, giữ nguyên trong biến thể — vd "Adj(i)-くない";
-    2. từng dòng, các phần ngăn bằng / ngoài ngoặc: phần đầu bỏ đoạn chung phía trước (tới dấu + cuối), phần đầu không
-       có + thì phần cuối bỏ đoạn chung phía sau (từ dấu + đầu) — vd "別に + V-ない / Adj-くない / N + ではない" ->
-       V-ない, Adj-くない, N + ではない; "V-る / V-た + 通りに" -> V-る, V-た.
-    Mẫu thẻ Japanese_JP-GM (gmGoiY, ở cả hai mặt) tính y như vậy để tô màu: sửa thì sửa cả hai."""
-    chu = _RE_THE_HTML.sub("", _RE_XUONG_DONG.sub("\n", ten or "")).replace("&nbsp;", " ")
-    chu = _RE_BO_DOC.sub(r"\1", html.unescape(chu))
-    ra = []
+class _Manh(NamedTuple):
+    tu: int
+    den: int
+    ten: str
+    loai: int  # 2 chỗ trống, 1 chữ cố định, 0 khác
+    lc: bool  # nằm trong ngoặc lựa chọn
 
-    def them(x):
-        x = re.sub(r"\s+", " ", x).strip()
-        if x and len(_RE_NGOAC.sub("", x)) <= 12 and x not in ra:
-            ra.append(x)
 
-    for trong in _RE_NGOAC.findall(chu):
-        phan = _RE_TACH_BT.split(trong)
-        if len(phan) > 1:
-            for x in phan:
-                them(x)
-    for dong in chu.split("\n"):
-        phan = _RE_GACH.split(_RE_NGOAC.sub(lambda m: " " if _RE_TACH_BT.search(m.group(1)) else m.group(0), dong))
-        if len(phan) < 2:
+def phan_tich(chu):
+    """Mẫu ngữ pháp (chữ thô, xuống dòng là "\\n") -> (tên các biến thể gợi ý, chỗ của biến thể [(đầu, cuối, tên)]).
+    Cách đọc 漢字[かな] không tính. Mẫu thẻ Japanese_JP-GM (gmPhanTich, ở cả hai mặt) tính y như vậy để gạch chân, tô
+    màu: sửa thì sửa cả hai.
+    - Mảnh: đoạn giữa các dấu + / và xuống dòng, bỏ khoảng trắng, 〜 … ở hai đầu. Loại 2 = chỗ trống (chữ Latin ngoài
+      ngoặc, hoặc từ loại như 名詞, 辞書形: N, V-る, A-い, Naだ), 1 = chữ cố định (chữ Nhật khác: といい, から), 0 = khác.
+    - Ngoặc có dấu ngăn / ・ 、 , ; (≥ 2 phần, mỗi phần ≤ 12 ký tự) là lựa chọn: "中 (ちゅう / じゅう)" -> ちゅう, じゅう;
+      ngoặc khác là chú thích, thuộc mảnh: "Adj(i)-くない".
+    - Dấu / ngoài ngoặc: mảnh hai bên cùng loại -> chỉ chọn mảnh đó: "N + から / で + つくります" -> から, で; khác loại
+      -> chọn cả cụm, mỗi cụm một phương án: "V-た + ことがある / V-る + ことがある". Mỗi dòng cũng là một phương án.
+    - Biến thể: các lựa chọn; phương án không có lựa chọn: phần khác các phương án khác (bỏ các mảnh chung ở đầu /
+      cuối): "N/Naだ + といい<br>A-い + といい" -> N, Naだ, A-い; chỉ một phương án: từng chỗ trống:
+      "V-可能形 + ようになる" -> V-可能形. Mỗi biến thể ≤ 12 ký tự (không tính khoảng trắng, chú thích trong ngoặc), có
+      chữ; xếp theo chỗ trong mẫu."""
+    # cách đọc [かな] sau chữ Hán thành ký tự đệm cùng độ dài: vị trí khớp chữ thô, tên bỏ hẳn cách đọc
+    dem = _RE_BO_DOC.sub(lambda m: m.group(1) + "\x01" * (len(m.group(0)) - 1), chu)
+    n = len(dem)
+
+    def ten(a, b):
+        return re.sub(r"\s+", " ", dem[a:b].replace("\x01", "")).strip()
+
+    def dai(t):
+        return len(re.sub(r"\s", "", _RE_NGOAC.sub("", t)))
+
+    def loai(t):
+        if _RE_LATIN.search(_RE_NGOAC.sub("", t)) or _RE_TU_LOAI.search(t):
+            return 2
+        return 1 if _RE_NHAT.search(t) else 0
+
+    def cat(a, b):
+        while a < b and _RE_DEM.match(dem[a]):
+            a += 1
+        while b > a and _RE_DEM.match(dem[b - 1]):
+            b -= 1
+        return a, b
+
+    # vung: 0 ngoài ngoặc, 1 trong ngoặc chú thích, 2 trong ngoặc lựa chọn
+    vung, lc = [0] * n, []
+    for m in _RE_NGOAC.finditer(dem):
+        a, b = m.span()
+        phan, i = [], a + 1
+        for x in _RE_TACH_BT.split(m.group(0)[1:-1]):
+            r = cat(i, i + len(x))
+            if r[0] < r[1]:
+                phan.append(r)
+            i += len(x) + 1
+        chon = bool(_RE_TACH_BT.search(m.group(0))) and len(phan) > 1 and all(dai(ten(*r)) <= 12 for r in phan)
+        vung[a:b] = [2 if chon else 1] * (b - a)
+        if chon:
+            lc.append((a, b, phan))
+    manh, a = [], 0
+    for i in range(n + 1):
+        if i < n and dem[i] != "\n" and not (vung[i] == 0 and dem[i] in _NGAN) and not (
+                vung[i] == 2 and dem[i] in _NGAN_LC):
             continue
-        if _RE_CONG.search(phan[0]):
-            phan[0] = _RE_CONG.split(phan[0])[-1]
-        elif _RE_CONG.search(phan[-1]):
-            phan[-1] = _RE_CONG.split(phan[-1])[0]
-        for x in phan:
-            them(x)
-    return ra
+        x, y = cat(a, i)
+        if x < y:
+            t = ten(x, y)
+            manh.append(_Manh(x, y, t, loai(t), vung[x] == 2))
+        a = i + 1
+    # phương án: từng dòng, các đoạn ngăn bằng / ngoài ngoặc; đoạn sau thuộc phương án mới khi mảnh hai bên dấu / khác
+    # loại (một chỗ trống, một chữ cố định)
+    nhom, dau = [], 0
+    for d in dem.split("\n"):
+        cuoi, doan, a = dau + len(d), [], dau
+        for i in range(dau, cuoi + 1):
+            if i < cuoi and not (vung[i] == 0 and dem[i] in "/／"):
+                continue
+            ps = [p for p in manh if not p.lc and p.tu >= a and p.den <= i]
+            if ps:
+                doan.append((a, i, ps))
+            a = i + 1
+        dau = cuoi + 1
+        for j, x in enumerate(doan):
+            L, F = doan[j - 1][2][-1].loai if j else 0, x[2][0].loai
+            if not j or (L and F and L != F):
+                nhom.append([x])
+            else:
+                nhom[-1].append(x)
+    # mỗi phương án: muc = các mảnh (khoá: tên bỏ khoảng trắng, để so), cụm lựa chọn tính một mục; lua = các lựa chọn
+    ds = []
+    for g in nhom:
+        ps = [p for x in g for p in x[2]]
+        muc, lua = [], []
+
+        def moc(t, a, b):
+            muc.append((re.sub(r"\s", "", t), a, b))
+
+        if len(g) == 1:
+            for p in g[0][2]:
+                moc(p.ten, p.tu, p.den)
+        else:
+            p0, pn = g[0][2], g[-1][2]
+            lua = [(p0[-1].tu, p0[-1].den)] + [(x[2][0].tu, x[2][-1].den) for x in g[1:-1]] + [(pn[0].tu, pn[0].den)]
+            for p in p0[:-1]:
+                moc(p.ten, p.tu, p.den)
+            moc(ten(lua[0][0], lua[-1][1]), lua[0][0], lua[-1][1])
+            for p in pn[1:]:
+                moc(p.ten, p.tu, p.den)
+        chon = bool(lua) or any(c[0] >= g[0][0] and c[1] <= g[-1][1] for c in lc)
+        if chon or any(p.loai for p in ps):
+            ds.append((muc, lua, ps, chon))
+    # các mảnh chung ở đầu / cuối mọi phương án (mỗi phương án còn ít nhất một mục)
+    h = t = 0
+    if len(ds) > 1:
+        ng = min(len(x[0]) for x in ds)
+        while h < ng - 1 and all(x[0][h][0] == ds[0][0][h][0] for x in ds):
+            h += 1
+        while h + t < ng - 1 and all(x[0][-1 - t][0] == ds[0][0][-1 - t][0] for x in ds):
+            t += 1
+    cho = []
+
+    def them(a, b):
+        """Biến thể [a, b): có mảnh chữ, ≤ 12 ký tự."""
+        bt = ten(a, b)
+        ok = bool(bt) and dai(bt) <= 12 and any(p.loai and p.tu >= a and p.den <= b for p in manh)
+        if ok:
+            cho.append((a, b, bt))
+        return ok
+
+    for _a, _b, phan in lc:
+        for r in phan:
+            them(*r)
+    for muc, lua, ps, chon in ds:
+        for r in lua:
+            them(*r)
+        if chon:
+            continue
+        if len(ds) > 1:  # phần khác; dài quá thì từng chỗ trống trong đó
+            g = muc[h:len(muc) - t]
+            a, b = g[0][1], g[-1][2]
+            if them(a, b):
+                continue
+            ps = [p for p in ps if p.tu >= a and p.den <= b]
+        for p in ps:
+            if p.loai == 2:
+                them(p.tu, p.den)
+    ra, goi_y = [], []
+    for p in sorted(cho, key=lambda x: (x[0], -x[1])):
+        if any(q[0] < p[1] and q[1] > p[0] for q in ra):
+            continue
+        ra.append(p)
+        if p[2] not in goi_y:
+            goi_y.append(p[2])
+    return goi_y, ra
+
+
+def bien_the_goi_y(ten):
+    """Biến thể gợi ý theo trường tên của điểm ngữ pháp (HTML), luật ở phan_tich."""
+    chu = _RE_THE_HTML.sub("", _RE_XUONG_DONG.sub("\n", ten or "")).replace("&nbsp;", " ")
+    return phan_tich(html.unescape(chu))[0]
 
 
 def kieu_gm(col, c):
