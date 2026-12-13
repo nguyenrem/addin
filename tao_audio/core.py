@@ -3,7 +3,8 @@
 Tên file như TextToImageWebAPI: {tiền tố}-{dd-MM-yyyy}_{số:000}.mp3. Mỗi note một cặp số: lẻ (vd Audio_EN),
 chẵn = lẻ + 1 (Audio_JP), phụ "-1" bám số lẻ (Audio_VN: JP-06-12-2026_467-1.mp3) hoặc bám số chẵn ("chan-1").
 Note đã có [sound:] đúng mẫu ở một trường audio đã cấu hình thì các trường còn trống dùng lại cặp số đó (như chế độ
-"Theo công thức trong Excel"); note chưa có thì lấy cặp số mới theo ngày, bỏ qua số đã có trong media hay note khác.
+"Theo công thức trong Excel"); note chưa có thì lấy cặp số mới theo ngày, bỏ qua số đã có trong media, note khác hay
+Output Folder của web app (file đã tạo nhưng chưa copy vào media).
 File cùng tên đã có trong media thì không tạo lại, chỉ ghi vào trường. Chỉ ghi vào trường đang trống.
 """
 
@@ -116,6 +117,18 @@ def so_da_dung(col, ten_media):
     return ra
 
 
+def ten_file_web():
+    """Tên file trong Output Folder của TextToImageWebAPI (audioOutputFolder trong settings.json) — file web app đã
+    tạo nhưng chưa copy vào media vẫn giữ số của nó. Không có hay không đọc được thì []."""
+    thu_muc = str(tts.cai_dat_web().get("audioOutputFolder") or "").strip()
+    if not thu_muc:
+        return []
+    try:
+        return os.listdir(thu_muc)
+    except (OSError, ValueError):
+        return []
+
+
 def doc(col, nids, cau_hinh):
     """Đọc các note đã chọn + số đã dùng + tên file trong media (chạy ở luồng phụ)."""
     mo_hinh, notes, thieu = {}, [], set()
@@ -135,7 +148,7 @@ def doc(col, nids, cau_hinh):
                     thieu.add((kieu, f))
         notes.append(NoteAudio(nid, kieu, truong, _neo(truong, ds)))
     ten_media = os.listdir(col.media.dir())
-    return DuLieu(notes, so_da_dung(col, ten_media), {t.lower() for t in ten_media}, sorted(thieu))
+    return DuLieu(notes, so_da_dung(col, ten_media + ten_file_web()), {t.lower() for t in ten_media}, sorted(thieu))
 
 
 def thong_ke(du_lieu, cau_hinh):

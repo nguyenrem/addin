@@ -22,8 +22,9 @@ gặp lỗi 429 thì giảm.
 
 Tên file: `{tiền tố}-{dd-MM-yyyy}_{số}.mp3`, mỗi note một cặp số. Note đã có `[sound:]` đúng mẫu ở một trường audio
 thì trường còn trống dùng lại cặp số đó; note chưa có thì lấy cặp số mới theo ngày chọn trong cửa sổ (bỏ qua số đã có
-trong media hoặc trong note khác). File cùng tên đã có trong media thì không gọi Google, chỉ ghi vào trường. Chỉ ghi
-vào trường đang trống: trường đã có nội dung (kể cả ảnh) giữ nguyên.
+trong media, trong note khác hoặc trong Output Folder của web app — `audioOutputFolder` ở settings.json). File cùng
+tên đã có trong media thì không gọi Google, chỉ ghi vào trường. Chỉ ghi vào trường đang trống: trường đã có nội dung
+(kể cả ảnh) giữ nguyên.
 
 **bo_chon**: các trường audio đang bỏ tích (`kiểu note::trường`), add-on tự lưu.
 

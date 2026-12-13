@@ -143,17 +143,23 @@ class DaDung(LoiTTS):
         super().__init__("Đã dừng.")
 
 
-def tim_file_khoa(duong_dan=""):
-    """(đường dẫn, mô tả nguồn) của file khoá: đường dẫn trong config, không có thì hồ sơ Google đang chọn của
-    TextToImageWebAPI (%APPDATA%\\TextToImageWebAPI\\settings.json). Không thấy: ("", "")."""
-    if duong_dan:
-        return duong_dan, "config"
+def cai_dat_web():
+    """settings.json của TextToImageWebAPI (%APPDATA%\\TextToImageWebAPI\\settings.json); không đọc được thì {}."""
     p = os.path.join(os.environ.get("APPDATA", ""), "TextToImageWebAPI", "settings.json")
     try:
         with open(p, encoding="utf-8-sig") as f:
             s = json.load(f)
     except (OSError, ValueError):
-        return "", ""
+        return {}
+    return s if isinstance(s, dict) else {}
+
+
+def tim_file_khoa(duong_dan=""):
+    """(đường dẫn, mô tả nguồn) của file khoá: đường dẫn trong config, không có thì hồ sơ Google đang chọn của
+    TextToImageWebAPI (settings.json, xem cai_dat_web). Không thấy: ("", "")."""
+    if duong_dan:
+        return duong_dan, "config"
+    s = cai_dat_web()
     ds = [c for c in s.get("googleCredentials") or [] if isinstance(c, dict) and c.get("path")]
     dang_chon = str(s.get("activeGoogleCredential") or "").lower()
     ds.sort(key=lambda c: str(c.get("name") or "").lower() != dang_chon)
