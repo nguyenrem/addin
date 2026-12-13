@@ -64,9 +64,9 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   mẫu thẻ mở CardBrowser bằng intent kèm `all_decks`, cần bật thêm "Allow cards to launch other apps" cùng mục Bảo
   mật (thẻ mở được app khác); chưa bật thì khung báo cách bật + nút mở kiểu cũ. iPhone / AnkiWeb: không bấm được.
   Dòng cũ (lọc trước khi có tính năng này) chưa có nid: lọc lại ✎ KJ.
-- **Ô đặc biệt (nền cam, đứng đầu nhóm)**: từ đọc chữ đó theo cụm (熟字訓 / 当て字, vd `二十日[はつか]`,
-  `今日[きょう]` trên thẻ 日; dòng Note_ có `data-cum="1"`; Note_ cũ chưa có: mẫu thẻ dò theo các cụm sau `、` của
-  Expression) hoặc chữ đó **bị biến âm** trong từ: 連濁 (`友達` だち ← たち), âm ngắt (`一緒` いっ ← いち, `学校` がっ ← がく),
+- **Ô đặc biệt (đứng đầu nhóm, hai nhóm riêng)**: trước là từ đọc chữ đó theo cụm (**nền cam**; 熟字訓 / 当て字, vd
+  `二十日[はつか]`, `今日[きょう]` trên thẻ 日; dòng Note_ có `data-cum="1"`; Note_ cũ chưa có: mẫu thẻ dò theo các cụm
+  sau `、` của Expression), sau là từ có chữ đó **bị biến âm** (**nền đỏ nhạt**; từ có cả hai: nhóm cam): 連濁 (`友達` だち ← たち), âm ngắt (`一緒` いっ ← いち, `学校` がっ ← がく),
   半濁音, cắt âm cuối (`日本` に ← にち), 連声 (dòng có `data-bien="いっ:いち"` = âm trong từ:âm gốc; rê chuột lên ô
   xem). Okurigana viết gộp trong furigana (`割引` わり) không phải biến âm.
 - **Số lần ôn** của mỗi từ (cả hai nhóm, cộng các thẻ JP_VN / VN_JP / JP_LS của từ đó, tính lúc lọc): dòng có

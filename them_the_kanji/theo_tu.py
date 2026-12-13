@@ -559,7 +559,8 @@ def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop="", so_on=No
     cùng một dòng: "1,2") để mẫu thẻ JP_KJ bấm vào mở Browser tìm thẻ gốc.
     chu: chữ kanji của thẻ; từ đọc chữ đó theo cụm (熟字訓 / 当て字, vd 二十日[はつか] của 日) thì dòng có
     data-cum="1"; chữ đó bị biến âm trong từ (la_bien_am, vd 一緒[いっしょ] của 一) thì data-bien="いっ:いち" (âm trong
-    từ:âm gốc, nhiều cặp ngăn bằng ;). Mẫu thẻ tô nền cam cả hai loại, xếp lên đầu nhóm. Âm gốc của chữ đó trong từ
+    từ:âm gốc, nhiều cặp ngăn bằng ;). Mẫu thẻ xếp hai loại lên đầu nhóm, hai nhóm riêng: đọc theo cụm nền cam, rồi
+    biến âm nền đỏ nhạt. Âm gốc của chữ đó trong từ
     (như trong Expression thẻ kanji, nhiều âm nối ・): data-am="にち", mẫu thẻ tô ô theo màu của âm, bấm âm trên
     Expression thì chỉ hiện các từ đọc âm đó. Dòng gộp từ nhiều từ: theo từ đang hiện (từ đầu).
     lop: thêm lớp cho khối, vd "kj-tu-nhieu" (nhóm từ đã học nhiều nhất: mẫu thẻ hiện thành nhóm riêng).
