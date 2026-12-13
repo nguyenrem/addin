@@ -275,9 +275,12 @@ chuột phải > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện c
   với câu đang chọn (Bỏ liên kết), ô tìm điểm ngữ pháp, ô biến thể, nút Liên kết (câu đã liên kết: đổi biến thể).
   Bấm là ghi ngay, mỗi lần một bước hoàn tác `Liên kết ngữ pháp`. "Thêm điểm ngữ pháp..." mở cửa sổ Add với tên lấy
   từ ô tìm.
-- Ô biến thể gõ tay được; danh sách gợi ý lấy từ tên điểm ngữ pháp (bỏ cách đọc `[かな]`, mỗi biến thể tối đa 12 ký tự),
-  rồi các biến thể đã dùng. Mẫu thẻ tô màu theo đúng thứ tự này.
-  - Các phần trong ngoặc, ngăn bằng `/ ・ 、 , ;`: `N + 中 (ちゅう / じゅう)` -> `ちゅう`, `じゅう`.
+- Ô biến thể gõ tay được; danh sách gợi ý lấy từ tên điểm ngữ pháp (bỏ cách đọc `[かな]`, mỗi biến thể tối đa 12 ký tự,
+  không tính chú thích trong ngoặc), rồi các biến thể đã dùng. Mẫu thẻ tô màu theo đúng thứ tự này.
+  - Ngoặc có dấu ngăn `/ ・ 、 , ;`: các phần trong ngoặc. `N + 中 (ちゅう / じゅう)` -> `ちゅう`, `じゅう`.
+  - Ngoặc không có dấu ngăn là chú thích, giữ nguyên trong biến thể:
+    `別に + V-ない / Adj(i)-くない / Adj(na)-じゃない / N + ではない` -> `V-ない`, `Adj(i)-くない`, `Adj(na)-じゃない`,
+    `N + ではない`.
   - Từng dòng, các phần ngăn bằng `/` ngoài ngoặc. Phần đầu bỏ đoạn chung phía trước (tới dấu `+` cuối); phần đầu không
     có `+` thì phần cuối bỏ đoạn chung phía sau (từ dấu `+` đầu). `別に + V-ない / Adj-くない / N + ではない` ->
     `V-ない`, `Adj-くない`, `N + ではない`; `V-る / V-た + 通りに` -> `V-る`, `V-た`.

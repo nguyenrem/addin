@@ -100,26 +100,30 @@ def khoa_tim(chu):
 
 
 def bien_the_goi_y(ten):
-    """Biến thể gợi ý theo trường tên của điểm ngữ pháp (HTML; furigana 漢字[かな] bỏ phần đọc), mỗi biến thể ≤ 12 ký tự:
-    1. các phần trong ngoặc, ngăn bằng / ・ 、 , ; — vd "N + 中 (ちゅう / じゅう)" -> ちゅう, じゅう;
+    """Biến thể gợi ý theo trường tên của điểm ngữ pháp (HTML; furigana 漢字[かな] bỏ phần đọc), mỗi biến thể ≤ 12 ký tự
+    (không tính chú thích trong ngoặc):
+    1. ngoặc có dấu ngăn / ・ 、 , ; : các phần trong ngoặc — vd "N + 中 (ちゅう / じゅう)" -> ちゅう, じゅう; ngoặc không
+       có dấu ngăn là chú thích, giữ nguyên trong biến thể — vd "Adj(i)-くない";
     2. từng dòng, các phần ngăn bằng / ngoài ngoặc: phần đầu bỏ đoạn chung phía trước (tới dấu + cuối), phần đầu không
        có + thì phần cuối bỏ đoạn chung phía sau (từ dấu + đầu) — vd "別に + V-ない / Adj-くない / N + ではない" ->
        V-ない, Adj-くない, N + ではない; "V-る / V-た + 通りに" -> V-る, V-た.
-    Mẫu thẻ Japanese_JP-GM (back_JP-GM.html, gmGoiY) tính y như vậy để tô màu: sửa thì sửa cả hai."""
+    Mẫu thẻ Japanese_JP-GM (gmGoiY, ở cả hai mặt) tính y như vậy để tô màu: sửa thì sửa cả hai."""
     chu = _RE_THE_HTML.sub("", _RE_XUONG_DONG.sub("\n", ten or "")).replace("&nbsp;", " ")
     chu = _RE_BO_DOC.sub(r"\1", html.unescape(chu))
     ra = []
 
     def them(x):
         x = re.sub(r"\s+", " ", x).strip()
-        if x and len(x) <= 12 and x not in ra:
+        if x and len(_RE_NGOAC.sub("", x)) <= 12 and x not in ra:
             ra.append(x)
 
     for trong in _RE_NGOAC.findall(chu):
-        for x in _RE_TACH_BT.split(trong):
-            them(x)
+        phan = _RE_TACH_BT.split(trong)
+        if len(phan) > 1:
+            for x in phan:
+                them(x)
     for dong in chu.split("\n"):
-        phan = _RE_GACH.split(_RE_NGOAC.sub(" ", dong))
+        phan = _RE_GACH.split(_RE_NGOAC.sub(lambda m: " " if _RE_TACH_BT.search(m.group(1)) else m.group(0), dong))
         if len(phan) < 2:
             continue
         if _RE_CONG.search(phan[0]):
