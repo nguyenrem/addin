@@ -3,11 +3,11 @@
 Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 3 tab:
 - Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc; hàng "Từ thẻ
   [loại] → kèm thẻ tương ứng" như tab Tìm tương ứng, vd từ thẻ JP_VN kèm VN_JP + JP_LS của chính các câu đó.
-- Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác) và
-  các ô điều kiện (mặc định Again/Hard hôm nay; có mẫu hôm qua), hàng lọc: đã ôn hôm nay / hôm qua / N ngày qua / mọi
-  lúc, bấm nút bất kỳ / có Again hoặc Hard / có Again, điểm quên trong một khoảng; xem từng cặp, mở trong Browser,
-  tạo bộ thẻ lọc.
-- Tìm + Tạo (Nghe): lọc thẻ theo điều kiện (mẫu như tab Tìm tương ứng, mặc định đã ôn hôm nay), tạo bộ thẻ lọc, xuất
+- Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác), hàng lọc:
+  đã ôn hôm nay / hôm qua / N ngày qua / mọi lúc, bấm nút bất kỳ / có Again hoặc Hard / có Again (mặc định hôm nay +
+  Again hoặc Hard), điểm quên trong một khoảng; thêm ô điều kiện nếu cần; xem từng cặp, mở trong Browser, tạo bộ
+  thẻ lọc.
+- Tìm + Tạo (Nghe): lọc thẻ theo điều kiện (có mẫu chọn nhanh, mặc định đã ôn hôm nay), tạo bộ thẻ lọc, xuất
   .txt theo điểm quên (xem hop_thoai_chung.Diem).
 2 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ
 kanji trong các thẻ đã chọn luôn là một bộ thẻ lọc riêng (tab Nghe: thẻ JP_KJ khớp điều kiện cũng thành bộ riêng).
@@ -31,6 +31,8 @@ Liên kết ngữ pháp (hop_lien_ket, ngu_phap): nối câu ví dụ với đi�
 của note ngữ pháp. Mở từ Browser > chuột phải, màn ôn > chuột phải, menu JP_VN > "Liên kết ngữ pháp...".
 Tag và trường ghép chỉnh ở Tools > Add-ons > (chọn add-on) > Config.
 """
+
+import re
 
 from aqt import gui_hooks, mw
 from aqt.qt import QAction, QMenu, qconnect
@@ -77,8 +79,8 @@ _MAC_DINH = {
     # Note_ thẻ kanji thêm nhóm "Đã học nhiều": n từ có chữ đó học nhiều lần nhất (cả bộ sưu tập, ngoài các từ đang ôn);
     # 0 = tắt. Ô "★ học nhiều" cạnh ô ✎ KJ, chung 2 tab
     "kj_hoc_nhieu": 5,
-    "dieu_kien": "(rated:1:1 or rated:1:2)",
-    "dieu_kien_them": [],  # tab Tìm tương ứng: các ô điều kiện thêm, [["and" / "or", điều kiện]]
+    # tab Tìm tương ứng: các ô điều kiện (dưới hàng lọc, nối với nó bằng và), [["and" / "or", điều kiện]]
+    "dieu_kien_them": [],
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
     # tab Tìm tương ứng: loại gốc ("*" = Mọi loại); trống = lấy theo khoá cũ "chieu" (jp_vn / vn_jp)
     "tim_goc": "",
@@ -87,10 +89,10 @@ _MAC_DINH = {
     # tab Tìm tương ứng, hàng lọc: đã ôn lúc nào ("" = không lọc: theo rated trong các ô điều kiện; "hom_nay" rated:1,
     # "hom_qua" prop:rated=-1, "n_ngay" = trong tim_ngay ngày qua, "moi_luc" = mọi thẻ đã từng ôn), nút đã bấm trong
     # khoảng đó ("" = bất kỳ, "again_hard" = có Again hoặc Hard, "again" = có Again), khoảng điểm [tim_diem_tu,
-    # tim_diem_den] (None = 0 / không giới hạn)
-    "tim_thoi_gian": "",
+    # tim_diem_den] (None = 0 / không giới hạn). Mặc định: hôm nay + có Again hoặc Hard
+    "tim_thoi_gian": "hom_nay",
     "tim_ngay": 7,
-    "tim_bam": "",
+    "tim_bam": "again_hard",
     "tim_diem_tu": None,
     "tim_diem_den": None,
     # deck chứa mọi bộ thẻ lọc add-on tạo ra (tên đầy đủ "<deck>::<tên bộ lọc>"); "" = ngoài cùng
@@ -155,10 +157,12 @@ def _doi_ten_cu(conf):
     khoảng gợi ý của cách tính điểm cũ đổi sang khoảng mới (giữ tên file); thẻ VN_KJ đã bỏ; deck chứa nhóm câu mặc
     định của các bản trước (nhom_cau.MAC_DINH_CU, vd "1 Từ, câu đơn", "漢字,語彙") đổi sang mặc định mới; ô tích "Loại"
     cũ của tab Tạo thẻ mới (moi_loai) nay là ô "Từ thẻ" (moi_goc): đúng một loại thì loại đó, không thì Mọi loại; tab
-    Tìm theo điểm đã gộp vào Tìm tương ứng (hàng lọc, khoá tim_…): bỏ các khoá diem_… của nó."""
+    Tìm theo điểm đã gộp vào Tìm tương ứng (hàng lọc, khoá tim_…): bỏ các khoá diem_… của nó; ô điều kiện đầu
+    (dieu_kien) của tab Tìm tương ứng đã bỏ (_dk_sang_hang_loc)."""
     conf.pop("moi_so_luong_suspend", None)
     for k in [k for k in conf if k.startswith("diem_")]:
         del conf[k]
+    _dk_sang_hang_loc(conf)
     cu = conf.pop("moi_loai", None)
     if not conf.get("moi_goc"):
         cu = [cu] if isinstance(cu, str) and cu else cu if isinstance(cu, list) else []
@@ -179,6 +183,47 @@ def _doi_ten_cu(conf):
     _kanji_vao_tach(conf)
     _bo_vn_kj(conf)
     _kanji_rieng(conf)
+
+
+def _hang_loc_cua(dk):
+    """Câu tìm chỉ gồm thời gian + nút bấm (như các mẫu cũ, vd (rated:1:1 or rated:1:2), prop:rated=-1:1, rated:7)
+    -> (tim_thoi_gian, tim_ngay hoặc None, tim_bam) cho cùng kết quả; câu khác -> None."""
+    dk = " ".join(dk.split())
+    m = re.fullmatch(r"(rated:(\d+)|prop:rated=-1)(:1)?", dk, re.I)
+    if m:
+        bam = "again" if m.group(3) else ""
+    else:
+        m = re.fullmatch(r"\((rated:(\d+)|prop:rated=-1):([12]) or \1:([12])\)", dk, re.I)
+        if not m or {m.group(3), m.group(4)} != {"1", "2"}:
+            return None
+        bam = "again_hard"
+    if not m.group(2):
+        return "hom_qua", None, bam
+    n = int(m.group(2))
+    if n == 1:
+        return "hom_nay", None, bam
+    return ("n_ngay", n, bam) if 2 <= n <= 365 else None
+
+
+def _dk_sang_hang_loc(conf):
+    """Tab Tìm tương ứng không còn ô điều kiện đầu có mẫu chọn (khoá dieu_kien): thời gian + nút bấm ở hàng lọc
+    (tim_thoi_gian, tim_ngay, tim_bam), điều kiện khác ở các ô điều kiện (dieu_kien_them). dieu_kien cũ chỉ là thời gian
+    + nút bấm (_hang_loc_cua): hàng lọc đang Không lọc / Bất kỳ thì đặt theo nó, đã đúng như nó thì thôi; còn lại thành
+    ô điều kiện đầu tiên. Kết quả tìm như cũ."""
+    dk = (conf.pop("dieu_kien", None) or "").strip()
+    if not dk:
+        return
+    loc = _hang_loc_cua(dk)
+    if loc:
+        tg, n, bam = loc
+        hien = (conf.get("tim_thoi_gian") or "", conf.get("tim_bam") or "")
+        if hien == ("", ""):
+            conf.update(tim_thoi_gian=tg, tim_bam=bam, **({"tim_ngay": n} if n else {}))
+            return
+        if hien == (tg, bam) and (not n or conf.get("tim_ngay") == n):
+            return
+    them = conf.get("dieu_kien_them")
+    conf["dieu_kien_them"] = [["and", dk], *(them if isinstance(them, list) else [])]
 
 
 def _kanji_vao_tach(conf):

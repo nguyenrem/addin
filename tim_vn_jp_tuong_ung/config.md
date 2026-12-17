@@ -103,23 +103,12 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   Trên thẻ: hai khối ngăn bằng một đường như viền ngoài của bảng (không có chữ tiêu đề); chữ các từ đang ôn to hơn
   một chút; ô đặc biệt (nền đỏ nhạt / cam) đứng đầu nhóm của từ đó.
 
-**dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
-Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`
-(`prop:rated=-1:1` = hôm qua bấm Again, `prop:rated=-1:2` = Hard). Mẫu "Tất cả thẻ" = để trống = mọi thẻ của
-loại gốc, không lọc gì. Cột Again / Hard / Điểm đếm các lần bấm trong đúng khoảng ngày của điều kiện (hôm nay,
-hôm qua, 7 ngày qua; không có rated = mọi lúc).
-Chỉ ôn thẻ kanji (**tag_jp_kj**) vẫn tìm được, như tab Tìm + Tạo (Nghe): thẻ JP_KJ thoả điều kiện thay bằng các từ
-nhóm "Đang ôn" trong Note_ (✎ KJ ghi), làm thẻ gốc thêm: một loại gốc thì từ loại khác lấy note ghép cặp ở loại gốc
-(theo **truong_ghep**), "Mọi loại" thì từ làm gốc ở chính loại của nó. Ô gốc ghi chữ kanji, vd `一月 (JP_KJ: 一)`;
-Again / Hard / Điểm = của thẻ kanji (cao nhất) nếu cao hơn của chính từ đó; dòng tóm tắt ghi `Gồm 4 từ "Đang ôn" của
-3 thẻ JP_KJ`. Để trống điều kiện thì mọi thẻ đã là gốc, không thêm.
-
 **tim_thoi_gian**, **tim_ngay**, **tim_bam**, **tim_diem_tu**, **tim_diem_den**: hàng lọc của tab "Tìm tương ứng"
-(dưới các ô điều kiện; gộp từ tab "Tìm theo điểm" cũ), add-on tự lưu:
-`tim_thoi_gian` = ô `Đã ôn:`, chỉ lấy thẻ gốc đã ôn lúc nào, nối với các ô điều kiện bằng và: `hom_nay` (`rated:1`),
-`hom_qua` (`prop:rated=-1`), `n_ngay` = trong `tim_ngay` ngày qua, tính cả hôm nay (`rated:N`), `moi_luc` = mọi thẻ
-đã từng ôn (`-is:new`); Again / Hard / Điểm cũng chỉ tính các lần bấm trong khoảng đó. `""` (Không lọc, mặc định) =
-như trước: chỉ theo các ô điều kiện, Again / Hard / Điểm tính trong khoảng ngày của rated trong điều kiện.
+(ngay dưới hàng "Từ thẻ"; gộp từ tab "Tìm theo điểm" cũ), add-on tự lưu. Mặc định: hôm nay + có Again hoặc Hard.
+`tim_thoi_gian` = ô `Đã ôn:`, chỉ lấy thẻ gốc đã ôn lúc nào: `hom_nay` (`rated:1`), `hom_qua` (`prop:rated=-1`),
+`n_ngay` = trong `tim_ngay` ngày qua, tính cả hôm nay (`rated:N`), `moi_luc` = mọi thẻ đã từng ôn (`-is:new`);
+Again / Hard / Điểm cũng chỉ tính các lần bấm trong khoảng đó. `""` (Không lọc) = chỉ theo các ô điều kiện, Again /
+Hard / Điểm tính trong khoảng ngày của rated gõ trong ô điều kiện (không có: mọi lúc).
 `tim_bam` = ô `Bấm:`, thẻ gốc có bấm nút nào trong khoảng ngày đó: `""` bất kỳ, `again_hard` = có Again hoặc Hard,
 `again` = có Again; từ "Đang ôn" của thẻ kanji: thẻ kanji bấm đúng nút.
 `tim_diem_tu` / `tim_diem_den` = ô `Điểm từ … đến …`: chỉ lấy thẻ gốc có Điểm (cột Điểm, của thẻ kanji nếu cao hơn)
@@ -127,10 +116,19 @@ trong khoảng đó, tính cả hai đầu (`null` = 0 / không giới hạn). N
 và `Tất cả`, trong ngoặc = số thẻ gốc có điểm trong khoảng đó (đã lọc nút bấm). Gõ xong (Enter / rời ô) thì tìm lại.
 Dòng tóm tắt ghi vd `Lọc có Again, điểm 2–∞ (hôm nay): bỏ 12 thẻ gốc.` Config cũ có các khoá `diem_…` (tab Tìm theo
 điểm) được tự xoá.
+Chỉ ôn thẻ kanji (**tag_jp_kj**) vẫn tìm được, như tab Tìm + Tạo (Nghe): thẻ JP_KJ thoả hàng lọc + ô điều kiện thay
+bằng các từ nhóm "Đang ôn" trong Note_ (✎ KJ ghi), làm thẻ gốc thêm: một loại gốc thì từ loại khác lấy note ghép cặp
+ở loại gốc (theo **truong_ghep**), "Mọi loại" thì từ làm gốc ở chính loại của nó. Ô gốc ghi chữ kanji, vd
+`一月 (JP_KJ: 一)`; Again / Hard / Điểm = của thẻ kanji (cao nhất) nếu cao hơn của chính từ đó; dòng tóm tắt ghi
+`Gồm 4 từ "Đang ôn" của 3 thẻ JP_KJ`. Không lọc gì (Không lọc, không ô điều kiện) thì mọi thẻ đã là gốc, không thêm.
 
-**dieu_kien_them**: các ô điều kiện thêm (nút "+ Thêm điều kiện"), mỗi ô `["and" hoặc "or", điều kiện]`, vd
-`[["and", "tag:N2"], ["or", "rated:1:1"]]`. Gộp từ trên xuống, mỗi ô nối với cả phần phía trên nó:
-`((ô đầu) and (tag:N2)) or (rated:1:1)`. Ô trống bị bỏ qua; add-on tự lưu.
+**dieu_kien_them**: các ô điều kiện của tab "Tìm tương ứng" (nút "+ Thêm điều kiện", dưới hàng lọc; mặc định không
+có ô nào), cú pháp tìm kiếm của Anki, mỗi ô `["and" hoặc "or", điều kiện]`, vd `[["and", "tag:N2"], ["or", "tag:N3"]]`.
+Gộp từ trên xuống, mỗi ô nối với cả phần phía trên nó (ô đầu không có và / hoặc): `(tag:N2) or (tag:N3)`; rồi nối với
+hàng lọc bằng và: `rated:1 ((tag:N2) or (tag:N3))`. Ô trống bị bỏ qua; add-on tự lưu.
+Khoá cũ `dieu_kien` (ô điều kiện đầu có mẫu chọn, đã bỏ) được tự chuyển: chỉ là thời gian + nút bấm như các mẫu cũ (vd
+`(rated:1:1 or rated:1:2)`, `prop:rated=-1:1`, `rated:7`) thì thành hàng lọc (Hôm nay + Có Again hoặc Hard…) nếu
+hàng lọc đang Không lọc / Bất kỳ; còn lại thành ô điều kiện đầu tiên.
 
 **truong_ghep**: tên các trường dùng để ghép cặp. Hai thẻ là một cặp khi có ít nhất
 một trường trùng nhau, và không trường nào cả hai cùng có dữ liệu mà lại khác nhau.
@@ -139,10 +137,10 @@ Trường có `[sound:...]` được so theo tên file.
 **tim_goc**: tab "Tìm tương ứng": loại gốc lần trước, vd `"JP_VN"`, hoặc `"*"` = **Mọi loại**; add-on tự lưu
 (thay khoá cũ `chieu`). Các loại cần tìm mặc định là mọi loại còn lại (đổi loại gốc thì tích lại cả).
 Mọi loại: thẻ thoả điều kiện của mọi loại, mỗi thẻ tìm thẻ tương ứng ở các loại đang tích khác loại của nó, gộp
-chung (JP_VN → VN_JP + JP_LS, VN_JP → JP_VN + JP_LS, JP_LS → JP_VN + VN_JP); vd điều kiện "Đã ôn hôm nay" rồi
+chung (JP_VN → VN_JP + JP_LS, VN_JP → JP_VN + JP_LS, JP_LS → JP_VN + VN_JP); vd Đã ôn Hôm nay + Bấm bất kỳ rồi
 Tạo bộ thẻ lọc > "Thẻ JP_VN + VN_JP + JP_LS tương ứng" = mặt kia của mọi thẻ đã ôn hôm nay, trong một bộ lọc.
 Menu "Tạo bộ thẻ lọc…" luôn theo đúng loại gốc / các loại đang tích: từng loại tương ứng, tất cả, thẻ gốc,
-thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp, theo điểm (khi **tim_tach** là gộp 1 bộ). Chữ mục menu luôn đủ,
+thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp (khi **tim_tach** là gộp 1 bộ); lọc theo điểm ở hàng lọc. Chữ mục menu luôn đủ,
 không "…"; rê chuột vào một mục: tên và số thẻ từng loại của các bộ sẽ tạo, vd
 `漢字_語彙::JP+VN+LS_Tìm: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ` rồi `JP_KJ::KJ_Tìm: JP_KJ 540 thẻ`.
 
@@ -196,8 +194,7 @@ thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lầ
 Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
 bộ thứ hai không tạo. Add-on tự lưu.
 
-**on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm
-tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, Tự gõ điều kiện): chọn là
+**on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, Tự gõ điều kiện): chọn là
 lọc luôn. Để trống = tất cả thẻ. Cột Again / Hard / Điểm đếm các lần bấm trong khoảng ngày của rated trong điều kiện;
 không có rated (vd Tất cả thẻ) = mọi lúc.
 
