@@ -59,7 +59,7 @@ _RE_AM_THANH = re.compile(r"\[sound:[^\]]+\]")
 # một thẻ âm này (ẩn) để dừng âm Anki đang phát khi khung xem trước phát âm (Anki bỏ cả hàng đang phát để phát nó).
 # Tên bắt đầu bằng "_": Check Media không coi là file thừa.
 TEP_IM = "_kj_im.wav"
-GIAY_IM = 3  # độ dài âm im lặng (giây)
+GIAY_IM = 1  # độ dài âm im lặng (giây)
 _IM = f'<span class="kj-im">[sound:{TEP_IM}]</span>'
 
 
