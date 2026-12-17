@@ -32,7 +32,9 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
 - **Expression** (`kj_expression`) = âm của chữ trong các từ (các từ đã chọn trước, rồi các từ của nhóm "Đã học
   nhiều" bên dưới: đủ âm của cả hai nhóm trên thẻ), tách từ furigana của trường `truong_doc_tu` của
   thẻ từ (mặc định `Expression`) theo âm KANJIDIC2: `随[ずい] 分[ぶん]` hay `随分[ずいぶん]` -> `随[ずい]`; nhiều âm
-  nối `・` (không trùng, theo thứ tự từ): `生[せい・う]`; okurigana bỏ: `始[はじ]まる` -> `始[はじ]`; biến âm đưa về
+  nối `・` (không trùng, theo thứ tự từ): `生[せい・う]`; âm chỉ có ở các từ "Đã học nhiều" là **phần mở rộng**, đứng
+  sau `｜`, nhiều âm cũng nối `・`: hôm nay 2 âm つ, ちゃく, đã học nhiều thêm き → `着[つ・ちゃく｜き]` (không có âm
+  nào của từ đang ôn: `着[｜き]`); okurigana bỏ: `始[はじ]まる` -> `始[はじ]`; biến âm đưa về
   âm gốc: `一緒[いっしょ]` -> `一[いち]`, `友達[ともだち]` -> `達[たち]`, `日本[にほん]` -> `日[にち]`.
   Tách hỏng thì thử ghép: chữ / số / kana đứng trước (lỗi dữ liệu, có trong chú thích để sửa note từ:
   `30 分[さんじゅっぷん]` -> `三十分` -> `分[ふん]`, `お 正月[おしょうがつ]` -> `正[しょう]`), okurigana đứng ngoài mà
@@ -46,14 +48,22 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   `{{Note_}}` thô) hoặc `goc` (chép nguyên `随[ずい] 分[ぶん]`).
 - **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_ theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
   chữ tự gõ trong Note_). Note kanji không có từ nào trong bộ thẻ lọc thì không đổi, giữ đến lần lọc sau.
-- **Câu dài trong Note_** (`kj_note_cat`, mặc định `20`): Expression của từ dài hơn n chữ (không tính cách đọc, dấu
-  cách) thì chỉ lấy **vế có chữ kanji đó**, không phải cả câu. `0` = chép nguyên câu.
-  - cắt ở `、 。 ， ！ ？ ； ： …`, xuống dòng (không cắt ở dấu cách); không cắt trong `[ ]`, không cắt `7,600円`, `10:30`;
-  - vế đầu tiên có chữ: `…慣[な]れているので、このヘルメットだとちょっと 寒[さむ]いです。` → thẻ 慣: vế trước `、`,
-    thẻ 寒: `このヘルメットだとちょっと 寒[さむ]いです`;
-  - bỏ ngoặc lẻ ở hai đầu vế (`「こっちへ来て！」と言いました` → thẻ 来: `こっちへ来て`), bỏ dấu câu cuối, thẻ HTML;
-  - từ / câu ngắn (≤ n chữ) giữ nguyên, kể cả có `、`: `ここに「禁煙」と書いてあります。`;
-  - hai câu cho ra cùng vế: một dòng; vế có chữ mà vẫn dài (không có dấu câu) thì giữ cả vế.
+- **Câu trong Note_: đoạn gợi ý ngắn** (`kj_note_ngan`, mặc định `10`; thay khoá cũ `kj_note_cat`): Expression của
+  từ dài hơn n chữ (không tính cách đọc, dấu cách) thì chỉ lấy **đoạn ngắn có chữ kanji đó**, tối đa n chữ, không
+  phải cả câu. `0` = chép nguyên câu.
+  - trước hết lấy vế có chữ: cắt ở `、 。 ， ！ ？ ； ： …`, xuống dòng; không cắt trong `[ ]`, không cắt `7,600円`,
+    `10:30`; vế đầu tiên có chữ; bỏ ngoặc lẻ ở hai đầu vế (`「こっちへ来て！」と言いました` → thẻ 来: `こっちへ来て`),
+    bỏ dấu câu cuối, thẻ HTML;
+  - vế còn dài hơn n chữ: chỉ các **cụm quanh chữ** (cụm = phần chữ Hán / katakana cùng hiragana theo sau; chữ không
+    phải hiragana đứng sau hiragana mở cụm mới; dấu cách không ngăn cụm; okurigana lẻ trong từ ghép như `食べ物`,
+    `乗り場` không ngăn; `お` / `ご` đi theo chữ sau: `お客様`): cụm có chữ, rồi thêm cụm sau, cụm trước xen kẽ khi
+    còn vừa n chữ. Cụm có chữ dài quá mà ngay sau phần chữ Hán là trợ từ `を が は に で と も へ や の` thì cắt sau
+    trợ từ (`練習をするのにすごく…` → `練習を`); cụm sau dài quá cũng lấy phần đầu tới trợ từ (`日本の` + `食べ物は`).
+    Vd `ちょっと 僕[ぼく]がアルバイトしてるコンビニで 急[きゅう]に2 人[り]も 辞[や]めちゃったんだ` → thẻ 急:
+    `コンビニで 急[きゅう]に2 人[り]も`; `…このヘルメットだとちょっと 寒[さむ]いです。` → thẻ 寒: `寒[さむ]いです`;
+  - không cắt trong cụm furigana; furigana dính chữ đứng trước (`やマンガでは時々[ときどき]`) tách như hiện trên thẻ;
+  - từ / câu ngắn (≤ n chữ) giữ nguyên; hai câu cho ra cùng đoạn: một dòng; cụm có chữ dài hơn n chữ mà không cắt
+    được ở trợ từ thì giữ cả cụm.
 - **Bấm một dòng Note_ → xem trước thẻ gốc**: mỗi dòng mang `data-nid` = note của từ đó (nhiều note cùng câu: gộp
   `nid:1,2`). Anki máy tính: bấm → cửa sổ Preview của Anki hiện thẻ gốc (đúng mẫu thẻ; nút < > lật mặt, sang thẻ
   khác; bấm dòng khác thì đổi thẻ trong cùng cửa sổ); Shift + bấm → Browser tìm `nid:…`. AnkiDroid: chạm → khung xem
@@ -79,10 +89,10 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
     cả lúc học mới; đổi lịch tay không tính); ôn nhiều trước, bằng nhau thì từ có trước;
   - không lấy: từ đã có ở nhóm trên, từ mới hoàn toàn (chưa ôn lần nào), từ mọi thẻ đều suspend, note kanji; note
     từ = note thuộc kiểu note của các note mang tag JP_VN / VN_JP / JP_LS (kể cả note cùng kiểu thiếu tag);
-  - câu dài: chỉ vế có chữ, như trên (`kj_note_cat`); bấm dòng cũng mở thẻ gốc;
+  - câu: chỉ đoạn ngắn có chữ, như trên (`kj_note_ngan`); bấm dòng cũng mở thẻ gốc;
   - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
-  Trên thẻ: hai khối ngăn bằng một vạch kẻ mảnh (không có chữ tiêu đề); ô của các từ đang ôn xanh ngọc, ô của
-  các từ đã học nhiều xanh dương nhạt.
+  Trên thẻ: hai khối ngăn bằng một đường như viền ngoài của bảng (không có chữ tiêu đề); chữ các từ đang ôn to hơn
+  một chút; ô đặc biệt (nền đỏ nhạt / cam) đứng đầu nhóm của từ đó.
 
 **dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki.
 Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng `prop:rated=-1`

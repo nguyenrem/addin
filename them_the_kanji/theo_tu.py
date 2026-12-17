@@ -448,11 +448,17 @@ def am_dung_rieng(k):
 TACH_CUM = "、 "  # ngăn âm riêng và các cụm để nguyên; dấu cách để furigana của cụm sau đúng chỗ
 
 
-def expression_kanji(k, cac_am, cac_cum=(), cu=""):
-    """Expression của thẻ kanji: 随[ずい]; nhiều âm nối ・: 生[せい・う]; cụm để nguyên đứng sau, ngăn bằng "、 ":
-    今[こん]、 今日[きょう]. Không có âm riêng nào mà có cụm: đầu là k[…] của Expression cũ `cu`, không có thì âm đứng
-    một mình KANJIDIC2 (昨[さく]、 昨日[きのう])."""
-    dau = f"{k}[{'・'.join(cac_am)}]" if cac_am else ""
+TACH_MO_RONG = "｜"  # ngăn âm của các từ đang ôn và âm mở rộng (chỉ có ở các từ "Đã học nhiều"): 着[つ・ちゃく｜き]
+
+
+def expression_kanji(k, cac_am, cac_cum=(), cu="", mo_rong=()):
+    """Expression của thẻ kanji: 随[ずい]; nhiều âm nối ・: 生[せい・う]; âm mở rộng `mo_rong` (âm chỉ có ở các từ "Đã học
+    nhiều") đứng sau "｜", nhiều âm cũng nối ・: 着[つ・ちゃく｜き], không có âm nào của từ đang ôn: 着[｜き]; cụm để
+    nguyên đứng sau, ngăn bằng "、 ": 今[こん]、 今日[きょう]. Không có âm riêng nào mà có cụm: đầu là k[…] của Expression
+    cũ `cu`, không có thì âm đứng một mình KANJIDIC2 (昨[さく]、 昨日[きのう])."""
+    mo_rong = [x for x in mo_rong if x not in cac_am]
+    doc = "・".join(cac_am) + (TACH_MO_RONG + "・".join(mo_rong) if mo_rong else "")
+    dau = f"{k}[{doc}]" if doc else ""
     if not dau and cac_cum:
         dau = _dau_cu(k, cu) or am_dung_rieng(k)
     return TACH_CUM.join(dict.fromkeys(x for x in [dau, *cac_cum] if x))
@@ -517,12 +523,137 @@ def _bo_ngoac_le(ve):
     return ve
 
 
-def ve_co_chu(expression, chu, toi_da=20):
-    """Câu dài trong Note_ của thẻ kanji -> chỉ vế có chữ `chu`. Expression dài hơn `toi_da` chữ (không tính cách đọc,
-    dấu cách) thì cắt ở 、 。 ， ！ ？ ； ： … và xuống dòng (không cắt trong [ ], ở dấu cách, ở dấu phẩy / dấu hai
-    chấm giữa hai chữ số: 7,600円, 10:30), lấy vế đầu tiên có `chu`, bỏ ngoặc lẻ 「」『』（）… ở hai đầu và thẻ HTML.
+_RE_HIRA = re.compile("[ぁ-ゟ]+")
+_TRO_TU = "をがはにでともへやの"  # trợ từ một chữ đứng ngay sau danh từ: 練習を, 公園は
+# chữ hiragana lẻ giữa hai phần chữ Hán mà không phải okurigana trong từ ghép (食べ物): trợ từ, て / た của động từ,
+# く của trạng từ (早く着く)
+_KHONG_OKURI = _TRO_TU + "てたく"
+
+
+def _cum_quanh(ve, chu, toi_da):
+    """Vế câu dài hơn `toi_da` chữ -> các cụm (bunsetsu) quanh chữ `chu`, tối đa `toi_da` chữ: đoạn gợi ý ngắn.
+    Cụm: chữ không phải hiragana đứng sau hiragana mở cụm mới (お / ご cuối dãy hiragana đi theo chữ sau: お客様);
+    ngoặc cũng ngăn cụm, dấu cách thì không. Lấy cụm có chữ (dài quá mà ngay sau phần chữ Hán / katakana là trợ từ: cắt sau trợ
+    từ, 練習をするのに… -> 練習を; です / でし không phải trợ từ で), rồi thêm cụm sau, cụm trước xen kẽ khi còn vừa;
+    cụm có chữ dài hơn `toi_da` thì chỉ cụm đó. Không cắt trong cụm furigana; cụm furigana dính chữ đứng trước
+    (やマンガでは時々[ときどき], thiếu dấu cách) tách như ruby()."""
+    tok, i = [], 0  # (chữ thô, chữ hiện)
+    for m in _RE_FURI.finditer(ve):
+        tok += [(c, c) for c in ve[i: m.start()]]
+        goc, doc = m.group(1), m.group(2)
+        han = _RE_HAN_CUOI.search(goc)
+        if han and han.start() and not _RE_SO_CHU.search(goc[: han.start()]):
+            truoc = goc[: han.start()]
+            tok += [(c, c) for c in truoc]
+            if hira(doc).startswith(hira(truoc)) and len(doc) > len(truoc):
+                doc = doc[len(truoc):]
+            tok.append((f" {han.group(0)}[{doc}]", han.group(0)))
+        else:
+            tok.append((m.group(0), goc))
+        i = m.end()
+    tok += [(c, c) for c in ve[i:]]
+
+    def loai(hien):  # s: dấu cách; x: ngoặc; h: hiragana; n: còn lại (chữ Hán, katakana, số, cụm furigana)
+        if not hien.strip():
+            return "s"
+        if hien in _MO_NGOAC + _DONG_NGOAC:
+            return "x"
+        return "h" if _RE_HIRA.fullmatch(hien) else "n"
+
+    # dấu cách không ngăn cụm: dữ liệu hay cách từng từ (これ だけ やれば, cả U+205F), cụm là theo loại chữ.
+    # Một chữ hiragana giữa hai phần chữ Hán mà không phải trợ từ: okurigana trong từ ghép (食べ物, 乗り場), cùng cụm
+    cum, truoc, duoi = [], None, []  # duoi: các chữ hiragana từ sau phần không phải hiragana gần nhất của cụm
+    for t in tok:
+        lo = loai(t[1])
+        if lo == "s" and cum:
+            cum[-1].append(t)
+            continue
+        okuri = duoi is not None and len(duoi) == 1 and duoi[0] not in _KHONG_OKURI
+        if not cum or lo == "x" or truoc == "x" or (lo == "n" and truoc == "h" and not okuri):
+            keo = []
+            if lo == "n" and truoc == "h":
+                j = len(cum[-1]) - 1
+                while j > 0 and loai(cum[-1][j][1]) == "s":
+                    j -= 1
+                if cum[-1][j][1] in "おご":
+                    keo = cum[-1][j:]
+                    del cum[-1][j:]
+                    if not cum[-1]:
+                        cum.pop()
+            cum.append(keo)
+            duoi = None if lo == "h" else []  # cụm mở bằng hiragana: chưa có phần chữ Hán
+        cum[-1].append(t)
+        truoc = lo
+        if lo == "n":
+            duoi = []
+        elif lo == "h" and duoi is not None:
+            duoi.append(t[1])
+
+    def dai(c):
+        return len(_bo_doc("".join(h for _, h in c)))
+
+    def bo_cach(i, c):
+        while i < len(c) and loai(c[i][1]) == "s":
+            i += 1
+        return i
+
+    def dau(c, j):
+        """c[: hết trợ từ đứng ngay sau phần không phải hiragana có c[j]] (練習をするのに… -> 練習を, 食べ物はおいしい
+        -> 食べ物は: okurigana lẻ trong từ ghép vẫn thuộc phần đó); None nếu không có trợ từ đó (です / でし không phải
+        trợ từ で)."""
+        i = bo_cach(j + 1, c)
+        while i < len(c):
+            if loai(c[i][1]) == "n":
+                i = bo_cach(i + 1, c)
+                continue
+            i2 = bo_cach(i + 1, c)
+            if c[i][1] not in _KHONG_OKURI and loai(c[i][1]) == "h" and i2 < len(c) and loai(c[i2][1]) == "n":
+                i = i2
+                continue
+            break
+        if i < len(c) and c[i][1] in _TRO_TU and not (c[i][1] == "で" and c[i + 1: i + 2] and c[i + 1][1] in "すし"):
+            return c[: i + 1]
+        return None
+
+    k = next((j for j, c in enumerate(cum) if chu in "".join(h for _, h in c)), None)
+    if k is None:
+        return ve
+    sau = True  # còn thêm được cụm phía sau (đã lấy phần đầu một cụm thì thôi: không còn liền nhau)
+    if dai(cum[k]) > toi_da:
+        d = dau(cum[k], next(x for x, t in enumerate(cum[k]) if chu in t[1]))
+        if d:
+            cum[k], sau = d, False
+    do = [dai(c) for c in cum]
+    a, b, n = k, k + 1, do[k]
+    while True:
+        them = False
+        for huong in (1, -1) if sau else (-1,):
+            j = b if huong == 1 else a - 1
+            while 0 <= j < len(cum) and not do[j]:  # cụm chỉ có dấu cách
+                j += huong
+            if not 0 <= j < len(cum):
+                continue
+            if n + do[j] <= toi_da:
+                n, a, b, them = n + do[j], min(a, j), max(b, j + 1), True
+            elif huong == 1:  # cụm sau dài quá: phần đầu tới trợ từ (日本の + 食べ物は), rồi thôi thêm phía sau
+                d = next((dau(cum[j], x) for x, t in enumerate(cum[j]) if loai(t[1]) == "n"), None)
+                if d and n + dai(d) <= toi_da:
+                    cum[j], do[j] = d, dai(d)
+                    n, b, them = n + do[j], j + 1, True
+                sau = False
+        if not them:
+            break
+    return _bo_ngoac_le("".join(t for c in cum[a:b] for t, _ in c).strip()) or ve
+
+
+def ve_co_chu(expression, chu, toi_da=10):
+    """Câu trong Note_ của thẻ kanji -> đoạn gợi ý ngắn có chữ `chu`. Expression dài hơn `toi_da` chữ (không tính cách
+    đọc, dấu cách) thì cắt vế ở 、 。 ， ！ ？ ； ： … và xuống dòng (không cắt trong [ ], ở dấu cách, ở dấu phẩy / dấu
+    hai chấm giữa hai chữ số: 7,600円, 10:30), lấy vế đầu tiên có `chu`, bỏ ngoặc lẻ 「」『』（）… ở hai đầu và thẻ
+    HTML; vế còn dài hơn `toi_da` chữ: chỉ các cụm quanh chữ (_cum_quanh).
     Ngắn, không vế nào có `chu`, hoặc toi_da <= 0: trả nguyên Expression.
-    Vd câu "…慣[な]れているので、このヘルメットだとちょっと 寒[さむ]いです。": 慣 -> vế trước 、; 寒 -> vế sau 、."""
+    Vd câu "…慣[な]れているので、このヘルメットだとちょっと 寒[さむ]いです。": 慣 -> vế trước 、 rồi cụm quanh chữ; 寒 ->
+    vế sau 、 rồi cụm quanh chữ: 寒[さむ]いです."""
     if not chu or not toi_da or toi_da <= 0:
         return expression
     e = chu_thuan(_RE_KHOI.sub("\n", expression or "")).replace("\u00a0", " ")
@@ -543,7 +674,7 @@ def ve_co_chu(expression, chu, toi_da=20):
     for ve in cac_ve:
         ve = _bo_ngoac_le(ve.strip())
         if chu in _bo_doc(ve):
-            return ve
+            return _cum_quanh(ve, chu, toi_da) if len(_bo_doc(ve)) > toi_da else ve
     return expression
 
 

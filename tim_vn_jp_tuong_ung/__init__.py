@@ -66,7 +66,9 @@ _MAC_DINH = {
     "kj_expression": "Expression",
     "kj_note": "Note_",
     "kj_note_dang": "ruby",
-    "kj_note_cat": 20,  # câu dài hơn n chữ trong Note_: chỉ lấy vế có chữ kanji; 0 = chép nguyên câu
+    # câu dài hơn n chữ trong Note_: chỉ lấy đoạn ngắn có chữ kanji (vế có chữ, rồi các cụm quanh chữ), tối
+    # đa n chữ; 0 = chép nguyên câu (khoá cũ kj_note_cat bỏ)
+    "kj_note_ngan": 10,
     # Note_ thẻ kanji thêm nhóm "Đã học nhiều": n từ có chữ đó học nhiều lần nhất (cả bộ sưu tập, ngoài các từ đang ôn);
     # 0 = tắt. Ô "★ học nhiều" cạnh ô ✎ KJ, chung 3 tab
     "kj_hoc_nhieu": 5,
