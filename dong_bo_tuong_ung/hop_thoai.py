@@ -1,6 +1,7 @@
 """Hộp thoại "Đồng bộ thẻ tương ứng": các chỗ nội dung đang lệch giữa các note cùng nhóm (lệch từ trước khi có
 add-on, sửa lúc tắt tự đồng bộ...). Mỗi dòng: một trường của một nhóm. Bấm ô để lấy bản đó, hoặc chọn quy tắc ở
-ô "Lấy bản" rồi áp cho các dòng; Ghi: chép bản đã chọn sang các note còn lại của nhóm (một bước hoàn tác)."""
+ô "Lấy bản" rồi áp cho các dòng; Ghi: chép bản đã chọn sang các note còn lại của nhóm (một bước hoàn tác).
+Nhấp đúp ô bất kỳ của một dòng: mở Browser tìm đúng các note tương ứng của nhóm đó (mọi loại)."""
 
 import html
 import re
@@ -69,6 +70,12 @@ def xem_truoc(x):
     return t or "(trống)"
 
 
+def vi_tri_du_lieu(o, du_lieu):
+    """Vị trí mục có dữ liệu `du_lieu` trong QComboBox `o`, -1 nếu không có. findData của Qt không so được tuple
+    Python (vd tags của nhóm, ("tag", j)): luôn ra -1."""
+    return next((i for i in range(o.count()) if o.itemData(i) == du_lieu), -1)
+
+
 def chon_theo(lech, quy_tac):
     """Vị trí note được lấy theo quy tắc (("tag", j) hoặc khoá trong QUY_TAC); None = bỏ qua."""
     nd = lech.noi_dung
@@ -120,6 +127,7 @@ class HopThoai(QDialog):
         self.lech, self.thong_ke = {}, []  # {tags: [Lech]}, [(tags, đủ, thiếu)]
         self.chon = {}  # (nhom, truong) -> vị trí note được lấy
         self.dong = []  # các Lech đang hiện, theo hàng
+        self._bam_truoc = None  # (khoá dòng, bản lấy trước đó) của lần bấm ô gần nhất: nhấp đúp trả lại như cũ
         self.dang_doc = False
 
         self.o_loai = QComboBox()
@@ -167,7 +175,7 @@ class HopThoai(QDialog):
         self.nut_ap.setToolTip(
             "Chọn bản theo ô Lấy bản cho các dòng đang chọn (không chọn dòng nào: mọi dòng đang hiện)")
         self.nut_browser = QPushButton("Mở trong Browser")
-        self.nut_browser.setToolTip("Mở các note của các dòng đang chọn trong Browser (nhấp đúp ô Nhóm cũng được)")
+        self.nut_browser.setToolTip("Mở các note của các dòng đang chọn trong Browser (nhấp đúp một dòng cũng được)")
         self.nut_ghi = QPushButton()
         self.nut_ghi.setToolTip(
             "Chép bản đã chọn (ô xanh) sang các note còn lại của nhóm, mọi nhóm / trường đã chọn. Một bước hoàn tác")
@@ -266,7 +274,7 @@ class HopThoai(QDialog):
                 f"{so_nhom} nhóm có ít nhất một trường khác nhau giữa các note {', '.join(tags)}; {len(ds)} dòng",
                 Qt.ItemDataRole.ToolTipRole,
             )
-        i = self.o_loai.findData(cu) if cu is not None else -1
+        i = vi_tri_du_lieu(self.o_loai, cu) if cu is not None else -1
         self.o_loai.setCurrentIndex(i if i >= 0 else 0)
         self.o_loai.blockSignals(False)
         self._doi_loai()
@@ -283,7 +291,7 @@ class HopThoai(QDialog):
         self.o_truong.addItem(f"Mọi trường ({len(ds)})", None)
         for truong, so in Counter(l.truong for l in ds).most_common():
             self.o_truong.addItem(f"{truong} ({so})", truong)
-        i = self.o_truong.findData(cu) if cu is not None else 0
+        i = vi_tri_du_lieu(self.o_truong, cu) if cu is not None else 0
         self.o_truong.setCurrentIndex(i if i >= 0 else 0)
         self.o_truong.blockSignals(False)
         cu_lay = self.o_lay.currentData()
@@ -296,7 +304,7 @@ class HopThoai(QDialog):
         for khoa, chu, giai_thich in QUY_TAC:
             self.o_lay.addItem(chu, khoa)
             self.o_lay.setItemData(self.o_lay.count() - 1, giai_thich, Qt.ItemDataRole.ToolTipRole)
-        i = self.o_lay.findData(cu_lay) if cu_lay is not None else -1
+        i = vi_tri_du_lieu(self.o_lay, cu_lay) if cu_lay is not None else -1
         self.o_lay.setCurrentIndex(i if i >= 0 else 0)
         self.o_lay.blockSignals(False)
         self._ve_bang()
@@ -320,12 +328,15 @@ class HopThoai(QDialog):
             o.setToolTip(f"{html.escape(l.nhan)}<br>note: {', '.join(map(str, l.nhom))}<br>Nhấp đúp: mở Browser")
             b.setItem(r, 0, o)
             b.setItem(r, 1, QTableWidgetItem(l.truong))
-            for j, x in enumerate(l.noi_dung):
+            for c in range(2, 2 + len(tags)):  # loại nhóm không có note (nhóm thiếu): ô trống
+                b.setItem(r, c, QTableWidgetItem())
+            for j, x in enumerate(l.noi_dung):  # mỗi bản vào đúng cột loại của note đó
                 o = QTableWidgetItem(xem_truoc(x))
                 gio = time.strftime("%d/%m/%Y %H:%M", time.localtime(l.mod[j]))
                 tho = "(không có trường)" if x is None else html.escape(x) or "(trống)"
-                o.setToolTip(f"<b>{l.tags[j]}</b>, note sửa lúc {gio}<br>Bấm: lấy bản này<hr>{tho}")
-                b.setItem(r, 2 + j, o)
+                o.setToolTip(
+                    f"<b>{l.tags[j]}</b>, note sửa lúc {gio}<br>Bấm: lấy bản này · nhấp đúp: mở Browser<hr>{tho}")
+                b.setItem(r, self._cot(l.tags[j]), o)
             b.setItem(r, 2 + len(tags), QTableWidgetItem())
             self._to_dong(r, dam)
         dau = b.horizontalHeader()
@@ -339,6 +350,10 @@ class HopThoai(QDialog):
         self._tom_tat()
         self._cap_nhat_nut()
 
+    def _cot(self, tag):
+        """Cột của loại `tag` trong bảng (cột 2 trở đi, theo thứ tự loại của nhóm đang xem)."""
+        return 2 + self._tags().index(tag)
+
     def _to_dong(self, r, dam=None):
         """Tô ô của bản được lấy, cột Lấy ghi tag của nó."""
         l = self.dong[r]
@@ -346,14 +361,14 @@ class HopThoai(QDialog):
         if dam is None:
             dam = QFont(self.bang.font())
             dam.setBold(True)
-        for j in range(len(l.noi_dung)):
-            o = self.bang.item(r, 2 + j)
+        for j, t in enumerate(l.tags):
+            o = self.bang.item(r, self._cot(t))
             if o is None:
                 continue
             chon = j == j_chon
             o.setBackground(QBrush(_MAU_CHON) if chon else QBrush())
             o.setFont(dam if chon else self.bang.font())
-        lay = self.bang.item(r, 2 + len(l.noi_dung))
+        lay = self.bang.item(r, 2 + len(self._tags()))
         if lay is not None:
             lay.setText(l.tags[j_chon] if j_chon is not None else "—")
             lay.setToolTip(
@@ -385,13 +400,17 @@ class HopThoai(QDialog):
         self.nut_ghi.setEnabled(bool(self.chon) and not self.dang_doc)
 
     def _bam_o(self, r, c):
+        self._bam_truoc = None
         if r >= len(self.dong):
             return
         l = self.dong[r]
-        j = c - 2
-        if not 0 <= j < len(l.noi_dung) or l.noi_dung[j] is None:
+        tags = self._tags()
+        t = tags[c - 2] if 2 <= c < 2 + len(tags) else None
+        j = l.tags.index(t) if t in l.tags else -1
+        if j < 0 or l.noi_dung[j] is None:
             return
         k = (l.nhom, l.truong)
+        self._bam_truoc = (k, self.chon.get(k))
         if self.chon.get(k) == j:
             del self.chon[k]
         else:
@@ -400,16 +419,35 @@ class HopThoai(QDialog):
         self._tom_tat()
         self._cap_nhat_nut()
 
-    def _nhap_dup(self, r, c):
-        if c == 0 and r < len(self.dong):
-            self._browser(self.dong[r].nhom)
+    def _nhap_dup(self, r, _c):
+        """Nhấp đúp ô bất kỳ của dòng: mở Browser tìm đúng các note của nhóm (mọi loại tương ứng). Lần bấm đầu của cú
+        nhấp đúp vào ô một bản đã đổi bản lấy: trả lại như trước."""
+        if r >= len(self.dong):
+            return
+        l = self.dong[r]
+        k = (l.nhom, l.truong)
+        if self._bam_truoc is not None and self._bam_truoc[0] == k:
+            cu = self._bam_truoc[1]
+            if cu is None:
+                self.chon.pop(k, None)
+            else:
+                self.chon[k] = cu
+            self._to_dong(r)
+            self._tom_tat()
+            self._cap_nhat_nut()
+        self._bam_truoc = None
+        self._browser(l.nhom)
 
     def _ap(self):
         quy_tac = self.o_lay.currentData()
+        tags = self._tags()
         hang = self._hang_chon() or range(len(self.dong))
         for r in hang:
             l = self.dong[r]
-            j = chon_theo(l, quy_tac)
+            q = quy_tac
+            if isinstance(q, tuple):  # bản của một loại: vị trí của loại đó trong nhóm (nhóm thiếu note có thể không có)
+                q = ("tag", l.tags.index(tags[q[1]])) if tags[q[1]] in l.tags else "bo_qua"
+            j = chon_theo(l, q)
             k = (l.nhom, l.truong)
             if j is None:
                 self.chon.pop(k, None)
