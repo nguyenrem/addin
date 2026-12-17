@@ -683,6 +683,46 @@ def khoa_tu(expression):
     return re.sub(r"\s+", "", chu_thuan(_RE_KHOI.sub(" ", (expression or "").strip())))
 
 
+class DongNote(NamedTuple):
+    """Một dòng (ô) của khối Note_: các từ cùng khoa_tu gộp một dòng, theo từ gặp đầu tiên."""
+    khoa: str  # khoa_tu
+    e: str  # Expression của dòng (từ đầu tiên)
+    nids: list  # note của các từ gộp vào dòng, theo thứ tự, không trùng
+    cum: bool  # đọc chữ của thẻ theo cụm (熟字訓 / 当て字): data-cum
+    bien: str  # chữ đó bị biến âm: "いっ:いち" (âm trong từ:âm gốc, nhiều cặp ngăn ;), không thì ""
+    am: str  # âm gốc của chữ đó trong từ, nhiều âm nối ・; không rõ thì ""
+
+
+def _cac_dong(cac_expression, nids=None, chu=None):
+    """Các dòng của khối Note_ (khoi_note), theo thứ tự gặp: [DongNote]. nids: như khoi_note; chu: chữ kanji của thẻ
+    (không có: không xét cụm, biến âm, âm)."""
+    dong = {}  # khoá -> [Expression, [nid], cụm, biến âm, âm]
+    for j, e in enumerate(cac_expression):
+        e = (e or "").strip()
+        khoa = khoa_tu(e)
+        if not khoa:
+            continue
+        if khoa not in dong:
+            cum, bien, am_ = False, "", ""
+            if chu:
+                kq = am_trong_tu(e)
+                cum = bool(kq.cum.get(chu))
+                bien = ";".join(f"{r}:{g}" for r, g in (kq.bien or {}).get(chu) or ())
+                am_ = "・".join(kq.am.get(chu) or ())
+            dong[khoa] = [e, [], cum, bien, am_]
+        nid = nids[j] if nids is not None and j < len(nids) else None
+        if nid and nid not in dong[khoa][1]:
+            dong[khoa][1].append(nid)
+    return [DongNote(k, *v) for k, v in dong.items()]
+
+
+def o_tren_the(cac_expression, nids=None, chu=None):
+    """Các ô của khối Note_ (khoi_note, cùng tham số) theo thứ tự hiện trên thẻ JP_KJ: mẫu thẻ đưa ô đặc biệt lên đầu
+    khối, đọc theo cụm (data-cum) trước, rồi biến âm (data-bien), mỗi nhóm giữ thứ tự; sau đó các ô khác như cũ.
+    Từ có cả hai: nhóm đọc theo cụm, như mẫu thẻ. Trả [DongNote]."""
+    return sorted(_cac_dong(cac_expression, nids, chu), key=lambda d: 0 if d.cum else 1 if d.bien else 2)
+
+
 def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop="", so_on=None):
     """Khối Note_ của thẻ kanji: Expression của các thẻ từ, mỗi từ một dòng, không trùng (so khoa_tu); "" nếu không
     có từ. dang: "ruby" (furigana hiện sẵn) hoặc "goc" (chép nguyên Expression, ngoặc [ ] hiện thô trên thẻ).
@@ -696,33 +736,14 @@ def khoi_note(cac_expression, dang="ruby", nids=None, chu=None, lop="", so_on=No
     từ nhiều từ: theo từ đang hiện (từ đầu).
     lop: thêm lớp cho khối, vd "kj-tu-nhieu" (nhóm từ đã học nhiều nhất: mẫu thẻ hiện thành nhóm riêng).
     so_on: {khoa_tu của dòng: số lần ôn của từ}; có (> 0) thì dòng có data-on="12" (mẫu thẻ hiện số nhỏ ở góc ô)."""
-    # khoá (chữ thuần) -> chữ của dòng; -> [nid]; dòng đọc theo cụm; biến âm; âm gốc của chữ
-    dong, nguon, cum, bien, am_ = {}, {}, set(), {}, {}
-    for j, e in enumerate(cac_expression):
-        e = (e or "").strip()
-        khoa = khoa_tu(e)
-        if not khoa:
-            continue
-        if khoa not in dong:
-            dong[khoa] = ruby(e) if dang == "ruby" else re.sub(r"\s+", " ", _RE_KHOI.sub(" ", e)).strip()
-            if chu:
-                kq = am_trong_tu(e)
-                if kq.cum.get(chu):
-                    cum.add(khoa)
-                if (kq.bien or {}).get(chu):
-                    bien[khoa] = ";".join(f"{r}:{g}" for r, g in kq.bien[chu])
-                if kq.am.get(chu):
-                    am_[khoa] = "・".join(kq.am[chu])
-        nid = nids[j] if nids is not None and j < len(nids) else None
-        if nid and nid not in nguon.setdefault(khoa, []):
-            nguon[khoa].append(nid)
     ra = []
-    for k, d in dong.items():
-        on = (so_on or {}).get(k, 0)
-        thuoc = (f' data-nid="{",".join(str(n) for n in nguon[k])}"' if nguon.get(k) else "") + \
-                (' data-cum="1"' if k in cum else "") + (f' data-bien="{bien[k]}"' if k in bien else "") + \
-                (f' data-am="{html.escape(am_[k])}"' if k in am_ else "") + (f' data-on="{on}"' if on > 0 else "")
-        ra.append(f"<span{thuoc}>{d}</span>" if thuoc else d)
+    for d in _cac_dong(cac_expression, nids, chu):
+        chu_dong = ruby(d.e) if dang == "ruby" else re.sub(r"\s+", " ", _RE_KHOI.sub(" ", d.e)).strip()
+        on = (so_on or {}).get(d.khoa, 0)
+        thuoc = (f' data-nid="{",".join(str(n) for n in d.nids)}"' if d.nids else "") + \
+                (' data-cum="1"' if d.cum else "") + (f' data-bien="{d.bien}"' if d.bien else "") + \
+                (f' data-am="{html.escape(d.am)}"' if d.am else "") + (f' data-on="{on}"' if on > 0 else "")
+        ra.append(f"<span{thuoc}>{chu_dong}</span>" if thuoc else chu_dong)
     lop = f"{LOP_KHOI} {lop}" if lop else LOP_KHOI
     return f'<div class="{lop}">' + "<br>".join(ra) + "</div>" if ra else ""
 

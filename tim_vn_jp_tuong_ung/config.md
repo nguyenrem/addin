@@ -46,7 +46,13 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
 - **Note_** (`kj_note`) = Expression của các từ có chữ đó (thẻ từ không có Expression: trường `truong_tu`), mỗi từ
   một dòng, không trùng, trong khối `<div class="kj-tu">`. `kj_note_dang`: `ruby` (mặc định, furigana thành `<ruby>` vì mẫu thẻ JP_KJ hiện
   `{{Note_}}` thô) hoặc `goc` (chép nguyên `随[ずい] 分[ぶん]`).
-- **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_ theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
+- **Audio_JP / Audio_VN** (`kj_audio_jp` / `kj_audio_vn`, tên trường, cùng tên ở note từ và note kanji; `""` = không
+  ghi trường đó; ghi cùng Note_: ô ✎ KJ `ca` / `note`) = âm thanh tiếng Nhật / tiếng Việt của **các từ đang ôn**
+  (khối đầu của Note_; không lấy nhóm "Đã học nhiều"), lấy ở trường cùng tên của note từ, **đúng thứ tự ô trên
+  thẻ**: trái sang phải, trên xuống dưới, kể cả cách xếp ô đặc biệt (đọc theo cụm, rồi biến âm, đứng đầu khối);
+  ô gộp nhiều note (JP_VN + VN_JP của cùng một từ): note đầu tiên có âm thanh; tệp đã có thì không lặp lại. Mẫu thẻ
+  JP_KJ: mặt trước phát Audio_JP, mặt sau Audio_VN (mỗi từ một nút tròn nhỏ, bấm nghe lại).
+- **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_, Audio_JP / Audio_VN theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
   chữ tự gõ trong Note_). Note kanji không có từ nào trong bộ thẻ lọc thì không đổi, giữ đến lần lọc sau.
 - **Câu trong Note_: đoạn gợi ý ngắn** (`kj_note_ngan`, mặc định `10`; thay khoá cũ `kj_note_cat`): Expression của
   từ dài hơn n chữ (không tính cách đọc, dấu cách) thì chỉ lấy **đoạn ngắn có chữ kanji đó**, tối đa n chữ, không

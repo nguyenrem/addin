@@ -9,6 +9,8 @@
     "kj_expression": "Expression",
     "kj_note": "Note_",
     "kj_note_dang": "ruby",
+    "kj_audio_jp": "Audio_JP",
+    "kj_audio_vn": "Audio_VN",
     "kj_note_ngan": 10,
     "kj_hoc_nhieu": 5,
     "dieu_kien": "(rated:1:1 or rated:1:2)",

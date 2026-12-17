@@ -66,6 +66,10 @@ _MAC_DINH = {
     "kj_expression": "Expression",
     "kj_note": "Note_",
     "kj_note_dang": "ruby",
+    # âm thanh tiếng Nhật / tiếng Việt của các từ đang ôn (ghi cùng Note_, theo thứ tự ô trên thẻ): tên trường, cùng
+    # tên ở note từ và note kanji; "" = không ghi trường đó
+    "kj_audio_jp": "Audio_JP",
+    "kj_audio_vn": "Audio_VN",
     # câu dài hơn n chữ trong Note_: chỉ lấy đoạn ngắn có chữ kanji (vế có chữ, rồi các cụm quanh chữ), tối
     # đa n chữ; 0 = chép nguyên câu (khoá cũ kj_note_cat bỏ)
     "kj_note_ngan": 10,
