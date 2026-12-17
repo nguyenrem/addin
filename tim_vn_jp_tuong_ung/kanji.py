@@ -1,4 +1,4 @@
-"""Thẻ kanji kèm thẻ từ, cho 3 tab tạo bộ thẻ lọc: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm.
+"""Thẻ kanji kèm thẻ từ, cho 2 tab tạo bộ thẻ lọc: Tạo thẻ mới, Tìm tương ứng.
 
 Mỗi note kanji là một chữ kanji duy nhất (loại thẻ kanji: LOAI_KANJI, JP_KJ = tag config tag_jp_kj). Thẻ kanji luôn là
 một bộ thẻ lọc riêng, không chung bộ với loại từ nào: khi ô tách có phần JP_KJ (vd JP_VN | VN_JP + JP_LS | JP_KJ),
@@ -9,7 +9,7 @@ hay đã học), trừ thẻ suspend/bury.
 Chữ của một note kanji: trường truong_kanji (chữ kanji đầu tiên trong đó), hoặc khi để trống / kiểu note không có
 trường đó: trường đầu tiên chỉ chứa đúng một chữ kanji, không có thì chữ kanji đầu tiên của trường sắp xếp.
 
-Điền thẻ kanji theo từ (config moi_dien_kj / tim_dien_kj / diem_dien_kj, ô "✎ KJ" cạnh ô tách): bộ thẻ lọc có thẻ
+Điền thẻ kanji theo từ (config moi_dien_kj / tim_dien_kj, ô "✎ KJ" cạnh ô tách): bộ thẻ lọc có thẻ
 kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tác:
 - Expression = âm của chữ trong các từ đã chọn, đưa về âm gốc, nối ・ (随分 -> 随[ずい]; 先生 + 生まれる -> 生[せい・う]);
   âm chỉ có ở các từ "Đã học nhiều" (dưới): phần mở rộng sau "｜", cũng nối ・ (着[つ・ちゃく｜き]);
@@ -24,7 +24,7 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
   có data-on = số lần ôn của từ (mẫu thẻ hiện số nhỏ ở góc ô); từ đọc theo cụm / bị biến âm: data-cum / data-bien
   (ô nền đỏ nhạt / cam, đứng đầu nhóm theo thứ tự đó, hai nhóm riêng); âm gốc của chữ trong từ: data-am (mẫu thẻ
   tô ô theo màu của âm; bấm âm trên Expression: chỉ hiện các từ đọc âm đó); note của từ: data-nid (mẫu thẻ bấm mở
-  Browser; chỉ ôn thẻ kanji: tab Tìm + Tạo (Nghe) xuất note JP_VN, tab Tìm tương ứng / Tìm theo điểm lấy thẻ từ, của
+  Browser; chỉ ôn thẻ kanji: tab Tìm + Tạo (Nghe) xuất note JP_VN, tab Tìm tương ứng lấy thẻ từ, của
   các từ nhóm "Đang ôn" thay thẻ kanji: tu_dang_on, tu_cua_kanji).
 - Audio_JP / Audio_VN (config kj_audio_jp / kj_audio_vn; ghi cùng Note_) = âm thanh tiếng Nhật / tiếng Việt của các từ
   đang ôn (khối đầu của Note_, không lấy nhóm "Đã học nhiều"), lấy ở trường cùng tên của note từ, theo đúng thứ tự ô
@@ -156,7 +156,7 @@ def tu_cua_kanji(c, nids_kj, cac_dich, ghep=True):
     """{nid note kanji: {loại: [nid note từ]}}: các từ nhóm "Đang ôn" của note kanji (tu_dang_on) đổi sang từng loại
     trong `cac_dich` (tag loại từ, vd JP_VN), giữ thứ tự, không trùng: từ thuộc loại đó thì lấy luôn; ghep: từ loại
     khác thì lấy note ghép cặp của nó ở loại đó theo truong_ghep (core.tim_ghi_chu_doi, như tab Tìm tương ứng), không
-    ghép được thì bỏ. Chỉ ôn thẻ kanji: tab Tìm + Tạo (Nghe), Tìm tương ứng, Tìm theo điểm lấy các từ này thay thẻ
+    ghép được thì bỏ. Chỉ ôn thẻ kanji: tab Tìm + Tạo (Nghe), Tìm tương ứng lấy các từ này thay thẻ
     kanji (thẻ kanji không có trong các loại từ)."""
     tu = tu_dang_on(c, nids_kj)
     loai = loai_cua_note(list({n for ds in tu.values() for n in ds}), cac_loai(c))
@@ -398,7 +398,7 @@ def goi_y(kem_):
 
 # ---------- điền thẻ kanji theo từ ----------
 
-# ô "✎ KJ" (config moi_dien_kj / tim_dien_kj / diem_dien_kj): (khoá, nhãn, chú thích)
+# ô "✎ KJ" (config moi_dien_kj / tim_dien_kj): (khoá, nhãn, chú thích)
 DIEN_KJ = (
     ("ca", "✎ KJ: Expression + Note_",
      "Bấm Build tạo bộ thẻ lọc có thẻ kanji xong thì ghi vào note kanji (một bước hoàn tác). Làm trống trường "

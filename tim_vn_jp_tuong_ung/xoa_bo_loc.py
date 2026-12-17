@@ -1,4 +1,4 @@
-"""Hộp "Xoá bộ thẻ lọc": liệt kê các bộ thẻ lọc add-on đã tạo, tích chọn rồi xoá (nút ở cả 4 tab).
+"""Hộp "Xoá bộ thẻ lọc": liệt kê các bộ thẻ lọc add-on đã tạo, tích chọn rồi xoá (nút ở cả 3 tab).
 
 Xoá bộ thẻ lọc không mất thẻ nào: thẻ về lại deck gốc với hạn ôn cũ (như nút Delete của Anki), hoàn tác được
 bằng Edit > Undo. Bộ thẻ lọc add-on đã tạo = mọi bộ thẻ lọc trong deck_bo_loc (deck_cha, kể cả trong deck chứa
@@ -34,6 +34,7 @@ from .hop_thoai_chung import cot_keo_duoc, deck_cha, doc_ten_bo_loc, du_ba_nut, 
 from .nhom_cau import DON, GHEP, KANJI, NhomCau, cap_nhat
 
 # nhiệm vụ trong tên bộ thẻ lọc (ten_bo_loc) -> tab tạo ra nó
+# "Điểm": bộ do tab Tìm theo điểm (đã gộp vào Tìm tương ứng) tạo, có thể còn
 TAB_CUA = {"Mới": "Tạo thẻ mới", "Tìm": "Tìm tương ứng", "Điểm": "Tìm theo điểm", "Nghe": "Tìm + Tạo (Nghe)"}
 _COT_TICH, _COT_TEN, _COT_TAB, _COT_SO, _COT_TAO = range(5)
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung_xoa_bo_loc"

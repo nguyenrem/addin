@@ -2,8 +2,8 @@
 Để trống `tag_jp_ls` thì bỏ loại JP_LS ở mọi tab.
 
 **tag_jp_kj** (mặc định `JP_KJ`): tag thẻ kanji, mỗi note một chữ kanji duy nhất. Thẻ kanji **luôn là một bộ thẻ
-lọc riêng**, không chung bộ với loại từ nào. Chọn kèm hay không ở ô tách cạnh nút "Tạo bộ thẻ lọc…" của 3 tab Tạo
-thẻ mới, Tìm tương ứng, Tìm theo điểm (`moi_tach`, `tim_tach`, `diem_tach`): mỗi cách chia các loại từ có 2 lựa
+lọc riêng**, không chung bộ với loại từ nào. Chọn kèm hay không ở ô tách cạnh nút "Tạo bộ thẻ lọc…" của 2 tab Tạo
+thẻ mới, Tìm tương ứng (`moi_tach`, `tim_tach`): mỗi cách chia các loại từ có 2 lựa
 chọn, không kèm hoặc kèm `| JP_KJ` (một bộ nữa), vd `JP_VN | VN_JP + JP_LS`, `JP_VN | VN_JP + JP_LS | JP_KJ`; gộp:
 `JP_VN + VN_JP + JP_LS`, `JP_VN + VN_JP + JP_LS | JP_KJ`.
 Kèm = lấy mọi chữ kanji (không trùng) trong các thẻ từ đã chọn, mọi loại (JP_VN, VN_JP, JP_LS; không cần có thẻ
@@ -24,8 +24,8 @@ Thẻ VN_KJ đã bỏ: config cũ có `tag_vn_kj` thì khoá đó và tag `VN_KJ
 trường đầu tiên chỉ chứa đúng một chữ kanji, không có thì chữ kanji đầu tiên của trường sắp xếp. Note không nhận ra
 chữ thì được đếm trong gợi ý của dòng tổng.
 
-**Điền thẻ kanji theo từ** — ô `✎ KJ` cạnh ô tách của 3 tab (`moi_dien_kj`, `tim_dien_kj`, `diem_dien_kj`,
-add-on tự lưu): `ca` = Expression + Note_ (mặc định), `expr`, `note`, `khong`. Tắt khi ô tách không kèm JP_KJ hoặc
+**Điền thẻ kanji theo từ** — ô `✎ KJ` cạnh ô tách của 2 tab (`moi_dien_kj`, `tim_dien_kj`, add-on
+tự lưu): `ca` = Expression + Note_ (mặc định), `expr`, `note`, `khong`. Tắt khi ô tách không kèm JP_KJ hoặc
 add-on Thẻ kanji (them_the_kanji, có dữ liệu âm KANJIDIC2) không bật. Bấm Build ở hộp tạo bộ xong mới ghi (huỷ =
 không ghi), một bước hoàn tác `Điền thẻ kanji theo từ`; dòng tổng / chú thích mục menu ghi trước số note sẽ đổi.
 Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), không tính note kanji.
@@ -91,7 +91,7 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   okurigana viết gộp trong furigana (`割引` わり) không phải biến âm.
 - **Số lần ôn** của mỗi từ (cả hai nhóm, cộng các thẻ JP_VN / VN_JP / JP_LS của từ đó, tính lúc lọc): dòng có
   `data-on="12"`, mẫu thẻ hiện số rất nhỏ, xám nhạt ở góc trên bên phải ô; từ chưa ôn lần nào thì không có số.
-- **Nhóm "Đã học nhiều"** (`kj_hoc_nhieu`, mặc định `5`; ô `★ học nhiều` cạnh ô ✎ KJ, chung cả 3 tab, add-on tự lưu;
+- **Nhóm "Đã học nhiều"** (`kj_hoc_nhieu`, mặc định `5`; ô `★ học nhiều` cạnh ô ✎ KJ, chung cả 2 tab, add-on tự lưu;
   `0` = tắt): Note_ thêm khối thứ hai `<div class="kj-tu kj-tu-nhieu">` = tối đa n từ có chữ đó **học nhiều lần
   nhất từ trước tới giờ**, trong cả bộ sưu tập (khác các từ ở trên: chỉ là các từ của bộ thẻ lọc, vd ôn hôm nay).
   - từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ), số lần ôn cộng lại (mọi lần bấm trả lời, kể
@@ -113,6 +113,20 @@ nhóm "Đang ôn" trong Note_ (✎ KJ ghi), làm thẻ gốc thêm: một loại
 (theo **truong_ghep**), "Mọi loại" thì từ làm gốc ở chính loại của nó. Ô gốc ghi chữ kanji, vd `一月 (JP_KJ: 一)`;
 Again / Hard / Điểm = của thẻ kanji (cao nhất) nếu cao hơn của chính từ đó; dòng tóm tắt ghi `Gồm 4 từ "Đang ôn" của
 3 thẻ JP_KJ`. Để trống điều kiện thì mọi thẻ đã là gốc, không thêm.
+
+**tim_thoi_gian**, **tim_ngay**, **tim_bam**, **tim_diem_tu**, **tim_diem_den**: hàng lọc của tab "Tìm tương ứng"
+(dưới các ô điều kiện; gộp từ tab "Tìm theo điểm" cũ), add-on tự lưu:
+`tim_thoi_gian` = ô `Đã ôn:`, chỉ lấy thẻ gốc đã ôn lúc nào, nối với các ô điều kiện bằng và: `hom_nay` (`rated:1`),
+`hom_qua` (`prop:rated=-1`), `n_ngay` = trong `tim_ngay` ngày qua, tính cả hôm nay (`rated:N`), `moi_luc` = mọi thẻ
+đã từng ôn (`-is:new`); Again / Hard / Điểm cũng chỉ tính các lần bấm trong khoảng đó. `""` (Không lọc, mặc định) =
+như trước: chỉ theo các ô điều kiện, Again / Hard / Điểm tính trong khoảng ngày của rated trong điều kiện.
+`tim_bam` = ô `Bấm:`, thẻ gốc có bấm nút nào trong khoảng ngày đó: `""` bất kỳ, `again_hard` = có Again hoặc Hard,
+`again` = có Again; từ "Đang ôn" của thẻ kanji: thẻ kanji bấm đúng nút.
+`tim_diem_tu` / `tim_diem_den` = ô `Điểm từ … đến …`: chỉ lấy thẻ gốc có Điểm (cột Điểm, của thẻ kanji nếu cao hơn)
+trong khoảng đó, tính cả hai đầu (`null` = 0 / không giới hạn). Nút bên phải chọn nhanh các khoảng của **nhom_xuat**
+và `Tất cả`, trong ngoặc = số thẻ gốc có điểm trong khoảng đó (đã lọc nút bấm). Gõ xong (Enter / rời ô) thì tìm lại.
+Dòng tóm tắt ghi vd `Lọc có Again, điểm 2–∞ (hôm nay): bỏ 12 thẻ gốc.` Config cũ có các khoá `diem_…` (tab Tìm theo
+điểm) được tự xoá.
 
 **dieu_kien_them**: các ô điều kiện thêm (nút "+ Thêm điều kiện"), mỗi ô `["and" hoặc "or", điều kiện]`, vd
 `[["and", "tag:N2"], ["or", "rated:1:1"]]`. Gộp từ trên xuống, mỗi ô nối với cả phần phía trên nó:
@@ -182,23 +196,6 @@ thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lầ
 Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
 bộ thứ hai không tạo. Add-on tự lưu.
 
-**diem_…**: tab "Tìm theo điểm" (cùng các dòng `moi_dong`, cũng gom vào một bộ thẻ lọc), add-on tự lưu:
-`diem_thoi_gian` = lấy thẻ đã ôn lúc nào: `hom_nay` (`rated:1`), `hom_qua` (`prop:rated=-1`), `n_ngay` = trong
-`diem_ngay` ngày qua, tính cả hôm nay (`rated:N`), hoặc `moi_luc` = mọi thẻ đã từng ôn (`-is:new`, như "Tất cả thẻ"
-nhưng bỏ thẻ mới: thẻ mới chưa có điểm); điểm cũng chỉ tính các lần bấm trong khoảng đó. Trống = theo `diem_ngay`
-(config cũ: 1 = hôm nay);
-`diem_bam` = nút đã bấm trong khoảng đó (ô `Bấm:`): `""` bất kỳ, `again_hard` = có Again hoặc Hard (hôm nay:
-`(rated:1:1 or rated:1:2)`), `again` = có Again (`rated:1:1`); cùng ô ngày là đủ các mẫu điều kiện của tab Tìm tương
-ứng (Again/Hard hôm nay, Again hôm qua, Again/Hard 7 ngày qua…). Tên bộ thẻ lọc ghi kèm, vd `Điểm Again ≥3 hôm qua`;
-`diem_dieu_kien` = điều kiện thêm (không bắt buộc); `diem_tu` / `diem_den` = khoảng điểm (`null` = 0 / không giới hạn),
-điểm tính riêng từng thẻ theo công thức ở **nhom_xuat**; `diem_thu_tu`: `diem` (điểm cao trước) hoặc như `moi_thu_tu`;
-`diem_loai` = các ô tích "Loại" của tab này: `[]` = mọi loại, hoặc vd `["JP_VN", "JP_LS"]` (chỉ lấy các loại đó, cột
-loại khác bị ẩn); `diem_so_luong`, `diem_lay_het`, `diem_tach`: như `moi_so_luong`, `moi_lay_het`, `moi_tach` (dòng
-của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
-Chỉ ôn thẻ kanji vẫn tìm được: thẻ JP_KJ đã ôn trong khoảng ngày, bấm đúng nút, thoả `diem_dieu_kien`, thay bằng thẻ
-các từ "Đang ôn" trong Note_ (từ loại khác lấy note ghép cặp) thuộc dòng / loại, trừ suspend/bury; điểm = điểm thẻ
-kanji (cao nhất) nếu cao hơn điểm của chính thẻ từ. Bên phải ô thứ tự ghi vd `Gồm 12 thẻ từ của thẻ JP_KJ`.
-
 **on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm
 tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, Tự gõ điều kiện): chọn là
 lọc luôn. Để trống = tất cả thẻ. Cột Again / Hard / Điểm đếm các lần bấm trong khoảng ngày của rated trong điều kiện;
@@ -229,13 +226,13 @@ thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ 
 
 Tên bộ thẻ lọc tạo ra = `<loại>_<nhiệm vụ>_<giờ tạo>`: loại = tên ngắn các loại trong bộ (JP = JP_VN, VN = VN_JP,
 LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `KJ`); nhiệm vụ = tab tạo ra nó: `Mới` (Tạo thẻ mới), `Tìm` (Tìm tương ứng),
-`Điểm` (Tìm theo điểm), `Nghe` (Tìm + Tạo (Nghe)). Vd `JP+VN+LS_Mới_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
+`Nghe` (Tìm + Tạo (Nghe)); bộ cũ của tab Tìm theo điểm (đã gộp vào Tìm tương ứng): `Điểm`. Vd `JP+VN+LS_Mới_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
 `JP_Mới_08:30`, `VN+LS_Mới_08:30`, `KJ_Mới_08:30`; `VN_Tìm_22:05`, `JP+VN_Tìm_22:05` (JP_VN gốc + VN_JP tương ứng),
-`JP_Điểm_21:10`, `JP+VN+LS_Nghe_22:00`. Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
+`JP+VN+LS_Nghe_22:00`. Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
 thẻ VN_JP), nên các nhóm câu của một lần tạo cùng tên. Tab Nghe: thẻ không phải thẻ từ (vd ngữ pháp) thành bộ
 `Khác_Nghe_22:00`. Tạo 2 lần trong cùng một phút thì Anki thêm `+` vào tên trùng.
 
-**nhom_cau_deck** (mặc định `["漢字_語彙", "長文"]`): thẻ JP_VN / VN_JP / JP_LS (cả 4 tab) chia tiếp 2 nhóm câu, mỗi
+**nhom_cau_deck** (mặc định `["漢字_語彙", "長文"]`): thẻ JP_VN / VN_JP / JP_LS (cả 3 tab) chia tiếp 2 nhóm câu, mỗi
 nhóm một deck chứa trong **deck_bo_loc**: `漢字_語彙` = từ, câu đơn; `長文` = câu ghép. Trong mỗi deck chứa vẫn tách như
 ô tách, vd `Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30`, `…::漢字_語彙::VN+LS_Mới_08:30`, `…::長文::JP_Mới_08:30`,
 `…::長文::VN+LS_Mới_08:30`. Thẻ không phải thẻ từ (tab Nghe, vd thẻ ngữ pháp) nằm thẳng trong deck_bo_loc. `[]` = tắt.
@@ -264,7 +261,7 @@ Note cùng câu (JP_VN, VN_JP, JP_LS cùng chữ ở truong_tu) luôn chung nhó
 - bộ tạo trước khi có nhóm câu (thẳng trong deck_bo_loc) được chia vào 2 deck chứa.
 Thẻ không đổi lịch ôn; bộ tự đặt tên khác, deck ngoài deck_bo_loc không bị đụng. Hoàn tác: Edit > Undo.
 
-**Xoá bộ thẻ lọc…** (nút ở cả 4 tab): liệt kê các bộ thẻ lọc trong **deck_bo_loc** (cả trong deck chứa nhóm câu / kanji, và
+**Xoá bộ thẻ lọc…** (nút ở cả 3 tab): liệt kê các bộ thẻ lọc trong **deck_bo_loc** (cả trong deck chứa nhóm câu / kanji, và
 bộ thẻ lọc ở nơi khác có tên kiểu trên, vd tạo trước khi có deck_bo_loc), cột Tab = tab đã tạo, Số thẻ (0 = đã học
 hết), Tạo lúc; các bộ của tab đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ;
 hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không bao giờ bị liệt kê.
@@ -318,4 +315,4 @@ chuột phải > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện c
   - Chỉ một dòng, không lựa chọn: từng chỗ trống. `V-可能形 + ようになる` -> `V-可能形`; `まだ + …ていません` -> không có.
   - Mỗi biến thể tối đa 12 ký tự (không tính khoảng trắng, chú thích trong ngoặc); xếp theo thứ tự trong mẫu.
 
-Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm theo điểm, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+Dùng: menu **JP_VN** > "Tạo bộ thẻ lọc..." (3 tab: Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.

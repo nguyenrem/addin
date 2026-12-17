@@ -47,14 +47,13 @@ from aqt.qt import (
     qconnect,
 )
 from aqt.theme import theme_manager
-from aqt.utils import showWarning, tooltip
+from aqt.utils import showWarning
 
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import (
     MOI_LOAI,
     cac_loai,
     cot_keo_duoc,
-    loai_da_luu,
     luu_cot,
     tao_nhieu_bo_loc,
     ten_bo_loc,
@@ -161,42 +160,6 @@ def _vi_tri_tach(da_luu, cac):
     return 0
 
 
-class ChonLoai(QWidget):
-    """Hàng ô tích chọn các loại hiện trong bảng; luôn chọn ít nhất một loại. Phát doi khi đổi."""
-
-    doi = pyqtSignal()
-
-    def __init__(self, cac, da_luu):
-        super().__init__()
-        self.cac = cac
-        dang_chon = loai_da_luu(da_luu, cac)
-        hang = QHBoxLayout(self)
-        hang.setContentsMargins(0, 0, 0, 0)
-        self.o = {}
-        for l in cac:
-            o = QCheckBox(l)
-            o.setChecked(l in dang_chon)
-            qconnect(o.toggled, lambda bat, l=l: self._doi(l, bat))
-            hang.addWidget(o)
-            self.o[l] = o
-
-    def _doi(self, l, bat):
-        if not bat and not self.chon():  # bỏ nốt loại cuối cùng: không cho, tích lại
-            self.o[l].blockSignals(True)
-            self.o[l].setChecked(True)
-            self.o[l].blockSignals(False)
-            return
-        self.doi.emit()
-
-    def chon(self):
-        return [l for l in self.cac if self.o[l].isChecked()]
-
-    def luu(self):
-        """Giá trị lưu config: [] = mọi loại (sau này thêm loại mới cũng hiện), hoặc list loại đang chọn."""
-        chon = self.chon()
-        return [] if len(chon) == len(self.cac) else chon
-
-
 class ChonGoc(QWidget):
     """Hàng "Từ thẻ [loại ▾]  → kèm thẻ tương ứng: ☑ … ☑ …" của tab Tạo thẻ mới, như tab Tìm tương ứng. Bảng chọn thẻ
     của loại gốc (Mọi loại: chọn chung mọi loại); mỗi thẻ đã chọn kèm thẻ cùng câu (TheTuongUng) của các loại tích ở
@@ -280,7 +243,7 @@ class ChonGoc(QWidget):
 class ChonTach(QComboBox):
     """Ô chọn cách tạo bộ thẻ lọc (cach_tach), đặt cạnh nút tạo: gộp mọi thẻ từ vào một bộ hay tách theo loại thành
     nhiều bộ (mỗi phần ngăn bởi | là một bộ), có kèm thẻ kanji không (JP_KJ: luôn một bộ riêng).
-    loai: các loại từ; da_luu: giá trị config (moi_tach / diem_tach / tim_tach); kanji: [kanji.KanjiKem];
+    loai: các loại từ; da_luu: giá trị config (moi_tach / tim_tach); kanji: [kanji.KanjiKem];
     nguon: thẻ kanji lấy chữ từ đâu (để chú thích); nhom_cau: nhom_cau.NhomCau (chú thích chia nhóm câu), None = không."""
 
     def __init__(self, loai, da_luu, kanji=(), nguon="các thẻ đã chọn", nhom_cau=None):
@@ -341,7 +304,7 @@ class ChonTach(QComboBox):
 
 class SoHocNhieu(QSpinBox):
     """Ô "★ học nhiều" cạnh ô ✎ KJ (config kj_hoc_nhieu): Note_ thẻ kanji thêm nhóm "Đã học nhiều" = n từ có chữ đó
-    học nhiều lần nhất từ trước tới giờ (kanji._hoc_nhieu); 0 = tắt. Một số chung cho 3 tab: đổi ở một tab thì ô của
+    học nhiều lần nhất từ trước tới giờ (kanji._hoc_nhieu); 0 = tắt. Một số chung cho 2 tab: đổi ở một tab thì ô của
     các tab khác trong cùng cửa sổ theo, rồi lưu config (luu: hàm lưu config của cửa sổ). khi_doi(hàm): gọi sau mỗi
     lần đổi (tab làm mới dòng tổng)."""
 
@@ -358,7 +321,7 @@ class SoHocNhieu(QSpinBox):
             "giờ (cả bộ sưu tập), ngoài các từ của bộ thẻ lọc (nhóm \"Đang ôn\").\n"
             "Số lần học = mọi lần bấm trả lời, cộng các thẻ JP_VN / VN_JP / JP_LS của cùng một từ. Không lấy từ mới "
             "hoàn toàn (chưa học lần nào), từ mọi thẻ đều suspend. Câu dài chỉ lấy vế có chữ.\n"
-            "Số = tối đa mỗi chữ kanji; 0 = tắt. Chung cho cả 3 tab."
+            "Số = tối đa mỗi chữ kanji; 0 = tắt. Chung cho cả 2 tab."
         )
         qconnect(self.valueChanged, self._doi_so)
 
@@ -381,8 +344,7 @@ class SoHocNhieu(QSpinBox):
 
 class ChonDienKJ(QComboBox):
     """Ô "✎ KJ" cạnh ô tách (kanji.DIEN_KJ): khi bộ thẻ lọc có thẻ kanji đã tạo (bấm Build), điền Expression / Note_
-    của thẻ kanji theo các từ đã chọn (kanji.ham_dien). da_luu: giá trị config (moi_dien_kj / tim_dien_kj /
-    diem_dien_kj). Tắt khi ô tách không kèm thẻ kanji, hoặc add-on Thẻ kanji (dữ liệu âm KANJIDIC2) không bật.
+    của thẻ kanji theo các từ đã chọn (kanji.ham_dien). da_luu: giá trị config (moi_dien_kj / tim_dien_kj). Tắt khi ô tách không kèm thẻ kanji, hoặc add-on Thẻ kanji (dữ liệu âm KANJIDIC2) không bật.
     hoc_nhieu: ô SoHocNhieu đặt ngay sau ô này (tab tự thêm vào hàng nút); chỉ bật khi ô này bật và có ghi Note_."""
 
     def __init__(self, da_luu, hoc_nhieu=None):
@@ -644,8 +606,7 @@ class BangChon(QWidget):
     so_luong: {nhóm: số thẻ lấy}; dong: [(nhóm, câu tìm)]; loai: mọi loại theo thứ tự config;
     tim(câu tìm của dòng, loại hoặc list loại) -> câu tìm của ô; xep(cids) -> cids theo thứ tự chọn;
     luu() lưu config; ten_bo: nhiệm vụ trong tên bộ lọc (hop_thoai_chung.VIEC, vd "Mới"); lay_het: [nhóm] đang
-    tích lấy hết (mọi thẻ của nhóm, bỏ qua số); khoa_cot: khoá lưu độ rộng cột; mo_theo_cid: nháy đúp mở
-    đúng các thẻ đã đếm (khi số đếm đã qua lọc mà câu tìm không có, vd lọc theo điểm) thay vì câu tìm;
+    tích lấy hết (mọi thẻ của nhóm, bỏ qua số); khoa_cot: khoá lưu độ rộng cột;
     tach() -> [[loại]] hoặc None: tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại (cach_tach), None = một bộ;
     kanji() -> [kanji.KanjiKem] các loại thẻ kanji đang kèm: thẻ kanji của các chữ kanji trong thẻ đã chọn, mỗi
     loại một bộ riêng; dien_kj() -> khoá ô ✎ KJ (kanji.DIEN_KJ): điền thẻ kanji theo từ khi bộ thẻ kanji đã tạo,
@@ -656,7 +617,7 @@ class BangChon(QWidget):
     Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
 
     def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
-                 khoa_cot="chon_moi_gop", mo_theo_cid=False, tach=None, kanji=None, dien_kj=None, nhom_cau=None,
+                 khoa_cot="chon_moi_gop", tach=None, kanji=None, dien_kj=None, nhom_cau=None,
                  kem=None, loai_kem=None):
         super().__init__()
         self.dien_kj = dien_kj
@@ -670,7 +631,7 @@ class BangChon(QWidget):
         self.loai = loai
         self.hien = list(loai)  # loại đang hiện; chỉ lấy thẻ của các loại này
         self.tim, self.xep, self.ten_bo, self.tach, self.kanji = tim, xep, ten_bo, tach, kanji
-        self.khoa_cot, self.mo_theo_cid = khoa_cot, mo_theo_cid
+        self.khoa_cot = khoa_cot
         self.cids = {}  # (nhóm, loại) -> [cid] có sẵn; {} = chưa đếm
         self.thu_hang = {}  # cid -> thứ hạng khi chọn (theo xep, chung mọi nhóm và loại)
         self.o_so = {}  # nhóm -> QSpinBox số thẻ lấy
@@ -1084,14 +1045,7 @@ class BangChon(QWidget):
             l = self.loai[j]
         else:  # cột Nhóm, Tổng: mọi loại đang hiện
             l = self.hien[0] if len(self.hien) == 1 else list(self.hien)
-        if not (self.mo_theo_cid and self.cids):
-            _browser(self.tim(self.tim_dong[tag], l))
-            return
-        cids = list(dict.fromkeys(cid for x in _ds_loai(l) for cid in self.cids.get((tag, x), [])))
-        if cids:
-            _browser(f"cid:{','.join(map(str, cids))}")
-        else:
-            tooltip("Không có thẻ nào.", parent=self)
+        _browser(self.tim(self.tim_dong[tag], l))
 
 
 class TabTheMoi(QWidget):

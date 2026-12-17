@@ -75,15 +75,6 @@ def chia_theo_tach(ids, loai_cua, tach):
     return [(p, ds) for p, ds in zip(tach, phan) if ds]
 
 
-def loai_da_luu(gia_tri, cac):
-    """Các loại đang hiện, từ config (diem_loai): [] hoặc "" = mọi loại; list tag; một tag
-    (config cũ). Không còn loại nào hợp lệ thì hiện mọi loại."""
-    if isinstance(gia_tri, str):
-        gia_tri = [gia_tri] if gia_tri else []
-    chon = [l for l in cac if l in (gia_tri or [])]
-    return chon or list(cac)
-
-
 class ChonDieuKien(QComboBox):
     """Ô chọn mẫu điều kiện (DIEU_KIEN_SAN + "Tự gõ điều kiện") gắn với ô gõ `o_dk`: chọn mẫu thì điền câu tìm vào ô
     gõ rồi gọi khi_chon() (tìm / lọc lại); chọn "Tự gõ" thì đưa con trỏ vào ô gõ; gõ tay thì ô chọn tự theo (câu
