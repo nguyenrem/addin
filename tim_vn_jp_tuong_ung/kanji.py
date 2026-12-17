@@ -28,7 +28,8 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
 - Audio_JP / Audio_VN (config kj_audio_jp / kj_audio_vn; ghi cùng Note_) = âm thanh tiếng Nhật / tiếng Việt của các từ
   đang ôn (khối đầu của Note_, không lấy nhóm "Đã học nhiều"), lấy ở trường cùng tên của note từ, theo đúng thứ tự ô
   trên thẻ (theo_tu.o_tren_the: ô đặc biệt đứng đầu); ô gộp nhiều note: note đầu tiên có âm thanh; không lặp lại.
-  Mẫu thẻ: mặt trước phát Audio_JP, mặt sau Audio_VN.
+  Âm của mỗi ô bọc trong <span data-nid> như dòng Note_ (mẫu thẻ tô nút phát theo màu ô). Mẫu thẻ: mặt trước phát
+  Audio_JP, mặt sau Audio_VN.
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
 import html
@@ -522,16 +523,21 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
                 so_note += 1
         if am_tu and cac_am_thanh:
             # Audio_JP / Audio_VN: làm trống rồi ghi các thẻ âm thanh của các từ đang ôn (tu1, như khối đầu Note_), ô
-            # theo thứ tự trên thẻ; ô gộp nhiều note: note đầu tiên có âm thanh ở trường đó; không lặp lại
+            # theo thứ tự trên thẻ; ô gộp nhiều note: note đầu tiên có âm thanh ở trường đó; không lặp lại. Âm của mỗi ô
+            # bọc trong <span data-nid> (như dòng Note_): nút phát không mang tên file, mẫu thẻ dựa vào đó tô nút theo
+            # màu ô (màu âm)
             cac_o = o_tren_the(tu1, nids1, ch)
             doi_am = False
             for i_a, ten_a, j in cac_am_thanh:  # j: chỉ số trong k.kj_audio (0 tiếng Nhật, 1 tiếng Việt)
-                ds = []
+                da, phan = set(), []
                 for o in cac_o:
                     a = next((am_tu[n][j] for n in o.nids if n in am_tu and am_tu[n][j]), ())
-                    ds += [x for x in a if x not in ds]
-                if i_a < len(cac) and "".join(ds) != cac[i_a]:
-                    moi[ten_a] = "".join(ds)
+                    a = [x for x in dict.fromkeys(a) if x not in da]
+                    if a:
+                        da.update(a)
+                        phan.append(f'<span data-nid="{",".join(str(n) for n in o.nids)}">{"".join(a)}</span>')
+                if i_a < len(cac) and "".join(phan) != cac[i_a]:
+                    moi[ten_a] = "".join(phan)
                     doi_am = True
             so_am += doi_am
         if moi:

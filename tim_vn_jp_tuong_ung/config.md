@@ -51,7 +51,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   (khối đầu của Note_; không lấy nhóm "Đã học nhiều"), lấy ở trường cùng tên của note từ, **đúng thứ tự ô trên
   thẻ**: trái sang phải, trên xuống dưới, kể cả cách xếp ô đặc biệt (đọc theo cụm, rồi biến âm, đứng đầu khối);
   ô gộp nhiều note (JP_VN + VN_JP của cùng một từ): note đầu tiên có âm thanh; tệp đã có thì không lặp lại. Mẫu thẻ
-  JP_KJ: mặt trước phát Audio_JP, mặt sau Audio_VN (mỗi từ một nút tròn nhỏ, bấm nghe lại).
+  JP_KJ: mặt trước phát Audio_JP, mặt sau Audio_VN (mỗi từ một nút tròn như JP-VN, bấm nghe lại). Âm của mỗi ô bọc
+  trong `<span data-nid>` như dòng Note_: mẫu thẻ tô nút phát theo màu ô (màu âm, đỏ nhạt / cam của ô đặc biệt).
 - **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_, Audio_JP / Audio_VN theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
   chữ tự gõ trong Note_). Note kanji không có từ nào trong bộ thẻ lọc thì không đổi, giữ đến lần lọc sau.
 - **Câu trong Note_: đoạn gợi ý ngắn** (`kj_note_ngan`, mặc định `10`; thay khoá cũ `kj_note_cat`): Expression của

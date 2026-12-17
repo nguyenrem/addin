@@ -21,7 +21,8 @@ kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<n
 長文::VN+LS_Mới_08:30, JP_KJ::KJ_Mới_08:30. Gắn tag sau khi tạo, bộ tạo bằng bản trước: JP_VN > "Cập nhật nhóm câu
 của bộ thẻ lọc..." (hoặc nút trong hộp Xoá) đưa thẻ về đúng nhóm, bộ về đúng tên, đúng deck chứa.
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
-gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc.
+gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc. Mặt trước: pycmd("kjtu:j:<nid>", cb)
+-> trả trường của note gốc, mẫu thẻ tự hiện khung xem trước (chỉ phần tiếng Nhật, chữ của thẻ ẩn).
 Nút "Sinh thẻ" (thanh menu chính, ngay sau menu JP_VN; sinh_the): thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
 câu (chép từ note có sẵn của câu) và note JP_KJ cho chữ kanji chưa có thẻ, xem trước rồi mới ghi, một bước hoàn tác.
 Browser có nút "Sinh thẻ" như thế (thanh menu, trước Help; chuột phải > "Sinh thẻ cho note đã chọn"): chỉ các câu có
@@ -330,14 +331,24 @@ def _them_menu():
 def _mo_the_goc(handled, message, context):
     """Mẫu thẻ JP_KJ: bấm một dòng Note_ (<span data-nid> do ✎ KJ ghi) -> pycmd("kjtu:<nid>,<nid>") -> cửa sổ Preview
     hiện thẻ gốc (xem_the_goc); Shift + bấm -> pycmd("kjtu:b:<nid>,…") -> mở Browser tìm các note đó. Note đã bị
-    xoá: báo, không mở."""
+    xoá: báo, không mở. Mặt trước: pycmd("kjtu:j:<nid>,…", cb) -> trả [{noteId, fieldsData}] (cùng dạng AnkiDroid
+    ankiSearchCard) theo thứ tự nid, note đã xoá thì bỏ; mẫu thẻ tự hiện khung xem trước (không lộ đáp án)."""
     if not isinstance(message, str) or not message.startswith("kjtu:"):
         return handled
     phan = message[5:]
-    mo_browser = phan.startswith("b:")
-    nids = [int(n) for n in phan[2 if mo_browser else 0:].split(",") if n.strip().isdigit()]
+    kieu = phan[0] if phan[1:2] == ":" and phan[:1] in ("b", "j") else ""
+    nids = [int(n) for n in phan[2 if kieu else 0:].split(",") if n.strip().isdigit()]
     if mw.col is None or not nids:
-        return (True, None)
+        return (True, [] if kieu == "j" else None)
+    if kieu == "j":
+        ds = []
+        for nid in dict.fromkeys(nids):
+            try:
+                ds.append({"noteId": nid, "fieldsData": dict(mw.col.get_note(nid).items())})
+            except Exception:  # note đã bị xoá
+                pass
+        return (True, ds)
+    mo_browser = kieu == "b"
     from anki.utils import ids2str
     from aqt.utils import tooltip
 
