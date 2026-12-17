@@ -30,7 +30,7 @@ from aqt.qt import (
 from aqt.theme import theme_manager
 from aqt.utils import restoreGeom, saveGeom, tooltip
 
-from .hop_thoai_chung import cot_keo_duoc, deck_cha, doc_ten_bo_loc, luu_cot
+from .hop_thoai_chung import cot_keo_duoc, deck_cha, doc_ten_bo_loc, du_ba_nut, luu_cot
 from .nhom_cau import DON, GHEP, KANJI, NhomCau, cap_nhat
 
 # nhiệm vụ trong tên bộ thẻ lọc (ten_bo_loc) -> tab tạo ra nó
@@ -76,6 +76,7 @@ class HopThoaiXoaBoLoc(QDialog):
 
     def __init__(self, parent, dau_ten):
         super().__init__(parent)
+        du_ba_nut(self)
         from .tab_the_moi import _DauCot, _o_giua  # nạp ở đây: tab_the_moi cũng nạp module này
 
         self._o_giua = _o_giua

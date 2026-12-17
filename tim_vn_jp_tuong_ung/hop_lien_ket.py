@@ -37,7 +37,7 @@ from aqt.qt import (
 from aqt.utils import restoreGeom, restoreSplitter, saveGeom, saveSplitter, tooltip
 
 from . import ngu_phap
-from .hop_thoai_chung import cot_keo_duoc, luu_cot, mo_browser
+from .hop_thoai_chung import cot_keo_duoc, du_ba_nut, luu_cot, mo_browser
 
 _TEN = "tim_vn_jp_tuong_ung_lien_ket"  # khoá lưu kích thước cửa sổ, chỗ chia đôi
 CHON, CHUA, MOI = "chon", "chua", "moi"  # nguồn danh sách câu
@@ -116,6 +116,7 @@ gui_hooks.operation_did_execute.append(_khi_doi)
 class HopLienKet(QDialog):
     def __init__(self, c, parent):
         super().__init__(parent)
+        du_ba_nut(self)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.c = c
         self.du = None  # DuLieu đang hiện

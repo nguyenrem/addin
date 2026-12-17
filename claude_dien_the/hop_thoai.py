@@ -10,7 +10,7 @@ import threading
 import time
 
 from anki.errors import NotFoundError
-from anki.utils import ids2str
+from anki.utils import ids2str, is_win
 from aqt import mw
 from aqt.operations.note import update_notes
 from aqt.qt import (
@@ -272,9 +272,29 @@ def _kiem_tra_tai_khoan(api_key):
     return nguon, ai, ok, ly_do
 
 
+def du_ba_nut(hop):
+    """Thanh tiêu đề đủ 3 nút: thu nhỏ, phóng to, đóng. Gọi trong __init__, trước lần hiện đầu.
+
+    Hộp có cha trên Windows không có nút ở thanh tác vụ: thu nhỏ thì co thành thanh tí hon ở góc dưới trái
+    màn hình. Thêm WS_EX_APPWINDOW trước khi hiện ⇒ thu xuống thanh tác vụ như cửa sổ thường.
+    """
+    hop.setWindowFlags(hop.windowFlags() | Qt.WindowType.WindowMinMaxButtonsHint)
+    if not is_win or hop.parent() is None:
+        return
+    import ctypes
+
+    u = ctypes.WinDLL("user32")  # bản riêng: đặt argtypes không ảnh hưởng chỗ khác dùng windll.user32
+    u.GetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    u.GetWindowLongPtrW.restype = ctypes.c_ssize_t
+    u.SetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
+    h = int(hop.winId())  # tạo cửa sổ ngay; sau đó không đổi cờ nữa: đổi cờ là tạo lại cửa sổ, mất kiểu này
+    u.SetWindowLongPtrW(h, -20, u.GetWindowLongPtrW(h, -20) | 0x40000)  # GWL_EXSTYLE |= WS_EX_APPWINDOW
+
+
 class HopThoaiClaude(QDialog):
     def __init__(self, browser, nids, cau_hinh, luu_cau_hinh):
         super().__init__(browser)
+        du_ba_nut(self)
         self.nids = list(nids)
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh

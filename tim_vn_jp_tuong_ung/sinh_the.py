@@ -48,7 +48,7 @@ from aqt.theme import theme_manager
 from aqt.utils import restoreGeom, saveGeom, tooltip
 
 from .core import chia_cau
-from .hop_thoai_chung import cac_loai, chu_thuan, cot_keo_duoc, luu_cot, mo_browser
+from .hop_thoai_chung import cac_loai, chu_thuan, cot_keo_duoc, du_ba_nut, luu_cot, mo_browser
 from .kanji import KanjiKem, addon_the_kanji
 
 TEN_HOAN_TAC = "Sinh thẻ"
@@ -352,6 +352,7 @@ class HopThoaiSinhThe(QDialog):
 
     def __init__(self, parent, c, kh):
         super().__init__(parent)
+        du_ba_nut(self)
         from .tab_the_moi import _DauCot, _o_giua  # nạp ở đây như xoa_bo_loc
 
         self._DauCot, self._o_giua = _DauCot, _o_giua

@@ -32,6 +32,8 @@ from aqt.qt import (
 )
 from aqt.utils import showWarning
 
+from .hop_thoai import du_ba_nut
+
 _THU_MUC = os.path.dirname(os.path.abspath(__file__))
 ANT = os.path.join(_THU_MUC, "bin", "ant.exe" if os.name == "nt" else "ant")
 _KHONG_CUA_SO = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # không bật cửa sổ đen trên Windows
@@ -159,6 +161,7 @@ def _giai_thich(nhat_ky):
 class HopThoaiDangNhap(QDialog):
     def __init__(self, parent, ly_do=""):
         super().__init__(parent)
+        du_ba_nut(self)
         self.tt = _TrangThai()
         self.proc = None
         self.url = ""

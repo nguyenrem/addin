@@ -43,7 +43,7 @@ from .hop_thoai_chung import MOI_LOAI as _MOI_LOAI
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai
-from .hop_thoai_chung import ChonDieuKien, vua_tieu_de
+from .hop_thoai_chung import ChonDieuKien, du_ba_nut, vua_tieu_de
 from .kanji import cac_kanji, ham_dien, ke_hoach, kem, tom_tat, xem_truoc
 from .kanji import goi_y as goi_y_kanji
 from .loc_theo_diem import HopThoaiLocTheoDiem
@@ -108,6 +108,7 @@ def _so_the(nids):
 class HopThoaiTimThe(QDialog):
     def __init__(self, cau_hinh, luu_cau_hinh):
         super().__init__(mw)
+        du_ba_nut(self)
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh
         self.cac_loai = cac_loai(cau_hinh)

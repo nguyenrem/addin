@@ -18,7 +18,7 @@ from aqt.qt import (
     qconnect,
 )
 
-from .hop_thoai_chung import CONG_THUC
+from .hop_thoai_chung import CONG_THUC, du_ba_nut
 from .tab_on_hom_nay import _chu_so, _so
 
 
@@ -31,6 +31,7 @@ class HopThoaiLocTheoDiem(QDialog):
 
     def __init__(self, parent, diem, cap, ten_goc, dich, khoang, pham_vi, xem_kanji=None):
         super().__init__(parent)
+        du_ba_nut(self)
         self.diem, self.cap, self.ten_goc, self.dich = diem, cap, ten_goc, dich
         self.xem_kanji = xem_kanji
         self.ket_qua = None  # khi bấm Tạo: [nid lấy]
