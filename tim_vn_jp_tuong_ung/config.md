@@ -53,6 +53,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   ô gộp nhiều note (JP_VN + VN_JP của cùng một từ): note đầu tiên có âm thanh; tệp đã có thì không lặp lại. Mẫu thẻ
   JP_KJ: mặt trước phát Audio_JP, mặt sau Audio_VN (mỗi từ một nút tròn như JP-VN, bấm nghe lại). Âm của mỗi ô bọc
   trong `<span data-nid>` như dòng Note_: mẫu thẻ tô nút phát theo màu ô (màu âm, đỏ nhạt / cam của ô đặc biệt).
+  Giữa hai âm liền nhau: âm im lặng `_kj_im.wav` (0,5 giây, add-on tự ghi vào media; mẫu thẻ ẩn nút của nó) để Anki
+  tự phát ngắt từng từ. Mẫu thẻ cũng dùng âm này để dừng hẳn âm Anki đang phát khi khung xem trước (bấm ô từ) phát âm.
 - **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_, Audio_JP / Audio_VN theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
   chữ tự gõ trong Note_). Note kanji không có từ nào trong bộ thẻ lọc thì không đổi, giữ đến lần lọc sau.
 - **Câu trong Note_: đoạn gợi ý ngắn** (`kj_note_ngan`, mặc định `10`; thay khoá cũ `kj_note_cat`): Expression của

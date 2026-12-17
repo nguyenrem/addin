@@ -29,14 +29,16 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
 - Audio_JP / Audio_VN (config kj_audio_jp / kj_audio_vn; ghi cùng Note_) = âm thanh tiếng Nhật / tiếng Việt của các từ
   đang ôn (khối đầu của Note_, không lấy nhóm "Đã học nhiều"), lấy ở trường cùng tên của note từ, theo đúng thứ tự ô
   trên thẻ (theo_tu.o_tren_the: ô đặc biệt đứng đầu); ô gộp nhiều note: note đầu tiên có âm thanh; không lặp lại.
-  Âm của mỗi ô bọc trong <span data-nid> như dòng Note_ (mẫu thẻ tô nút phát theo màu ô). Mẫu thẻ: mặt trước phát
-  Audio_JP, mặt sau Audio_VN.
+  Âm của mỗi ô bọc trong <span data-nid> như dòng Note_ (mẫu thẻ tô nút phát theo màu ô). Giữa hai âm liền nhau: âm
+  im lặng TEP_IM (0,5 giây, <span class="kj-im">; mẫu thẻ ẩn nút phát của nó) để Anki tự phát ngắt từng từ. Mẫu thẻ:
+  mặt trước phát Audio_JP, mặt sau Audio_VN.
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
 import html
 import importlib
 import inspect
 import re
+import struct
 import unicodedata
 from typing import NamedTuple
 
@@ -52,6 +54,25 @@ from .hop_thoai_chung import cac_loai, loai_cua_note, ten_loai
 _RE_KANJI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f]")
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_AM_THANH = re.compile(r"\[sound:[^\]]+\]")
+# Âm im lặng (file trong media, add-on tự ghi): xen giữa các âm Audio_JP / Audio_VN của thẻ kanji; mẫu thẻ JP-KJ cũng có
+# một thẻ âm này (ẩn) để dừng âm Anki đang phát khi khung xem trước phát âm (Anki bỏ cả hàng đang phát để phát nó).
+# Tên bắt đầu bằng "_": Check Media không coi là file thừa.
+TEP_IM = "_kj_im.wav"
+_IM = f'<span class="kj-im">[sound:{TEP_IM}]</span>'
+
+
+def _wav_im(giay=0.5, tan_so=8000):
+    """File WAV im lặng: PCM 16 bit, một kênh."""
+    du = bytes(int(giay * tan_so) * 2)
+    return (b"RIFF" + struct.pack("<I", 36 + len(du)) + b"WAVE"
+            + b"fmt " + struct.pack("<IHHIIHH", 16, 1, 1, tan_so, tan_so * 2, 2, 16)
+            + b"data" + struct.pack("<I", len(du)) + du)
+
+
+def dam_bao_tep_im(col):
+    """Ghi TEP_IM vào thư mục media nếu chưa có."""
+    if not col.media.have(TEP_IM):
+        col.media.write_data(TEP_IM, _wav_im())
 # khoá config tag của các loại thẻ kanji (mỗi loại một bộ thẻ lọc riêng)
 LOAI_KANJI = ("tag_jp_kj",)
 HOC_NHIEU = 5  # mặc định kj_hoc_nhieu: số từ đã học nhiều nhất thêm vào Note_ mỗi thẻ kanji
@@ -382,7 +403,8 @@ DIEN_KJ = (
      "nhiều\": các từ có chữ đó học nhiều lần nhất từ trước tới giờ (số từ: ô ★ bên cạnh). Trên thẻ: bấm một dòng mở "
      "thẻ gốc, số nhỏ ở góc ô = số lần ôn, từ đọc theo cụm (nền đỏ nhạt) rồi từ biến âm (nền cam) đứng đầu nhóm\n"
      "• Audio_JP / Audio_VN = âm thanh tiếng Nhật / tiếng Việt của các từ đang ôn (không lấy nhóm \"Đã học nhiều\"), "
-     "đúng thứ tự ô trên thẻ: trái sang phải, trên xuống dưới. Mặt trước phát Audio_JP, mặt sau Audio_VN\n"
+     "đúng thứ tự ô trên thẻ: trái sang phải, trên xuống dưới, giữa các âm có khoảng im lặng 0,5 giây. Mặt trước phát "
+     "Audio_JP, mặt sau Audio_VN\n"
      "Giữ đến lần tạo bộ thẻ lọc sau. Huỷ hộp Build thì không ghi gì"),
     ("expr", "✎ KJ: chỉ Expression",
      "Chỉ ghi Expression của thẻ kanji (âm trong các từ đã chọn); Note_, Audio_JP, Audio_VN để nguyên"),
@@ -562,7 +584,7 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
             # Audio_JP / Audio_VN: làm trống rồi ghi các thẻ âm thanh của các từ đang ôn (tu1, như khối đầu Note_), ô
             # theo thứ tự trên thẻ; ô gộp nhiều note: note đầu tiên có âm thanh ở trường đó; không lặp lại. Âm của mỗi ô
             # bọc trong <span data-nid> (như dòng Note_): nút phát không mang tên file, mẫu thẻ dựa vào đó tô nút theo
-            # màu ô (màu âm)
+            # màu ô (màu âm). Giữa hai âm liền nhau (trong ô và giữa các ô): âm im lặng _IM
             cac_o = o_tren_the(tu1, nids1, ch)
             doi_am = False
             for i_a, ten_a, j in cac_am_thanh:  # j: chỉ số trong k.kj_audio (0 tiếng Nhật, 1 tiếng Việt)
@@ -572,9 +594,9 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
                     a = [x for x in dict.fromkeys(a) if x not in da]
                     if a:
                         da.update(a)
-                        phan.append(f'<span data-nid="{",".join(str(n) for n in o.nids)}">{"".join(a)}</span>')
-                if i_a < len(cac) and "".join(phan) != cac[i_a]:
-                    moi[ten_a] = "".join(phan)
+                        phan.append(f'<span data-nid="{",".join(str(n) for n in o.nids)}">{_IM.join(a)}</span>')
+                if i_a < len(cac) and _IM.join(phan) != cac[i_a]:
+                    moi[ten_a] = _IM.join(phan)
                     doi_am = True
             so_am += doi_am
         if moi:
@@ -617,6 +639,8 @@ def xem_truoc(kh):
 
 
 def _ghi(col, viec):
+    if any(TEP_IM in gt for _, moi in viec for gt in moi.values()):
+        dam_bao_tep_im(col)
     pos = col.add_custom_undo_entry(TEN_HOAN_TAC)
     notes = []
     for nid, moi in viec:
