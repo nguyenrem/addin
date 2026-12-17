@@ -29,7 +29,7 @@ _RE_THE = re.compile(r"<[^>]*>")
 _RE_RATED = re.compile(r"rated:(\d+)", re.I)
 _RE_PROP_RATED = re.compile(r"prop:rated(>=|<=|!=|=|>|<)(-?\d+)", re.I)
 _KHOA_COT = "jp_vn_cot_{}"  # khoá lưu độ rộng cột trong profile
-# Mẫu điều kiện (tab Tìm + Tạo (Nghe); ChonDieuKien): (tên, câu tìm của Anki); "" = tất cả thẻ
+# Mẫu điều kiện (tab Tìm tương ứng, Tìm + Tạo (Nghe); ChonDieuKien): (tên, câu tìm của Anki); "" = tất cả thẻ
 DIEU_KIEN_SAN = [
     ("Again/Hard hôm nay", "(rated:1:1 or rated:1:2)"),
     ("Again hôm nay", "rated:1:1"),
@@ -38,6 +38,7 @@ DIEU_KIEN_SAN = [
     ("Again hôm qua", "prop:rated=-1:1"),
     ("Đã ôn hôm qua", "prop:rated=-1"),
     ("Again/Hard 7 ngày qua", "(rated:7:1 or rated:7:2)"),
+    ("Đã từng ôn (mọi lúc)", "-is:new"),
     ("Tất cả thẻ", ""),
 ]
 TU_GO = "Tự gõ điều kiện"

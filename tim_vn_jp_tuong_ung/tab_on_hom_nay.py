@@ -1,5 +1,5 @@
-"""Tab "Tìm + Tạo (Nghe)": lọc thẻ theo điều kiện (mặc định đã ôn hôm nay; ô chọn mẫu:
-Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, hoặc tự gõ), tạo bộ thẻ lọc, xuất ra
+"""Tab "Tìm + Tạo (Nghe)": lọc thẻ theo điều kiện (mặc định đã ôn hôm nay; ô chọn mẫu như tab Tìm tương ứng:
+Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Đã từng ôn, Tất cả thẻ, hoặc tự gõ), tạo bộ thẻ lọc, xuất ra
 nhiều file .txt theo điểm (xem hop_thoai_chung.Diem: Again + 0.5 × Hard, +1 nếu cuối khoảng vẫn chưa nhớ ra), mỗi
 khoảng điểm một file. Điểm tính các lần bấm trong khoảng ngày của rated trong điều kiện; không có rated: mọi lúc.
 Thẻ kanji (tag_jp_kj) không có audio: không xuất note kanji mà xuất các note JP_VN của từ nhóm "Đang ôn" trong Note_
@@ -155,7 +155,7 @@ class TabOnHomNay(QWidget):
         self.o_dk = QLineEdit(c["on_dieu_kien"])
         self.o_dk.setPlaceholderText("Cú pháp tìm kiếm của Anki, vd: rated:1 (đã ôn hôm nay)   (để trống = tất cả thẻ)")
         qconnect(self.o_dk.returnPressed, self.loc)
-        self.chon_dk = ChonDieuKien(self.o_dk, self.loc)  # chọn mẫu là lọc luôn
+        self.chon_dk = ChonDieuKien(self.o_dk, self.loc)  # mẫu như tab Tìm tương ứng: chọn là lọc luôn
         nut_loc = QPushButton("Lọc")
         nut_loc.setAutoDefault(False)
         qconnect(nut_loc.clicked, self.loc)

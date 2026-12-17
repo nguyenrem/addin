@@ -2,9 +2,8 @@
 - "Tạo thẻ mới": chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS, gom vào một bộ thẻ lọc; có thể kèm thẻ cùng câu
   của các loại khác (vd chọn JP_VN, kèm VN_JP + JP_LS tương ứng).
 - "Tìm tương ứng": chọn loại gốc (hoặc "Mọi loại": mỗi loại tìm ở các loại còn lại, gộp chung), các loại
-  cần tìm (mặc định mọi loại khác), hàng lọc: đã ôn lúc nào (hôm nay / hôm qua / N ngày qua / mọi lúc), nút đã bấm
-  (bất kỳ / có Again hoặc Hard / có Again), khoảng điểm quên; thêm ô điều kiện nếu cần (vd tag:N2); xem từng cặp, mở
-  trong Browser, tạo bộ thẻ lọc.
+  cần tìm (mặc định mọi loại khác) + các điều kiện (ô chọn mẫu điền sẵn câu tìm, vd Again/Hard hôm nay, đã từng ôn),
+  khoảng điểm quên; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - "Tìm + Tạo (Nghe)": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên.
 Thẻ kanji (JP_KJ) thoả điều kiện ở tab Tìm tương ứng / Tìm + Tạo (Nghe): thay bằng các từ nhóm "Đang ôn" trong Note_
 của nó (kanji.tu_cua_kanji), điểm của từ = điểm thẻ kanji nếu cao hơn: chỉ ôn thẻ kanji vẫn tìm được thẻ từ.
@@ -32,7 +31,6 @@ from aqt.qt import (
     QPushButton,
     QRegularExpression,
     QRegularExpressionValidator,
-    QSpinBox,
     QTabWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -49,7 +47,7 @@ from .hop_thoai_chung import MOI_LOAI as _MOI_LOAI
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai
-from .hop_thoai_chung import du_ba_nut, vua_tieu_de
+from .hop_thoai_chung import ChonDieuKien, du_ba_nut, vua_tieu_de
 from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, tom_tat, tu_cua_kanji, xem_truoc
 from .kanji import goi_y as goi_y_kanji
 from .nhom_cau import DON, GHEP, KANJI, TEN_NGAN, NhomCau
@@ -62,14 +60,6 @@ _NOI = [("và", "and"), ("hoặc", "or")]  # cách nối một ô điều kiện
 _MAU_LOI = Qt.GlobalColor.red
 _MAU_NHAT = Qt.GlobalColor.gray
 _VAI_TRO_NID = Qt.ItemDataRole.UserRole
-# hàng lọc: đã ôn lúc nào (chữ hiện, khoá config tim_thoi_gian); "" = không lọc thêm, khoảng ngày theo rated trong các
-# ô điều kiện; "n_ngay" = trong tim_ngay ngày qua, tính cả hôm nay; "moi_luc" = mọi thẻ đã từng ôn, điểm tính mọi lần bấm
-THOI_GIAN = [
-    ("Không lọc", ""), ("Hôm nay", "hom_nay"), ("Hôm qua", "hom_qua"), ("Trong N ngày qua", "n_ngay"),
-    ("Mọi lúc", "moi_luc"),
-]
-# đã bấm nút nào trong khoảng ngày đó (chữ hiện, khoá config tim_bam)
-BAM = [("Bất kỳ nút nào", ""), ("Có Again hoặc Hard", "again_hard"), ("Có Again", "again")]
 
 
 _dang_mo = None
@@ -108,11 +98,6 @@ def _cau_tim(nids, cids=()):
     return " or ".join(phan)
 
 
-def _bam_hop(d, bam):
-    """Điểm d (Diem) có bấm nút `bam` (khoá của BAM; "" = bất kỳ) không."""
-    return not bam or d.again > 0 or (bam == "again_hard" and d.hard > 0)
-
-
 def _trong(diem, tu, den):
     """Điểm trong khoảng [tu, den], tính cả hai đầu; den None = không giới hạn."""
     return diem >= tu and (den is None or diem <= den)
@@ -142,10 +127,10 @@ class HopThoaiTimThe(QDialog):
         self.goc_tag, self.dich_tags, self.dk_da_tim, self.nguon = "", [], None, []
         self.tim_cheo = False
         self.da_chon = None  # mọi lựa chọn của lần tìm gần nhất (_lua_chon)
-        self.khoang = None  # khoảng ngày đã tìm (_ngay: ô Đã ôn, hoặc rated trong điều kiện; khoang_ngay)
+        self.khoang = None  # khoảng ngày đã tìm (rated trong điều kiện; khoang_ngay)
         self.kj_cua = {}  # nid note gốc là từ "Đang ôn" của thẻ kanji thoả điều kiện -> [nid note kanji] (_tu_kanji)
         # lần tìm gần nhất (_chon_goc): {nid gốc: Diem}, {nid từ: nid note kanji cho điểm}, {nid: điểm} trước khi lọc
-        # khoảng điểm (số trên nút khoảng điểm), số note bị hàng lọc bỏ, chữ của hàng lọc
+        # khoảng điểm (số trên nút khoảng điểm), số note bị lọc điểm bỏ, chữ của hàng điểm
         self.dem_diem, self.diem_kj, self.diem_ung, self.so_bo, self.chu_loc = {}, {}, {}, 0, ""
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(f"Tạo bộ thẻ lọc — {' ↔ '.join(self.cac_loai)}")
@@ -182,55 +167,32 @@ class HopThoaiTimThe(QDialog):
         hang_chieu.addStretch()
         self._doi_goc()
 
+        self.o_dk = QLineEdit(c.get("dieu_kien") or "")
+        self.o_dk.setPlaceholderText("Cú pháp tìm kiếm của Anki, vd: rated:1:1   (để trống = tất cả thẻ)")
+        self.chon_dk = ChonDieuKien(self.o_dk, self._tim)  # chọn mẫu: điền câu tìm vào ô rồi tìm luôn
+        qconnect(self.o_dk.returnPressed, self._tim)
+
         self.nut_tim = QPushButton("Tìm")
         self.nut_tim.setAutoDefault(False)
         qconnect(self.nut_tim.clicked, self._tim)
 
-        # các ô điều kiện (dưới hàng lọc, nối với nó bằng và), ô sau nối với phần trên bằng và / hoặc; không có ô nào =
-        # chỉ theo hàng lọc
+        # ô điều kiện đầu (có mẫu chọn nhanh) + các ô thêm, mỗi ô thêm nối với phần trên bằng và / hoặc
         self.luoi_dk = QGridLayout()
-        self.luoi_dk.setColumnStretch(1, 1)
+        self.luoi_dk.addWidget(QLabel("Điều kiện:"), 0, 0)
+        self.luoi_dk.addWidget(self.chon_dk, 0, 1)
+        self.luoi_dk.addWidget(self.o_dk, 0, 2)
+        self.luoi_dk.addWidget(self.nut_tim, 0, 3)
+        self.luoi_dk.setColumnStretch(2, 1)
         self.dk_them = []  # [(ô và / hoặc, ô điều kiện, nút bỏ)]
         self.nut_them_dk = QPushButton("+ Thêm điều kiện")
         self.nut_them_dk.setAutoDefault(False)
-        self.nut_them_dk.setToolTip(
-            "Thêm một ô điều kiện, cú pháp tìm kiếm của Anki (vd tag:N2, deck:…), nối với hàng Đã ôn / Bấm / Điểm bằng và"
-        )
+        self.nut_them_dk.setToolTip("Thêm một ô điều kiện nữa (cú pháp tìm kiếm của Anki, vd tag:N2)")
         qconnect(self.nut_them_dk.clicked, lambda: self._them_dk(chon=True))
         for noi, dk in self._dk_them_da_luu():
             self._them_dk(noi, dk)
         self._xep_dk()
 
-        # hàng lọc: đã ôn lúc nào (thêm vào câu tìm), nút đã bấm, khoảng điểm (lọc thẻ gốc theo cột Điểm)
-        self.chon_ngay = QComboBox()
-        self.chon_ngay.addItems([chu for chu, _ in THOI_GIAN])
-        khoa = [k for _, k in THOI_GIAN]
-        self.chon_ngay.setCurrentIndex(khoa.index(c.get("tim_thoi_gian")) if c.get("tim_thoi_gian") in khoa else 0)
-        self.chon_ngay.setToolTip(
-            "Chỉ lấy thẻ đã ôn trong khoảng này (hôm nay = rated:1, hôm qua = prop:rated=-1, N ngày qua = rated:N; mọi "
-            "lúc = mọi thẻ đã từng ôn), cùng các ô điều kiện; Again / Hard / Điểm cũng chỉ tính các lần bấm trong "
-            "khoảng này.\nKhông lọc: theo các ô điều kiện, Again / Hard / Điểm tính trong khoảng ngày của rated trong "
-            "điều kiện (không có rated: mọi lúc)."
-        )
-        qconnect(self.chon_ngay.activated, self._doi_ngay)
-        self.o_ngay = QSpinBox()
-        self.o_ngay.setRange(2, 365)
-        n = int(c.get("tim_ngay") or 0)
-        self.o_ngay.setValue(n if n >= 2 else 7)
-        self.o_ngay.setSuffix(" ngày")
-        self.o_ngay.setToolTip("Tính cả hôm nay, vd 2 = hôm nay và hôm qua (giống rated:2).")
-        self.o_ngay.setKeyboardTracking(False)  # gõ xong (Enter / rời ô) mới tìm lại
-        qconnect(self.o_ngay.valueChanged, lambda _n: self._tim())
-        self.o_ngay.setVisible(self._thoi_gian() == "n_ngay")
-        self.chon_bam = QComboBox()
-        self.chon_bam.addItems([chu for chu, _ in BAM])
-        khoa = [k for _, k in BAM]
-        self.chon_bam.setCurrentIndex(khoa.index(c.get("tim_bam")) if c.get("tim_bam") in khoa else 0)
-        self.chon_bam.setToolTip(
-            "Thẻ gốc có bấm nút này trong khoảng ngày bên trái (Không lọc: khoảng ngày của rated trong điều kiện, "
-            "không có rated: mọi lúc). Từ \"Đang ôn\" của thẻ kanji: thẻ kanji bấm đúng nút."
-        )
-        qconnect(self.chon_bam.activated, lambda _i: self._tim())
+        # hàng điểm: chỉ lấy thẻ gốc có Điểm trong khoảng
         so_le = QRegularExpression(r"\d{0,4}([.,]\d{0,2})?")
         self.o_tu = QLineEdit(_chu_so(c.get("tim_diem_tu")))
         self.o_tu.setPlaceholderText("0")
@@ -242,14 +204,12 @@ class HopThoaiTimThe(QDialog):
             qconnect(o.editingFinished, self._tim_neu_doi)  # Enter / rời ô: tìm lại nếu khoảng đã đổi
         nhan_diem = QLabel("Điểm từ")
         nhan_diem.setToolTip(
-            f"Chỉ lấy thẻ gốc có Điểm ({CONG_THUC}) trong khoảng này, tính cả hai đầu; để trống = 0 / không giới hạn. "
+            f"Chỉ lấy thẻ gốc có Điểm ({CONG_THUC}, tính trong khoảng ngày của rated trong điều kiện, không có rated: "
+            "mọi lúc) trong khoảng này, tính cả hai đầu; để trống = 0 / không giới hạn. "
             "Nút bên phải: các khoảng chia file của tab Tìm + Tạo (Nghe), trong ngoặc = số thẻ gốc có điểm trong "
             "khoảng đó."
         )
         hang_loc = QHBoxLayout()
-        for w in (QLabel("Đã ôn:"), self.chon_ngay, self.o_ngay, QLabel("Bấm:"), self.chon_bam):
-            hang_loc.addWidget(w)
-        hang_loc.addSpacing(20)
         for w in (nhan_diem, self.o_tu, QLabel("đến"), self.o_den):
             hang_loc.addWidget(w)
         self.nut_nhanh = []  # [(nút, từ, đến, chữ)]
@@ -261,9 +221,8 @@ class HopThoaiTimThe(QDialog):
             hang_loc.addWidget(nut)
             self.nut_nhanh.append((nut, tu, den, chu))
         hang_loc.addStretch()
-        hang_loc.addWidget(self.nut_tim)
 
-        self.tom_tat = QLabel("Chọn loại thẻ gốc, loại cần tìm, hàng lọc rồi bấm <b>Tìm</b>.")
+        self.tom_tat = QLabel("Chọn loại thẻ gốc, loại cần tìm và điều kiện rồi bấm <b>Tìm</b>.")
         self.tom_tat.setWordWrap(True)
 
         # cột: thẻ gốc, thẻ tương ứng của từng loại (chỉ hiện các loại đã tìm), Again, Hard, Điểm
@@ -327,8 +286,8 @@ class HopThoaiTimThe(QDialog):
         trang_tim = QWidget()
         bo_cuc = QVBoxLayout(trang_tim)
         bo_cuc.addLayout(hang_chieu)
-        bo_cuc.addLayout(hang_loc)
         bo_cuc.addLayout(self.luoi_dk)
+        bo_cuc.addLayout(hang_loc)
         bo_cuc.addWidget(self.tom_tat)
         bo_cuc.addWidget(self.bang, 1)  # thêm nhiều ô điều kiện thì bảng thu nhỏ lại
         bo_cuc.addWidget(QLabel("<small>Nháy đúp một dòng để mở riêng cặp đó trong Browser.</small>"))
@@ -402,7 +361,7 @@ class HopThoaiTimThe(QDialog):
     # ---------- các ô điều kiện ----------
 
     def _dk_them_da_luu(self):
-        """[(cách nối, điều kiện)] các ô điều kiện đã lưu."""
+        """[(cách nối, điều kiện)] các ô điều kiện thêm đã lưu."""
         kq = []
         for dong in self.c.get("dieu_kien_them") or []:
             noi, dk = (dong if isinstance(dong, (list, tuple)) and len(dong) == 2 else ("and", dong))
@@ -418,7 +377,7 @@ class HopThoaiTimThe(QDialog):
         o_noi.setCurrentIndex(1 if noi == "or" else 0)
         o_noi.setToolTip("Nối ô này với mọi ô điều kiện phía trên nó: (phía trên) và / hoặc (ô này)")
         o = QLineEdit(dk)
-        o.setPlaceholderText("Điều kiện, cú pháp tìm kiếm của Anki, vd: tag:N2   (để trống = bỏ qua)")
+        o.setPlaceholderText("Thêm điều kiện, cú pháp tìm kiếm của Anki, vd: tag:N2   (để trống = bỏ qua)")
         bo = QPushButton("×")
         bo.setAutoDefault(False)
         bo.setToolTip("Bỏ ô điều kiện này")
@@ -443,63 +402,37 @@ class HopThoaiTimThe(QDialog):
             self._tim()
 
     def _xep_dk(self):
-        """Xếp lại các ô điều kiện, nút "+ Thêm điều kiện" ngay dưới ô cuối; ô đầu không có ô và / hoặc."""
+        """Xếp lại các ô điều kiện thêm dưới ô đầu, nút "+ Thêm điều kiện" ngay dưới ô cuối."""
         for w in [w for hang in self.dk_them for w in hang] + [self.nut_them_dk]:
             self.luoi_dk.removeWidget(w)
-        for i, (o_noi, o, bo) in enumerate(self.dk_them):
-            self.luoi_dk.addWidget(o_noi, i, 0, Qt.AlignmentFlag.AlignRight)
-            self.luoi_dk.addWidget(o, i, 1)
-            self.luoi_dk.addWidget(bo, i, 2)
-            o_noi.setVisible(i > 0)  # sau khi vào lưới: đổi cha làm widget ẩn lại
-        self.luoi_dk.addWidget(self.nut_them_dk, len(self.dk_them), 1, Qt.AlignmentFlag.AlignLeft)
+        for i, (o_noi, o, bo) in enumerate(self.dk_them, 1):
+            self.luoi_dk.addWidget(o_noi, i, 1, Qt.AlignmentFlag.AlignRight)
+            self.luoi_dk.addWidget(o, i, 2)
+            self.luoi_dk.addWidget(bo, i, 3)
+        self.luoi_dk.addWidget(self.nut_them_dk, len(self.dk_them) + 1, 2, Qt.AlignmentFlag.AlignLeft)
 
     def _cac_dk(self):
-        """[(cách nối, điều kiện)] mọi ô không trống, từ trên xuống; cách nối của ô đầu bỏ qua."""
-        return [(n.currentData(), o.text().strip()) for n, o, _ in self.dk_them if o.text().strip()]
+        """[(cách nối, điều kiện)] mọi ô không trống, từ trên xuống; ô đầu không có cách nối."""
+        cac = [("", self.o_dk.text().strip())] + [(n.currentData(), o.text().strip()) for n, o, _ in self.dk_them]
+        return [(noi, dk) for noi, dk in cac if dk]
 
     def _dieu_kien(self):
         """Câu tìm gộp các ô điều kiện: ghép lần lượt từ trên xuống, mỗi ô nối với cả phần phía trên,
         vd A, rồi (A) and (B), rồi ((A) and (B)) or (C)."""
         gop = ""
         for noi, dk in self._cac_dk():
-            gop = f"({gop}) {noi} ({dk})" if gop else dk
+            gop = f"({gop}) {noi or 'and'} ({dk})" if gop else dk
         return gop
 
-    # ---------- hàng lọc ----------
-
-    def _thoi_gian(self):
-        return THOI_GIAN[self.chon_ngay.currentIndex()][1]
-
-    def _bam(self):
-        return BAM[self.chon_bam.currentIndex()][1]
-
-    def _ngay(self):
-        """(khoảng ngày như hop_thoai_chung.khoang_ngay, None = mọi lúc; câu tìm) của ô Đã ôn: hôm nay (1, 0) rated:1,
-        hôm qua (2, 1) prop:rated=-1, N ngày qua (N, 0) rated:N, mọi lúc (None, -is:new); Không lọc: khoảng ngày của
-        rated trong các ô điều kiện, câu tìm trống."""
-        tg = self._thoi_gian()
-        if tg == "hom_nay":
-            return (1, 0), "rated:1"
-        if tg == "hom_qua":
-            return (2, 1), "prop:rated=-1"
-        if tg == "n_ngay":
-            n = self.o_ngay.value()
-            return (n, 0), f"rated:{n}"
-        if tg == "moi_luc":
-            return None, "-is:new"
-        return khoang_ngay(self._dieu_kien()), ""
+    # ---------- hàng điểm ----------
 
     def _khoang_diem(self):
         """(từ, đến) của ô điểm; trống: 0 / None (không giới hạn)."""
         return _so(self.o_tu.text()) or 0, _so(self.o_den.text())
 
     def _lua_chon(self):
-        """Mọi lựa chọn quyết định kết quả tìm: loại gốc, loại đích, điều kiện, hàng lọc."""
-        return self._goc(), self._dich(), self._dieu_kien(), self._ngay(), self._bam(), self._khoang_diem()
-
-    def _doi_ngay(self, _i):
-        self.o_ngay.setVisible(self._thoi_gian() == "n_ngay")
-        self._tim()
+        """Mọi lựa chọn quyết định kết quả tìm: loại gốc, loại đích, điều kiện, khoảng điểm."""
+        return self._goc(), self._dich(), self._dieu_kien(), self._khoang_diem()
 
     def _khoang_nhanh(self):
         """[(từ, đến, chữ trên nút, gợi ý)]: các khoảng chia file của tab Tìm + Tạo (Nghe), thêm "Tất cả"."""
@@ -517,7 +450,7 @@ class HopThoaiTimThe(QDialog):
         self._tim()
 
     def _cap_nhat_nut_nhanh(self):
-        """Ghi lên từng nút khoảng điểm số thẻ gốc có điểm trong khoảng đó (đã lọc nút bấm, chưa lọc điểm)."""
+        """Ghi lên từng nút khoảng điểm số thẻ gốc có điểm trong khoảng đó (trước khi lọc điểm)."""
         diem = None if self.kq is None else list(self.diem_ung.values())
         for nut, tu, den, chu in self.nut_nhanh:
             nut.setText(chu if diem is None else f"{chu} ({sum(_trong(d, tu or 0, den) for d in diem)})")
@@ -582,18 +515,18 @@ class HopThoaiTimThe(QDialog):
             return
         c = self.c
         goc, dich, gop = self._goc(), self._dich(), self._dieu_kien()
-        khoang, ngay = self._ngay()
-        cau = f"{ngay} ({gop})" if ngay and gop else ngay or gop  # câu tìm: ô Đã ôn và các ô điều kiện
         cheo = goc == _MOI_LOAI
         # Mọi loại: loại nào cũng làm gốc, tìm ở các loại đang tích khác nó (không còn loại nào thì bỏ)
         nguon = [g for g in self.cac_loai if any(l != g for l in dich)] if cheo else [goc]
         for k in self.kanji:  # đọc lại note kanji khi tạo bộ thẻ lọc từ kết quả lần tìm này
             k.lam_moi()
         # đánh dấu đã tìm với lựa chọn này (kể cả khi lỗi), để _tim_neu_doi không tìm lại
-        self.goc_tag, self.dich_tags, self.dk_da_tim, self.da_chon = goc, dich, cau, self._lua_chon()
-        self.tim_cheo, self.nguon, self.khoang = cheo, nguon, khoang
+        self.goc_tag, self.dich_tags, self.dk_da_tim, self.da_chon = goc, dich, gop, self._lua_chon()
+        # khoảng ngày của rated trong điều kiện (rated:7 = 7 ngày qua, prop:rated=-1 = hôm qua; không có: mọi lúc):
+        # Again / Hard / Điểm chỉ tính các lần bấm trong khoảng này
+        self.tim_cheo, self.nguon, self.khoang = cheo, nguon, khoang_ngay(gop)
         try:
-            goc_cua = self._chon_goc(cau, nguon, cheo)
+            goc_cua = self._chon_goc(gop, nguon, cheo)
             kq = {
                 g: {l: tim_ghi_chu_doi(mw.col, g, l, None, c["truong_ghep"], nids_goc=goc_cua[g])
                     for l in dich if l != g}
@@ -610,11 +543,9 @@ class HopThoaiTimThe(QDialog):
             )
             return
         c.update(
+            dieu_kien=self.o_dk.text().strip(),
             dieu_kien_them=[[n.currentData(), o.text().strip()] for n, o, _ in self.dk_them if o.text().strip()],
             tim_goc=goc,
-            tim_thoi_gian=self._thoi_gian(),
-            tim_ngay=self.o_ngay.value(),
-            tim_bam=self._bam(),
             tim_diem_tu=_gon(_so(self.o_tu.text())),
             tim_diem_den=_gon(_so(self.o_den.text())),
         )
@@ -627,36 +558,26 @@ class HopThoaiTimThe(QDialog):
 
     def _chon_goc(self, cau, nguon, cheo):
         """Thẻ gốc mỗi loại gốc, {loại gốc: [nid]}: note thoả câu tìm `cau`, thêm các từ "Đang ôn" của thẻ kanji thoả
-        nó (_tu_kanji, xếp sau, dù không thoả), rồi lọc theo ô Bấm (từ của thẻ kanji: còn thẻ kanji bấm đúng nút) và
-        khoảng điểm (điểm của thẻ kanji nếu cao hơn). Ghi lại self.dem_diem, diem_kj, diem_ung, so_bo, chu_loc, kj_cua."""
-        bam, (tu, den) = self._bam(), self._khoang_diem()
+        nó (_tu_kanji, xếp sau, dù không thoả), rồi lọc theo khoảng điểm (điểm của thẻ kanji nếu cao hơn). Ghi lại
+        self.dem_diem, diem_kj, diem_ung, so_bo, chu_loc, kj_cua."""
+        tu, den = self._khoang_diem()
         tu_kj, dem_kj = self._tu_kanji(cau, nguon, cheo)
         goc_cua = {
             g: list(dict.fromkeys([*mw.col.find_notes(f'"tag:{g}"' + (f" ({cau})" if cau else "")), *tu_kj.get(g, ())]))
             for g in nguon
         }
-        kj_cua = {}  # từ -> các thẻ kanji có nó bấm đúng nút
-        for theo in tu_kj.values():
-            for n, ks in theo.items():
-                ks = [k for k in ks if _bam_hop(dem_kj.get(k, Diem()), bam)]
-                if ks:
-                    kj_cua[n] = ks
+        kj_cua = {n: ks for theo in tu_kj.values() for n, ks in theo.items()}
         tat_ca = list(dict.fromkeys(n for ds in goc_cua.values() for n in ds))
         dem = tinh_diem(self.khoang, nids=tat_ca) if tat_ca else {}
-        hop = [n for n in tat_ca if n in kj_cua or _bam_hop(dem.get(n, Diem()), bam)]
         diem_kj = {}  # từ của thẻ kanji: điểm của note kanji cao nhất có nó, nếu cao hơn điểm của chính nó
         for n, ks in kj_cua.items():
             k = max(ks, key=lambda x: dem_kj.get(x, Diem()).diem)
             if dem_kj.get(k, Diem()).diem > dem.get(n, Diem()).diem:
                 dem[n], diem_kj[n] = dem_kj[k], k
-        self.diem_ung = {n: dem.get(n, Diem()).diem for n in hop}
-        giu = {n for n in hop if _trong(self.diem_ung[n], tu, den)}
+        self.diem_ung = {n: dem.get(n, Diem()).diem for n in tat_ca}
+        giu = {n for n in tat_ca if _trong(self.diem_ung[n], tu, den)}
         self.so_bo = len(tat_ca) - len(giu)
-        chu = BAM[[k for _, k in BAM].index(bam)][0]
-        phan = [chu[0].lower() + chu[1:]] if bam else []
-        if tu or den is not None:
-            phan.append(f"điểm {_chu_so(tu) or 0}–{_chu_so(den) or '∞'}")
-        self.chu_loc = ", ".join(phan)
+        self.chu_loc = f"điểm {_chu_so(tu) or 0}–{_chu_so(den) or '∞'}" if tu or den is not None else ""
         self.dem_diem = {n: d for n, d in dem.items() if n in giu}
         self.diem_kj = {n: k for n, k in diem_kj.items() if n in giu}
         self.kj_cua = {n: ks for n, ks in kj_cua.items() if n in giu}
@@ -678,7 +599,7 @@ class HopThoaiTimThe(QDialog):
         return {g: kanji_cua_tu(tu, g) for g in nguon}, tinh_diem(self.khoang, nids=nids_kj)
 
     def _tim_neu_doi(self):
-        """Lựa chọn đang hiện (loại gốc / loại đích / điều kiện / hàng lọc) khác lần tìm gần nhất (vd gõ điều kiện chưa
+        """Lựa chọn đang hiện (loại gốc / loại đích / điều kiện / khoảng điểm) khác lần tìm gần nhất (vd gõ điều kiện chưa
         bấm Enter): tìm lại, để kết quả và menu tạo bộ thẻ lọc khớp với những gì đang chọn."""
         if self._lua_chon() != self.da_chon:
             self._tim()
@@ -782,13 +703,13 @@ class HopThoaiTimThe(QDialog):
                 msg += f" <span style='color:#e53935'>{chu}</span> (tô đỏ)."
         if kj_cua:  # gốc thêm từ thẻ kanji
             msg += f"<br>Gồm <b>{len(kj_cua)}</b> từ \"Đang ôn\" của <b>{len(nids_kj)}</b> thẻ {kj} thoả điều kiện."
-        if self.chu_loc:  # hàng lọc: nút đã bấm, khoảng điểm
+        if self.chu_loc:  # hàng điểm
             msg += f"<br>Lọc {html.escape(self.chu_loc)} ({self.pham_vi}): bỏ <b>{self.so_bo}</b> thẻ gốc."
         # thẻ gốc trống hết các trường ghép (đếm một lần mỗi loại gốc)
         trong = sum(k.so_goc - k.so_goc_co_du_lieu for theo in kq.values() for k in list(theo.values())[:1])
         if trong:
             msg += f"<br>{trong} thẻ trống hết các trường ghép ({html.escape(', '.join(self.c['truong_ghep']))})."
-        if len(self._cac_dk()) + bool(self._ngay()[1]) > 1:  # gộp nhiều phần: ghi câu tìm đã gộp để dễ kiểm tra
+        if len(self._cac_dk()) > 1:  # nhiều ô điều kiện: ghi câu tìm đã gộp để dễ kiểm tra
             msg += f"<br><small>Điều kiện đã gộp: {html.escape(self.dk_da_tim)}</small>"
         self.tom_tat.setText(msg)
         self._bat_nut()
