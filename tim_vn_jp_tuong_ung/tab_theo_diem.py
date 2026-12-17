@@ -4,8 +4,12 @@ bất kỳ / có Again hoặc Hard / có Again trong khoảng đó (như các m�
 nhóm, lấy chung trong các loại đang tích như tab Tạo thẻ mới, rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại
 thành nhiều bộ (config diem_tach, như moi_tach; có cả lựa chọn kèm thẻ kanji JP_KJ như tab Tạo thẻ mới). Thẻ từ chia
 theo nhóm câu trước (nhom_cau) như tab Tạo thẻ mới.
+Chỉ ôn thẻ kanji cũng tìm được, như tab Tìm + Tạo (Nghe): thẻ kanji (tag_jp_kj) đã ôn trong khoảng đó, bấm đúng nút,
+thoả điều kiện thêm, thay bằng thẻ các từ nhóm "Đang ôn" trong Note_ của nó (kanji.tu_cua_kanji; từ loại khác lấy note
+ghép cặp) thuộc dòng / loại; điểm = điểm thẻ kanji (cao nhất) nếu cao hơn điểm của chính thẻ từ.
 Thẻ suspend/bury không tính. Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước."""
 
+from anki.utils import ids2str
 from aqt import mw
 from aqt.qt import (
     QComboBox,
@@ -21,7 +25,7 @@ from aqt.qt import (
 )
 
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, tinh_diem
-from .kanji import cac_kanji
+from .kanji import cac_kanji, kanji_cua_tu, tu_cua_kanji
 from .nhom_cau import NhomCau
 from .tab_on_hom_nay import _chu_so, _gon, _so
 from .tab_the_moi import THU_TU, BangChon, ChonDienKJ, ChonLoai, ChonTach, NhomTheoCap, SoHocNhieu, _nut, loc_loai
@@ -53,6 +57,7 @@ class TabTheoDiem(QWidget):
         self.nhom_cau = NhomCau(cau_hinh)
         self.tho = None  # {(nhóm, loại): [cid]} đã lọc nút đã bấm, chưa lọc điểm; None = chưa đếm
         self.diem = {}  # cid -> Diem
+        self.the_kj = {}  # (nhóm, loại) -> {cid thẻ từ "Đang ôn" của thẻ kanji đã ôn} (_tu_kanji)
         self._dung_giao_dien()
 
     # ---------- giao diện ----------
@@ -146,6 +151,13 @@ class TabTheoDiem(QWidget):
         hang_thu_tu.addWidget(QLabel("Chọn thẻ nào trước:"))
         hang_thu_tu.addWidget(self.chon_thu_tu)
         hang_thu_tu.addStretch()
+        self.chu_kj = QLabel()  # số thẻ từ lấy qua thẻ kanji
+        self.chu_kj.setToolTip(
+            "Chỉ ôn thẻ kanji cũng tìm được (như tab Tìm + Tạo (Nghe)): thẻ kanji đã ôn trong khoảng ngày, bấm đúng nút, "
+            "thoả điều kiện thêm, thay bằng thẻ các từ nhóm \"Đang ôn\" trong Note_ của nó; điểm = điểm thẻ kanji nếu "
+            "cao hơn."
+        )
+        hang_thu_tu.addWidget(self.chu_kj)
 
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji; nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.loai, c.get("diem_tach"), self.kanji, nhom_cau=self.nhom_cau)
@@ -226,11 +238,10 @@ class TabTheoDiem(QWidget):
             return khoang, f"({rated}:1 or {rated}:2)"
         return khoang, rated
 
-    def _bam_hop(self, cid):
-        """Thẻ có bấm đúng nút đã chọn trong khoảng ngày (theo điểm đã tính): mọi lúc không có cú pháp tìm cho việc
-        này nên lọc ở đây; các khoảng khác câu tìm đã lọc, kết quả như nhau."""
+    def _bam_hop(self, d):
+        """Điểm d (Diem) có bấm đúng nút đã chọn trong khoảng ngày: mọi lúc không có cú pháp tìm cho việc này nên lọc
+        ở đây; các khoảng khác câu tìm đã lọc, kết quả như nhau."""
         bam = self._bam()
-        d = self.diem.get(cid, _CHUA_BAM)
         return not bam or d.again > 0 or (bam == "again_hard" and d.hard > 0)
 
     def _doi_ngay(self, _i):
@@ -292,12 +303,51 @@ class TabTheoDiem(QWidget):
             self.tho = None
             self._cap_nhat_nut_nhanh()
             return
-        tat_ca = {cid for ds in tho.values() for cid in ds}
-        self.diem = tinh_diem(self._ngay()[0], cids=tat_ca, theo_the=True) if tat_ca else {}
-        self.tho = {khoa: [cid for cid in ds if self._bam_hop(cid)] for khoa, ds in tho.items()}
+        khoang = self._ngay()[0]
+        diem_kj, self.the_kj = self._tu_kanji(khoang)
+        tat_ca = {cid for ds in [*tho.values(), *self.the_kj.values()] for cid in ds}
+        self.diem = tinh_diem(khoang, cids=tat_ca, theo_the=True) if tat_ca else {}
+        tho = {khoa: [cid for cid in ds if self._bam_hop(self.diem.get(cid, _CHUA_BAM))] for khoa, ds in tho.items()}
+        for cid, d in diem_kj.items():  # điểm thẻ kanji cao hơn điểm của chính thẻ từ
+            if d.diem > self.diem.get(cid, _CHUA_BAM).diem:
+                self.diem[cid] = d
+        for khoa, ds in self.the_kj.items():
+            tho[khoa] = list(dict.fromkeys([*tho[khoa], *ds]))
+        self.tho = tho
         self._loc()
         self._cap_nhat_nut_nhanh()
         self.luu()
+
+    def _tu_kanji(self, khoang):
+        """Thẻ từ của thẻ kanji đã ôn (xem đầu file): ({cid thẻ từ: Diem cao nhất của các note kanji có từ đó},
+        {(nhóm, loại): {cid}}). Thẻ kanji: tag_jp_kj (không thuộc loại từ) + rated / nút bấm của khoảng ngày + điều kiện
+        thêm; thẻ từ: câu tìm của dòng + loại, không suspend / bury. Điều kiện đã kiểm ở lần tìm chính (tim_tho)."""
+        kj = (self.c.get("tag_jp_kj") or "").strip()
+        if not kj or kj in self.loai:
+            return {}, {}
+        dk = self.o_dk.text().strip()
+        cids_kj = mw.col.find_cards(f'"tag:{kj}" {self._ngay()[1]}' + (f" ({dk})" if dk else ""))
+        if not cids_kj:
+            return {}, {}
+        # điểm từng note kanji (cộng các thẻ), bỏ note không bấm đúng nút (mọi lúc: câu tìm chưa lọc nút)
+        diem_note = {k: d for k, d in tinh_diem(khoang, cids=cids_kj).items() if self._bam_hop(d)}
+        tu = tu_cua_kanji(self.c, list(diem_note), self.loai)
+        diem, the = {}, {}
+        for l in self.loai:
+            kj_cua = kanji_cua_tu(tu, l)  # nid từ -> [nid note kanji]
+            if not kj_cua:
+                continue
+            nid_cua = dict(mw.col.db.all(
+                f"select id, nid from cards where nid in {ids2str(kj_cua)} and queue >= 0"))
+            for cid, n in nid_cua.items():
+                diem[cid] = max((diem_note[k] for k in kj_cua[n]), key=lambda d: d.diem)
+            nids = "nid:" + ",".join(map(str, kj_cua))
+            for tag in self.bang.tags:
+                tim = f"{self.nhom.dieu_kien(self.bang.tim_dong[tag], l)} {loc_loai(l)} -is:suspended -is:buried {nids}"
+                ds = set(mw.col.find_cards(tim))
+                if ds:
+                    the[(tag, l)] = ds
+        return diem, the
 
     def _loc(self, *_):
         """Lọc lại theo khoảng điểm (bảng xếp thứ tự chọn theo _xep), không tìm lại."""
@@ -314,6 +364,8 @@ class TabTheoDiem(QWidget):
         diem = [self._diem(cid) for cid in cids]
         for nut, tu, den, chu in self.nut_nhanh:
             nut.setText(chu if self.tho is None else f"{chu} ({sum(_trong(d, tu or 0, den) for d in diem)})")
+        kj = {cid for (_, l), ds in self.the_kj.items() if l in self.bang.hien for cid in ds} if self.tho else set()
+        self.chu_kj.setText(f"Gồm {len(kj)} thẻ từ của thẻ {self.c.get('tag_jp_kj')}" if kj else "")
 
     def luu_cot(self):
         self.bang.luu_cot()

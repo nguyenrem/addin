@@ -4,6 +4,8 @@
 - "Tìm tương ứng": chọn loại gốc (hoặc "Mọi loại": mỗi loại tìm ở các loại còn lại, gộp chung), các loại
   cần tìm (mặc định mọi loại khác) + các điều kiện; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - "Tìm theo điểm": như Tạo thẻ mới nhưng lấy thẻ đã ôn có điểm quên trong một khoảng.
+Thẻ kanji (JP_KJ) thoả điều kiện ở tab Tìm tương ứng / Tìm theo điểm / Tìm + Tạo (Nghe): thay bằng các từ nhóm "Đang ôn"
+trong Note_ của nó (kanji.tu_cua_kanji), điểm của từ = điểm thẻ kanji nếu cao hơn: chỉ ôn thẻ kanji vẫn tìm được thẻ từ.
 - "Tìm + Tạo (Nghe)": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên.
 3 tab đầu: ô tách bộ thẻ lọc (tab_the_moi.ChonTach) có cả lựa chọn kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ:
 thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn (kanji.KanjiKem) luôn là một bộ thẻ lọc riêng.
@@ -44,7 +46,7 @@ from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, 
 from .hop_thoai_chung import mo_browser as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, loai_cua_note, tao_nhieu_bo_loc, ten_bo_loc, ten_loai
 from .hop_thoai_chung import ChonDieuKien, du_ba_nut, vua_tieu_de
-from .kanji import cac_kanji, ham_dien, ke_hoach, kem, tom_tat, xem_truoc
+from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, tom_tat, tu_cua_kanji, xem_truoc
 from .kanji import goi_y as goi_y_kanji
 from .loc_theo_diem import HopThoaiLocTheoDiem
 from .nhom_cau import DON, GHEP, KANJI, TEN_NGAN, NhomCau
@@ -120,6 +122,7 @@ class HopThoaiTimThe(QDialog):
         self.goc_tag, self.dich_tags, self.dk_da_tim, self.nguon = "", [], None, []
         self.tim_cheo = False
         self.khoang = None  # khoảng ngày của rated trong điều kiện đã tìm (khoang_ngay)
+        self.kj_cua = {}  # nid note gốc là từ "Đang ôn" của thẻ kanji thoả điều kiện -> [nid note kanji] (_tu_kanji)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(f"Tạo bộ thẻ lọc — {' ↔ '.join(self.cac_loai)}")
         self._dung_giao_dien()
@@ -451,12 +454,14 @@ class HopThoaiTimThe(QDialog):
         self.goc_tag, self.dich_tags, self.dk_da_tim = goc, dich, gop
         self.tim_cheo, self.nguon = cheo, nguon
         try:
+            tu_kj = self._tu_kanji(gop, nguon, cheo)
             kq = {
-                g: {l: tim_ghi_chu_doi(mw.col, g, l, gop, c["truong_ghep"]) for l in dich if l != g}
+                g: {l: tim_ghi_chu_doi(mw.col, g, l, gop, c["truong_ghep"], them=list(tu_kj.get(g, ())))
+                    for l in dich if l != g}
                 for g in nguon
             }
         except SearchError as err:
-            self.kq = None
+            self.kq, self.kj_cua = None, {}
             self.bang.setRowCount(0)
             self._an_cot_dich()
             self._bat_nut()
@@ -472,8 +477,22 @@ class HopThoaiTimThe(QDialog):
         for cu in ("chieu", "tim_dich"):  # khoá cũ: chiều tìm cũ; loại đích giờ mặc định mọi loại khác
             c.pop(cu, None)
         self.luu_cau_hinh(c)
-        self.kq = kq
+        self.kq, self.kj_cua = kq, {n: ks for theo in tu_kj.values() for n, ks in theo.items()}
         self._hien_ket_qua()
+
+    def _tu_kanji(self, gop, nguon, cheo):
+        """Chỉ ôn thẻ kanji (tag_jp_kj, không thuộc loại từ) cũng tìm được, như tab Tìm + Tạo (Nghe): note kanji thoả
+        điều kiện `gop` thay bằng các từ nhóm "Đang ôn" trong Note_ của nó (kanji.tu_cua_kanji), làm gốc thêm (dù không
+        thoả điều kiện): {loại gốc: {nid note từ: [nid note kanji]}}. Một loại gốc: từ loại khác lấy note ghép cặp ở
+        loại gốc; mọi loại: từ làm gốc ở chính loại của nó (như thẻ từ đã ôn). Không có điều kiện: mọi note đã là gốc."""
+        kj = (self.c.get("tag_jp_kj") or "").strip()
+        if not gop or not kj or kj in self.cac_loai:
+            return {}
+        nids_kj = list(mw.col.find_notes(f'"tag:{kj}" ({gop})'))
+        if not nids_kj:
+            return {}
+        tu = tu_cua_kanji(self.c, nids_kj, nguon, ghep=not cheo)
+        return {g: kanji_cua_tu(tu, g) for g in nguon}
 
     def _tim_neu_doi(self):
         """Loại gốc / loại đích / điều kiện đang hiện khác lần tìm gần nhất (vd gõ điều kiện chưa bấm
@@ -486,7 +505,9 @@ class HopThoaiTimThe(QDialog):
         loai_goc = self._loai_goc()
         nids_goc = list(loai_goc)
         chu_goc = self._chu_goc()
-        tat_ca = set(nids_goc) | set(self._nids_dich())
+        kj_cua, kj = self.kj_cua, (self.c.get("tag_jp_kj") or "").strip()
+        nids_kj = {k for ks in kj_cua.values() for k in ks}
+        tat_ca = set(nids_goc) | set(self._nids_dich()) | nids_kj
         ten = {}
         if tat_ca:
             ten = {
@@ -498,6 +519,14 @@ class HopThoaiTimThe(QDialog):
         self.khoang = khoang_ngay(self.dk_da_tim)
         ngan = chu_ngay(self.khoang, ngan=True)
         dem = tinh_diem(self.khoang, nids=nids_goc) if nids_goc else {}
+        # từ của thẻ kanji: điểm của note kanji cao nhất có nó, nếu cao hơn điểm của chính nó
+        diem_kj = {}  # nid từ -> nid note kanji cho điểm
+        if nids_kj:
+            dem_kj = tinh_diem(self.khoang, nids=list(nids_kj))
+            for n, ks in kj_cua.items():
+                k = max(ks, key=lambda x: dem_kj.get(x, Diem()).diem)
+                if dem_kj.get(k, Diem()).diem > dem.get(n, Diem()).diem:
+                    dem[n], diem_kj[n] = dem_kj[k], k
         cot_diem = self._cot_diem
         self.bang.setHorizontalHeaderLabels(
             ["Thẻ gốc" if cheo else f"Thẻ {goc}", *(f"Thẻ {l} tương ứng" for l in self.cac_loai),
@@ -516,8 +545,12 @@ class HopThoaiTimThe(QDialog):
         for hang, nid in enumerate(nids_goc):
             g = loai_goc[nid]
             chu = ten.get(nid, str(nid))
+            if nid in kj_cua:  # từ "Đang ôn" của thẻ kanji: ghi các chữ kanji
+                chu += f" ({kj}: {', '.join(ten.get(k, str(k)) for k in kj_cua[nid])})"
             o_goc = QTableWidgetItem(f"[{g}] {chu}" if cheo else chu)  # mọi loại: ghi loại của thẻ gốc
             o_goc.setData(_VAI_TRO_NID, nid)
+            if nid in kj_cua:
+                o_goc.setToolTip(f"Từ \"Đang ôn\" trong Note_ của thẻ {kj} thoả điều kiện")
             self.bang.setItem(hang, 0, o_goc)
             for l, cot in self._cot_dich.items():
                 dich_nids = kq[g][l].cap.get(nid, []) if l in kq[g] else None
@@ -540,7 +573,10 @@ class HopThoaiTimThe(QDialog):
                 o.setData(Qt.ItemDataRole.DisplayRole, gia_tri)
                 o.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 so.append(o)
-            so[-1].setToolTip(d.giai_thich())
+            if nid in diem_kj:  # điểm của thẻ kanji
+                for o in so:
+                    o.setToolTip(f"Theo thẻ {kj} {ten.get(diem_kj[nid], '')}")
+            so[-1].setToolTip(" · ".join(x for x in (d.giai_thich(), so[0].toolTip()) if x))
             for cot, o in enumerate(so, cot_diem - 2):
                 self.bang.setItem(hang, cot, o)
         self.bang.setSortingEnabled(True)
@@ -571,6 +607,8 @@ class HopThoaiTimThe(QDialog):
                 else:
                     chu = ", ".join(f"{n} thẻ {goc} không có cặp {l}" for l, n in thieu)
                 msg += f" <span style='color:#e53935'>{chu}</span> (tô đỏ)."
+        if kj_cua:  # gốc thêm từ thẻ kanji
+            msg += f"<br>Gồm <b>{len(kj_cua)}</b> từ \"Đang ôn\" của <b>{len(nids_kj)}</b> thẻ {kj} thoả điều kiện."
         # thẻ gốc trống hết các trường ghép (đếm một lần mỗi loại gốc)
         trong = sum(k.so_goc - k.so_goc_co_du_lieu for theo in kq.values() for k in list(theo.values())[:1])
         if trong:

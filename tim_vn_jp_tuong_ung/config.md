@@ -106,6 +106,11 @@ Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. M�
 (`prop:rated=-1:1` = hôm qua bấm Again, `prop:rated=-1:2` = Hard). Mẫu "Tất cả thẻ" = để trống = mọi thẻ của
 loại gốc, không lọc gì. Cột Again / Hard / Điểm đếm các lần bấm trong đúng khoảng ngày của điều kiện (hôm nay,
 hôm qua, 7 ngày qua; không có rated = mọi lúc).
+Chỉ ôn thẻ kanji (**tag_jp_kj**) vẫn tìm được, như tab Tìm + Tạo (Nghe): thẻ JP_KJ thoả điều kiện thay bằng các từ
+nhóm "Đang ôn" trong Note_ (✎ KJ ghi), làm thẻ gốc thêm: một loại gốc thì từ loại khác lấy note ghép cặp ở loại gốc
+(theo **truong_ghep**), "Mọi loại" thì từ làm gốc ở chính loại của nó. Ô gốc ghi chữ kanji, vd `一月 (JP_KJ: 一)`;
+Again / Hard / Điểm = của thẻ kanji (cao nhất) nếu cao hơn của chính từ đó; dòng tóm tắt ghi `Gồm 4 từ "Đang ôn" của
+3 thẻ JP_KJ`. Để trống điều kiện thì mọi thẻ đã là gốc, không thêm.
 
 **dieu_kien_them**: các ô điều kiện thêm (nút "+ Thêm điều kiện"), mỗi ô `["and" hoặc "or", điều kiện]`, vd
 `[["and", "tag:N2"], ["or", "rated:1:1"]]`. Gộp từ trên xuống, mỗi ô nối với cả phần phía trên nó:
@@ -188,6 +193,9 @@ nhưng bỏ thẻ mới: thẻ mới chưa có điểm); điểm cũng chỉ tí
 `diem_loai` = các ô tích "Loại" của tab này: `[]` = mọi loại, hoặc vd `["JP_VN", "JP_LS"]` (chỉ lấy các loại đó, cột
 loại khác bị ẩn); `diem_so_luong`, `diem_lay_het`, `diem_tach`: như `moi_so_luong`, `moi_lay_het`, `moi_tach` (dòng
 của JP_LS cũng theo thẻ JP_VN tương ứng). Nút chọn nhanh khoảng điểm lấy từ **nhom_xuat**.
+Chỉ ôn thẻ kanji vẫn tìm được: thẻ JP_KJ đã ôn trong khoảng ngày, bấm đúng nút, thoả `diem_dieu_kien`, thay bằng thẻ
+các từ "Đang ôn" trong Note_ (từ loại khác lấy note ghép cặp) thuộc dòng / loại, trừ suspend/bury; điểm = điểm thẻ
+kanji (cao nhất) nếu cao hơn điểm của chính thẻ từ. Bên phải ô thứ tự ghi vd `Gồm 12 thẻ từ của thẻ JP_KJ`.
 
 **on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm
 tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Tất cả thẻ, Tự gõ điều kiện): chọn là

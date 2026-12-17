@@ -140,14 +140,16 @@ def chia_cau(col, tags, ten_truong):
     return ChiaCau([c for c in cau if c], loai, khoa, khong_khoa, trung, mo_ho)
 
 
-def tim_ghi_chu_doi(col, tag_goc, tag_dich, dieu_kien, ten_truong):
+def tim_ghi_chu_doi(col, tag_goc, tag_dich, dieu_kien, ten_truong, them=()):
     """Tìm ghi chú mang `tag_dich` ứng với các ghi chú mang `tag_goc` thoả
     `dieu_kien` (cú pháp tìm kiếm của Anki, ví dụ "(rated:1:1 or rated:1:2)"),
     ghép cặp theo các trường có tên trong `ten_truong`.
+    them: id ghi chú gốc (mang `tag_goc`) thêm vào dù không thoả điều kiện, xếp sau,
+    vd từ đang ôn của thẻ kanji đã ôn (kanji.tu_cua_kanji).
     """
     dieu_kien = (dieu_kien or "").strip()
     tim = f"tag:{tag_goc}" + (f" ({dieu_kien})" if dieu_kien else "")
-    nids_goc = list(col.find_notes(tim))
+    nids_goc = list(dict.fromkeys([*col.find_notes(tim), *them]))
     goc = _doc_khoa(col, nids_goc, ten_truong)
     chi_muc = {}  # (tên trường, khoá) -> [vị trí trong `goc`]
     for i, (_, khoa) in enumerate(goc):

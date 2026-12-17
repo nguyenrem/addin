@@ -39,7 +39,6 @@ from aqt.qt import (
 )
 from aqt.utils import showWarning, tooltip
 
-from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import (
     CONG_THUC,
     ChonDieuKien,
@@ -49,7 +48,6 @@ from .hop_thoai_chung import (
     chu_thuan,
     cot_keo_duoc,
     khoang_ngay,
-    loai_cua_note,
     luu_cot,
     mo_browser,
     tao_nhieu_bo_loc,
@@ -58,7 +56,7 @@ from .hop_thoai_chung import (
     tinh_diem,
     vua_tieu_de,
 )
-from .kanji import tu_dang_on
+from .kanji import tu_cua_kanji
 from .nhom_cau import KANJI, NhomCau
 from .xoa_bo_loc import mo_xoa_bo_loc
 
@@ -416,28 +414,15 @@ class TabOnHomNay(QWidget):
 
     def _tim_jp_vn(self, nids):
         """Thẻ kanji (tag_jp_kj) không có audio, file nghe cần audio: ({nid note kanji trong `nids`: [nid note JP_VN xuất
-        thay]}, {nid các note JP_VN đó: tên}). Note JP_VN = các từ nhóm "Đang ôn" trong Note_ (kanji.tu_dang_on): từ là
+        thay]}, {nid các note JP_VN đó: tên}). Note JP_VN = các từ nhóm "Đang ôn" trong Note_ (kanji.tu_cua_kanji): từ là
         note JP_VN thì lấy luôn, note VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo truong_ghep (như tab Tìm tương
         ứng); không ghép được thì bỏ."""
         c = self.c
-        kj, jv, cac = (c.get("tag_jp_kj") or "").strip(), (c.get("tag_jp_vn") or "").strip(), cac_loai(c)
-        if not nids or not kj or not jv or kj in cac:
+        kj, jv = (c.get("tag_jp_kj") or "").strip(), (c.get("tag_jp_vn") or "").strip()
+        if not nids or not kj or not jv or kj in cac_loai(c):
             return {}, {}
         co_kj = set(mw.col.find_notes(f'"tag:{kj}"'))
-        tu = tu_dang_on(c, [n for n in nids if n in co_kj])
-        loai = loai_cua_note(list({n for ds in tu.values() for n in ds}), cac)
-        cap, kq = {}, {}
-        for k, ds in tu.items():
-            ra = []
-            for n in ds:
-                l = loai.get(n)
-                if l == jv:
-                    ra.append(n)
-                elif l:
-                    if l not in cap:
-                        cap[l] = tim_ghi_chu_doi(mw.col, l, jv, "", c["truong_ghep"]).cap
-                    ra.extend(cap[l].get(n, ()))
-            kq[k] = list(dict.fromkeys(ra))
+        kq = {k: theo[jv] for k, theo in tu_cua_kanji(c, [n for n in nids if n in co_kj], [jv]).items()}
         tat = {n for ds in kq.values() for n in ds}
         ten = mw.col.db.all(f"select id, sfld from notes where id in {ids2str(tat)}") if tat else []
         return kq, {n: chu_thuan(s) for n, s in ten}

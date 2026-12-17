@@ -24,7 +24,8 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
   có data-on = số lần ôn của từ (mẫu thẻ hiện số nhỏ ở góc ô); từ đọc theo cụm / bị biến âm: data-cum / data-bien
   (ô nền đỏ nhạt / cam, đứng đầu nhóm theo thứ tự đó, hai nhóm riêng); âm gốc của chữ trong từ: data-am (mẫu thẻ
   tô ô theo màu của âm; bấm âm trên Expression: chỉ hiện các từ đọc âm đó); note của từ: data-nid (mẫu thẻ bấm mở
-  Browser; tab Tìm + Tạo (Nghe) xuất note JP_VN của các từ nhóm "Đang ôn" thay thẻ kanji: tu_dang_on).
+  Browser; chỉ ôn thẻ kanji: tab Tìm + Tạo (Nghe) xuất note JP_VN, tab Tìm tương ứng / Tìm theo điểm lấy thẻ từ, của
+  các từ nhóm "Đang ôn" thay thẻ kanji: tu_dang_on, tu_cua_kanji).
 - Audio_JP / Audio_VN (config kj_audio_jp / kj_audio_vn; ghi cùng Note_) = âm thanh tiếng Nhật / tiếng Việt của các từ
   đang ôn (khối đầu của Note_, không lấy nhóm "Đã học nhiều"), lấy ở trường cùng tên của note từ, theo đúng thứ tự ô
   trên thẻ (theo_tu.o_tren_the: ô đặc biệt đứng đầu); ô gộp nhiều note: note đầu tiên có âm thanh; không lặp lại.
@@ -44,7 +45,8 @@ from aqt import mw
 from aqt.operations import CollectionOp
 from aqt.utils import tooltip
 
-from .hop_thoai_chung import cac_loai, ten_loai
+from .core import tim_ghi_chu_doi
+from .hop_thoai_chung import cac_loai, loai_cua_note, ten_loai
 
 # chữ Hán: CJK Unified Ideographs, mở rộng A, chữ tương thích, mở rộng B trở đi (không tính 々)
 _RE_KANJI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f]")
@@ -116,6 +118,41 @@ def tu_dang_on(c, nids_kj):
         m = _RE_KHOI_DANG_ON.search(cac[i]) if i is not None and i < len(cac) else None
         kq[nid] = list(dict.fromkeys(
             int(x) for g in _RE_DATA_NID.findall(m.group(1)) for x in g.split(",") if x)) if m else []
+    return kq
+
+
+def tu_cua_kanji(c, nids_kj, cac_dich, ghep=True):
+    """{nid note kanji: {loại: [nid note từ]}}: các từ nhóm "Đang ôn" của note kanji (tu_dang_on) đổi sang từng loại
+    trong `cac_dich` (tag loại từ, vd JP_VN), giữ thứ tự, không trùng: từ thuộc loại đó thì lấy luôn; ghep: từ loại
+    khác thì lấy note ghép cặp của nó ở loại đó theo truong_ghep (core.tim_ghi_chu_doi, như tab Tìm tương ứng), không
+    ghép được thì bỏ. Chỉ ôn thẻ kanji: tab Tìm + Tạo (Nghe), Tìm tương ứng, Tìm theo điểm lấy các từ này thay thẻ
+    kanji (thẻ kanji không có trong các loại từ)."""
+    tu = tu_dang_on(c, nids_kj)
+    loai = loai_cua_note(list({n for ds in tu.values() for n in ds}), cac_loai(c))
+    cap, kq = {}, {}  # cap: (loại từ, loại đích) -> {nid từ: [nid cặp]}
+    for k, ds in tu.items():
+        theo = kq[k] = {}
+        for d in cac_dich:
+            ra = []
+            for n in ds:
+                l = loai.get(n)
+                if l == d:
+                    ra.append(n)
+                elif l and ghep:
+                    if (l, d) not in cap:
+                        nguon = "nid:" + ",".join(str(x) for x, y in loai.items() if y == l)
+                        cap[(l, d)] = tim_ghi_chu_doi(mw.col, l, d, nguon, c["truong_ghep"]).cap
+                    ra.extend(cap[(l, d)].get(n, ()))
+            theo[d] = list(dict.fromkeys(ra))
+    return kq
+
+
+def kanji_cua_tu(tu, loai):
+    """Đảo kết quả tu_cua_kanji: {nid note từ của `loai`: [nid note kanji có từ đó]}."""
+    kq = {}
+    for k, theo in tu.items():
+        for n in theo.get(loai, ()):
+            kq.setdefault(n, []).append(k)
     return kq
 
 
