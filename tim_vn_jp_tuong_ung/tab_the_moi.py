@@ -66,7 +66,7 @@ from .hop_thoai_chung import (
 )
 from .dan_kanji import DanKanji
 from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
-from .kanji import LIEN_QUAN, cach_lien_quan, xem_truoc
+from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, xem_truoc
 from .nhom_cau import KANJI, TEN_NGAN, NhomCau
 from .xoa_bo_loc import mo_xoa_bo_loc
 
@@ -308,9 +308,18 @@ class ChonTach(QComboBox):
         return [] if len(tach) < 2 and not self.kanji() else [list(p) for p in tach]
 
 
+def _bieu_tuong_co(i):
+    """Biểu tượng cờ i của Anki (màu như ở Browser); None nếu bản Anki không có."""
+    try:
+        return theme_manager.icon_from_resources(mw.flags.get_flag(i).icon)
+    except Exception:
+        return None
+
+
 class LienQuan(QPushButton):
     """Nút "★" cạnh ô ✎ KJ: nhóm liên quan trong Note_ thẻ kanji (kanji._lien_quan). Bấm: menu chỉnh số từ mỗi chữ
-    (config kj_hoc_nhieu; 0 = tắt), cách chọn (kj_lien_quan, kanji.LIEN_QUAN), phủ âm (kj_phu_am). Chung cho 2 tab: đổi
+    (config kj_hoc_nhieu; 0 = tắt), cách chọn (kj_lien_quan, kanji.LIEN_QUAN), phủ âm (kj_phu_am), menu con ưu tiên từ
+    có cờ (kj_uu_tien_co, chọn được nhiều cờ). Chung cho 2 tab: đổi
     ở một tab thì nút của tab kia trong cùng cửa sổ theo, rồi lưu config (luu: hàm lưu config của cửa sổ).
     khi_doi(hàm): gọi sau mỗi lần đổi (tab làm mới dòng tổng)."""
 
@@ -339,6 +348,22 @@ class LienQuan(QPushButton):
         self.o_phu_am = menu.addAction("Phủ âm: mỗi âm của chữ có ít nhất một từ (rồi mới theo cách trên)")
         self.o_phu_am.setCheckable(True)
         qconnect(self.o_phu_am.triggered, lambda b: self._dat("kj_phu_am", b))
+        menu.addSeparator()
+        self.menu_co = menu.addMenu("Ưu tiên từ có cờ")
+        self.menu_co.setToolTipsVisible(True)
+        self.o_co = {}
+        for i in range(1, 8):
+            a = self.menu_co.addAction("")
+            a.setCheckable(True)
+            a.setToolTip(f"Trong các từ lọc được (như cũ), từ có thẻ mang cờ này (flag:{i}) lấy trước")
+            bieu_tuong = _bieu_tuong_co(i)
+            if bieu_tuong is not None:
+                a.setIcon(bieu_tuong)
+            qconnect(a.triggered, lambda _b=False: self._dat(
+                "kj_uu_tien_co", [i for i, x in self.o_co.items() if x.isChecked()]))
+            self.o_co[i] = a
+        self.menu_co.addSeparator()
+        qconnect(self.menu_co.addAction("Không ưu tiên cờ").triggered, lambda _b=False: self._dat("kj_uu_tien_co", []))
         qconnect(self.o_so.valueChanged, lambda so: self._dat("kj_hoc_nhieu", so))
         menu.setToolTipsVisible(True)
         self.setMenu(menu)
@@ -350,6 +375,8 @@ class LienQuan(QPushButton):
             "nhiên (đổi mỗi lần điền); xoay vòng (các từ tiếp sau lần trước, theo số lần ôn, hết thì quay lại); quên "
             "nhiều nhất (bấm Again nhiều nhất)\n"
             "• Phủ âm: mỗi âm của chữ (âm trong từ đang ôn đã có thì thôi) lấy một từ trước\n"
+            "• Ưu tiên từ có cờ: điều kiện phụ: trong các từ lọc được (như trên), từ có thẻ mang cờ đã chọn (vd "
+            "flag:7) lấy trước; rồi mới phủ âm, theo cách chọn\n"
             "Không lấy từ chưa học lần nào, trừ chữ không có từ đang ôn (bộ JP_KJ từ danh sách): thiếu thì thêm, và "
             "nhóm này luôn có (tắt: 5 từ). Câu dài chỉ lấy vế có chữ. Chung cho cả 2 tab."
         )
@@ -369,8 +396,15 @@ class LienQuan(QPushButton):
         cach = cach_lien_quan(self.c)
         self.o_cach[cach].setChecked(True)
         self.o_phu_am.setChecked(bool(self.c.get("kj_phu_am")))
+        cac_co = co_uu_tien(self.c)
+        for i, a in self.o_co.items():
+            a.setText(f"{ten_co(i)}  (flag:{i})")
+            a.setChecked(i in cac_co)
+        ten = "+".join(map(ten_co, cac_co))
+        self.menu_co.setTitle(f"Ưu tiên từ có cờ: {ten or 'tắt'}")
         so = so_hoc_nhieu(self.c)
-        ngan = next(n for k, n, _ in LIEN_QUAN if k == cach) + (", phủ âm" if self.c.get("kj_phu_am") else "")
+        ngan = next(n for k, n, _ in LIEN_QUAN if k == cach) + (", phủ âm" if self.c.get("kj_phu_am") else "") \
+            + (f", cờ {ten}" if ten else "")
         self.setText(f"★ {so} từ: {ngan}" if so else "★ liên quan: tắt")
 
     def _dat(self, khoa, gia_tri):

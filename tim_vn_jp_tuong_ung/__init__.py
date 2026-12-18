@@ -82,6 +82,7 @@ _MAC_DINH = {
     "kj_hoc_nhieu": 5,
     "kj_lien_quan": "on_nhieu",
     "kj_phu_am": False,
+    "kj_uu_tien_co": [],  # nhóm liên quan: từ có thẻ mang các cờ này (1..7) lấy trước hết; [] = tắt
     # bộ thẻ lọc có thẻ kanji: bấm Build xong thì xếp theo số nét, nhiều nét trước (so_net)
     "kj_xep_net": True,
     "dieu_kien": "(rated:1:1 or rated:1:2)",

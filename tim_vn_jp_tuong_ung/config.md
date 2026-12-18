@@ -92,7 +92,7 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   okurigana viết gộp trong furigana (`割引` わり) không phải biến âm.
 - **Số lần ôn** của mỗi từ (cả hai nhóm, cộng các thẻ JP_VN / VN_JP / JP_LS của từ đó, tính lúc lọc): dòng có
   `data-on="12"`, mẫu thẻ hiện số rất nhỏ, xám nhạt ở góc trên bên phải ô; từ chưa ôn lần nào thì không có số.
-- **Nhóm liên quan** (nút `★` cạnh ô ✎ KJ, chung cả 2 tab, add-on tự lưu; bấm nút: menu chỉnh cả ba khoá dưới):
+- **Nhóm liên quan** (nút `★` cạnh ô ✎ KJ, chung cả 2 tab, add-on tự lưu; bấm nút: menu chỉnh cả bốn khoá dưới):
   Note_ thêm khối thứ hai `<div class="kj-tu kj-tu-nhieu">` = các từ khác có chữ đó **đã học**, trong cả bộ sưu tập
   (khác các từ ở trên: chỉ là các từ của bộ thẻ lọc, vd ôn hôm nay).
   - `kj_hoc_nhieu` (mặc định `5`, `0` = tắt): tối đa số từ mỗi chữ;
@@ -102,6 +102,12 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
     ôn nhiều). Bằng nhau thì từ có trước;
   - `kj_phu_am` (mặc định `false`): phủ âm, mỗi âm của chữ chưa có ở các từ đang ôn lấy một từ đọc âm đó trước
     (theo cách chọn trên), rồi mới lấy thêm cho đủ số;
+  - `kj_uu_tien_co` (mặc định `[]` = tắt; vd `[7]` = cờ tím, `flag:7`; chọn ở menu con "Ưu tiên từ có cờ" của nút
+    `★`, được nhiều cờ): điều kiện phụ. Vẫn lọc từ như cũ (các dòng dưới), rồi trong các từ lọc được, từ có thẻ (không
+    suspend) mang một trong các cờ đó lấy trước, theo cách chọn; sau đó mới phủ âm (âm của các từ có cờ đã lấy tính là
+    đã có), rồi lấy thêm cho đủ. Không thêm từ nào ngoài các từ lọc được (vd từ chưa học có cờ vẫn không lấy). Tên cờ
+    trên nút: tên riêng đặt trong Anki (Browser > Flag > Rename), không có thì đỏ / cam / xanh lá / xanh dương / hồng /
+    ngọc / tím;
   - từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ), số lần ôn / Again cộng lại (mọi lần bấm trả
     lời, kể cả lúc học mới; đổi lịch tay không tính);
   - không lấy: từ đã có ở nhóm trên, từ mới hoàn toàn (chưa ôn lần nào), từ mọi thẻ đều suspend, note kanji; note
