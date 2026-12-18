@@ -478,18 +478,43 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None):
         # chọn sẵn tên của bộ (sau deck cha và deck chứa nhóm câu): gõ đè chỉ đổi tên, bộ lọc vẫn nằm đúng chỗ
         dau = ten.rfind("::") + 2 if "::" in ten else 0
         o.setSelection(dau, len(ten) - dau)
-        if tiep or khi_tao:
-            # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X:
-            # reject. Gọi tiep sau khi hộp đóng hẳn, để hộp kế tiếp mở được.
-            def da_tao():
-                if khi_tao:
-                    khi_tao()
-                if tiep:
-                    tiep(True)
+        # id của bộ vừa Build (Anki gọi hook này ngay trước khi đóng hộp): để xếp thẻ kanji theo số nét (so_net)
+        moi = {}
 
-            qconnect(hop.accepted, lambda: mw.progress.single_shot(0, da_tao))
+        def da_luu(h, _bo, did):
+            if h is hop:
+                moi["did"] = did
+
+        def bo_hook(*_):
+            try:
+                gui_hooks.filtered_deck_dialog_did_add_or_update_deck.remove(da_luu)
+            except ValueError:
+                pass
+
+        gui_hooks.filtered_deck_dialog_did_add_or_update_deck.append(da_luu)
+        qconnect(hop.finished, bo_hook)
+
+        def sau_xep():
+            if khi_tao:
+                khi_tao()
             if tiep:
-                qconnect(hop.rejected, lambda: mw.progress.single_shot(0, lambda: tiep(False)))
+                tiep(True)
+
+        # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X:
+        # reject. Làm tiếp sau khi hộp đóng hẳn, để hộp kế tiếp mở được: bộ có thẻ kanji thì xếp theo số nét
+        # (config kj_xep_net), rồi khi_tao, tiep.
+        def da_tao():
+            c = mw.addonManager.getConfig(__name__) or {}
+            if moi.get("did") and c.get("kj_xep_net", True) and mw.col is not None:
+                from .so_net import xep_bo
+
+                xep_bo(moi["did"], c, xong=sau_xep, bao="khong" if khi_tao else "da_xep")
+            else:
+                sau_xep()
+
+        qconnect(hop.accepted, lambda: mw.progress.single_shot(0, da_tao))
+        if tiep:
+            qconnect(hop.rejected, lambda: mw.progress.single_shot(0, lambda: tiep(False)))
 
     gui_hooks.filtered_deck_dialog_did_load_deck.append(da_nap)
     try:
