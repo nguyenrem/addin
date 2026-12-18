@@ -123,9 +123,10 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   một chút; ô đặc biệt (nền đỏ nhạt / cam) đứng đầu nhóm của từ đó.
 - **Nhiều nét trước** (`kj_xep_net`, mặc định `true`): bấm Build bộ thẻ lọc có thẻ kanji (mọi tab, cả Bộ JP_KJ từ
   danh sách) xong thì add-on xếp lại thứ tự: chữ nhiều nét ra trước; cùng số nét: thẻ mới (chưa ôn lần nào) trước,
-  rồi giữ thứ tự Anki đã xếp (ô Order). Một bước hoàn tác. Lệnh tay: danh sách deck > bánh răng của bộ thẻ lọc >
-  `Xếp theo số nét (nhiều nét trước)` (bộ có sẵn, hay sau khi bấm Rebuild / Empty + Rebuild của Anki: Anki xếp lại
-  theo ô Order của nó, kể cả bấm trên điện thoại). Số nét theo KANJIDIC2 (`so_net.tsv`, © EDRDG, CC BY-SA 4.0; tạo
+  rồi giữ thứ tự Anki đã xếp (ô Order). Một bước hoàn tác. Lệnh tay (bộ có sẵn, hay sau khi bấm Rebuild / Empty +
+  Rebuild của Anki: Anki xếp lại theo ô Order của nó, kể cả bấm trên điện thoại): danh sách deck > bánh răng của bộ
+  thẻ lọc > `Xếp theo số nét (nhiều nét trước)`; hoặc bấm tên bộ > nút `Xếp theo số nét` ngay sau Rebuild / Empty
+  ở hàng nút dưới (chỉ bộ có thẻ kanji). Số nét theo KANJIDIC2 (`so_net.tsv`, © EDRDG, CC BY-SA 4.0; tạo
   lại: `tools/tao_so_net.py`); chữ không có trong bảng xếp sau cùng. Chỉ đổi chỗ thẻ trong bộ lọc: Empty / xoá bộ
   lọc vẫn về lịch cũ; điện thoại đồng bộ xong cùng thứ tự. Anki vẫn cho thẻ đang học dở (learning) ra trước theo giờ
   hẹn, và xen kẽ thẻ mới với thẻ ôn: mỗi loại đúng thứ tự số nét, xen nhau.

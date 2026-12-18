@@ -1,8 +1,9 @@
 """Xếp thẻ kanji trong bộ thẻ lọc theo số nét: chữ nhiều nét ra trước.
 
 - Tự xếp: bấm Build mọi bộ thẻ lọc add-on tạo (Tạo thẻ mới, Tìm tương ứng, Nghe, Bộ JP_KJ từ danh sách) mà có thẻ
-  kanji (config kj_xep_net, mặc định bật). Lệnh tay: danh sách deck > bánh răng của bộ thẻ lọc > XEP_TAY (vd sau khi
-  bấm Rebuild của Anki: Anki xếp lại theo ô Order của nó).
+  kanji (config kj_xep_net, mặc định bật). Lệnh tay (vd sau khi bấm Rebuild của Anki: Anki xếp lại theo ô Order của
+  nó): danh sách deck > bánh răng của bộ thẻ lọc > XEP_TAY; hoặc màn hình của bộ (bấm tên bộ) > nút XEP_NUT ngay sau
+  Rebuild / Empty, chỉ bộ có thẻ kanji (co_the_kanji).
 - Số nét: so_net.tsv (KANJIDIC2, tạo bằng tools/tao_so_net.py). Chữ của note kanji: kanji.KanjiKem (truong_kanji).
 - Thứ tự: số nét giảm dần; cùng số nét: thẻ mới (chưa ôn lần nào) trước; rồi giữ thứ tự Anki đã xếp. Chữ không có
   trong bảng: sau mọi chữ có số nét; thẻ không phải note kanji: sau cùng, giữ thứ tự.
@@ -19,6 +20,8 @@ from aqt.operations import CollectionOp
 from aqt.utils import tooltip
 
 XEP_TAY = "Xếp theo số nét (nhiều nét trước)"
+XEP_NUT = "Xếp theo số nét"  # nút ở hàng nút dưới màn hình của bộ thẻ lọc
+LENH_NUT = "kjnet"  # pycmd của nút đó
 TEN_HOAN_TAC = "Xếp thẻ kanji theo số nét"
 _TEP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "so_net.tsv")
 _BANG = None  # {chữ: số nét}; None = chưa đọc
@@ -60,6 +63,22 @@ def thu_tu_moi(the, chu_cua):
     so_xep = sum(1 for t in co if t[1] in chu_cua)
     hoc_do = sum(1 for t in the if t[1] in chu_cua and not co_vi_tri(t[2], t[3]))
     return doi, so_xep, hoc_do
+
+
+def co_the_kanji(did, c):
+    """Bộ `did` có thẻ của note mang tag thẻ kanji (kanji.LOAI_KANJI, vd JP_KJ; kể cả tag con JP_KJ::…) không. Một câu
+    SQL, để hiện nút mỗi lần vẽ màn hình của bộ."""
+    from .kanji import LOAI_KANJI
+
+    for khoa in LOAI_KANJI:
+        kj = (c.get(khoa) or "").strip().lower()
+        if kj and mw.col.db.scalar(
+            "select 1 from cards c join notes n on n.id = c.nid where c.did = ?"
+            " and (instr(lower(n.tags), ?) > 0 or instr(lower(n.tags), ?) > 0) limit 1",
+            did, f" {kj} ", f" {kj}::",
+        ):
+            return True
+    return False
 
 
 def chu_cac_note(c, nids):

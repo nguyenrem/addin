@@ -15,7 +15,8 @@ kanji trong các thẻ đã chọn luôn là một bộ thẻ lọc riêng (tab 
 các từ khác có chữ đó đã học; số từ, cách chọn: ôn nhiều / ngẫu nhiên / xoay vòng / quên nhiều, phủ âm ở nút "★")
 của thẻ JP_KJ (kanji.py). Tab Tạo thẻ mới còn có "Bộ JP_KJ từ danh sách" (dan_kanji): dán từ vựng / chữ kanji (hoặc
 Browser > chuột phải > "Tạo bộ JP_KJ từ note đã chọn") -> bộ thẻ kanji riêng của mọi chữ trong đó. Bộ có thẻ kanji:
-Build xong thì chữ nhiều nét ra trước (so_net; lệnh tay: bánh răng của bộ thẻ lọc ở danh sách deck).
+Build xong thì chữ nhiều nét ra trước (so_net; lệnh tay: bánh răng của bộ thẻ lọc ở danh sách deck, hoặc nút "Xếp
+theo số nét" cạnh Rebuild / Empty ở màn hình của bộ).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
 Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "漢字_語彙" (từ, câu đơn;
 tag 漢字, 語彙) và "長文" (câu ghép; tag 長文; không có tag: đoán theo chữ), trong mỗi deck vẫn tách như ô tách; bộ thẻ
@@ -334,6 +335,28 @@ def _menu_bo(menu, did):
     qconnect(menu.addAction(XEP_TAY).triggered, lambda: xep_bo(did, _cau_hinh()))
 
 
+def _nut_duoi(xu_ly, links):
+    """Màn hình của một bộ thẻ lọc có thẻ kanji (bấm tên bộ ở danh sách deck): nút "Xếp theo số nét" ngay sau Rebuild /
+    Empty, như lệnh ở bánh răng (so_net)."""
+    if mw.col is None:
+        return xu_ly
+    bo = mw.col.decks.current()
+    from .so_net import LENH_NUT, XEP_NUT, co_the_kanji, xep_bo
+
+    if not bo.get("dyn") or not co_the_kanji(bo["id"], _cau_hinh()):
+        return xu_ly
+    i = next((i + 1 for i, l in enumerate(links) if len(l) > 1 and l[1] == "empty"), len(links))
+    links.insert(i, ["", LENH_NUT, XEP_NUT])
+
+    def xu_ly_moi(url):
+        if url == LENH_NUT:
+            xep_bo(bo["id"], _cau_hinh())
+            return False
+        return xu_ly(url)
+
+    return xu_ly_moi
+
+
 def _lien_ket(chon=None, parent=None):
     """Hộp Liên kết ngữ pháp: chon = nid các note đang chọn (câu / note ngữ pháp); None = các câu chưa liên kết."""
     if mw.col is None:
@@ -428,3 +451,4 @@ gui_hooks.browser_menus_did_init.append(_browser_nut)
 gui_hooks.browser_will_show_context_menu.append(_browser_chuot_phai)
 gui_hooks.reviewer_will_show_context_menu.append(_on_chuot_phai)
 gui_hooks.deck_browser_will_show_options_menu.append(_menu_bo)
+gui_hooks.overview_will_render_bottom.append(_nut_duoi)
