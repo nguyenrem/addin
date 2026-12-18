@@ -52,7 +52,7 @@ from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, tom_tat, tu
 from .kanji import goi_y as goi_y_kanji
 from .nhom_cau import DON, GHEP, KANJI, TEN_NGAN, NhomCau
 from .tab_on_hom_nay import TabOnHomNay, _chu_so, _gon, _so
-from .tab_the_moi import ChonDienKJ, ChonTach, SoHocNhieu, TabTheMoi
+from .tab_the_moi import ChonDienKJ, ChonTach, LienQuan, TabTheMoi
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
@@ -69,7 +69,7 @@ TAB_MOI, TAB_TIM, TAB_ON = 0, 1, 2
 
 
 def mo(cau_hinh, luu_cau_hinh, tab=None):
-    """Mở (hoặc đưa lên trước) cửa sổ; tab=None giữ tab đang mở. Chỉ giữ một cửa sổ mỗi lúc."""
+    """Mở (hoặc đưa lên trước) cửa sổ; tab=None giữ tab đang mở. Chỉ giữ một cửa sổ mỗi lúc. Trả cửa sổ đó."""
     global _dang_mo
     if _dang_mo is None:
         _dang_mo = HopThoaiTimThe(cau_hinh, luu_cau_hinh)
@@ -80,6 +80,7 @@ def mo(cau_hinh, luu_cau_hinh, tab=None):
         _dang_mo.activateWindow()
     if tab is not None:
         _dang_mo.tabs.setCurrentIndex(tab)
+    return _dang_mo
 
 
 def dong():
@@ -262,7 +263,7 @@ class HopThoaiTimThe(QDialog):
         )
         qconnect(self.chon_tach.activated, self._doi_tach)
         # điền Expression / Note_ của thẻ kanji theo từ khi bộ có thẻ kanji đã tạo; cạnh ô tách
-        self.chon_dien = ChonDienKJ(c.get("tim_dien_kj"), SoHocNhieu(c, self.luu_cau_hinh))
+        self.chon_dien = ChonDienKJ(c.get("tim_dien_kj"), LienQuan(c, self.luu_cau_hinh))
         self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
         qconnect(self.chon_dien.activated, self._doi_dien)
         self.nut_xoa_bo_loc = QPushButton("Xoá bộ thẻ lọc…")

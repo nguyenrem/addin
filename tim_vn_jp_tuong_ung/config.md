@@ -48,7 +48,7 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   `{{Note_}}` thô) hoặc `goc` (chép nguyên `随[ずい] 分[ぶん]`).
 - **Audio_JP / Audio_VN** (`kj_audio_jp` / `kj_audio_vn`, tên trường, cùng tên ở note từ và note kanji; `""` = không
   ghi trường đó; ghi cùng Note_: ô ✎ KJ `ca` / `note`) = âm thanh tiếng Nhật / tiếng Việt của **các từ đang ôn**
-  (khối đầu của Note_; không lấy nhóm "Đã học nhiều"), lấy ở trường cùng tên của note từ, **đúng thứ tự ô trên
+  (khối đầu của Note_; chữ không có từ đang ôn: của nhóm liên quan), lấy ở trường cùng tên của note từ, **đúng thứ tự ô trên
   thẻ**: trái sang phải, trên xuống dưới, kể cả cách xếp ô đặc biệt (đọc theo cụm, rồi biến âm, đứng đầu khối);
   ô gộp nhiều note (JP_VN + VN_JP của cùng một từ): note đầu tiên có âm thanh; tệp đã có thì không lặp lại. Mẫu thẻ
   JP_KJ: mặt trước phát Audio_JP, mặt sau Audio_VN (mỗi từ một nút tròn như JP-VN, bấm nghe lại). Âm của mỗi ô bọc
@@ -56,7 +56,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   Giữa hai âm liền nhau: âm im lặng `_kj_im.wav` (1 giây, `GIAY_IM` trong kanji.py; add-on tự ghi vào media; mẫu thẻ ẩn nút của nó) để Anki
   tự phát ngắt từng từ. Mẫu thẻ cũng dùng âm này để dừng hẳn âm Anki đang phát khi khung xem trước (bấm ô từ) phát âm.
 - **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_, Audio_JP / Audio_VN theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
-  chữ tự gõ trong Note_). Note kanji không có từ nào trong bộ thẻ lọc thì không đổi, giữ đến lần lọc sau.
+  chữ tự gõ trong Note_). Mọi thẻ kanji trong bộ thẻ lọc đều được ghi; chữ không có từ đang ôn (bộ JP_KJ từ danh
+  sách, dưới) thì Note_ chỉ có nhóm liên quan, âm của nhóm đó là âm chính của Expression (không có `｜`).
 - **Câu trong Note_: đoạn gợi ý ngắn** (`kj_note_ngan`, mặc định `10`; thay khoá cũ `kj_note_cat`): Expression của
   từ dài hơn n chữ (không tính cách đọc, dấu cách) thì chỉ lấy **đoạn ngắn có chữ kanji đó**, tối đa n chữ, không
   phải cả câu. `0` = chép nguyên câu.
@@ -91,15 +92,33 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   okurigana viết gộp trong furigana (`割引` わり) không phải biến âm.
 - **Số lần ôn** của mỗi từ (cả hai nhóm, cộng các thẻ JP_VN / VN_JP / JP_LS của từ đó, tính lúc lọc): dòng có
   `data-on="12"`, mẫu thẻ hiện số rất nhỏ, xám nhạt ở góc trên bên phải ô; từ chưa ôn lần nào thì không có số.
-- **Nhóm "Đã học nhiều"** (`kj_hoc_nhieu`, mặc định `5`; ô `★ học nhiều` cạnh ô ✎ KJ, chung cả 2 tab, add-on tự lưu;
-  `0` = tắt): Note_ thêm khối thứ hai `<div class="kj-tu kj-tu-nhieu">` = tối đa n từ có chữ đó **học nhiều lần
-  nhất từ trước tới giờ**, trong cả bộ sưu tập (khác các từ ở trên: chỉ là các từ của bộ thẻ lọc, vd ôn hôm nay).
-  - từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ), số lần ôn cộng lại (mọi lần bấm trả lời, kể
-    cả lúc học mới; đổi lịch tay không tính); ôn nhiều trước, bằng nhau thì từ có trước;
+- **Nhóm liên quan** (nút `★` cạnh ô ✎ KJ, chung cả 2 tab, add-on tự lưu; bấm nút: menu chỉnh cả ba khoá dưới):
+  Note_ thêm khối thứ hai `<div class="kj-tu kj-tu-nhieu">` = các từ khác có chữ đó **đã học**, trong cả bộ sưu tập
+  (khác các từ ở trên: chỉ là các từ của bộ thẻ lọc, vd ôn hôm nay).
+  - `kj_hoc_nhieu` (mặc định `5`, `0` = tắt): tối đa số từ mỗi chữ;
+  - `kj_lien_quan` (mặc định `on_nhieu`): cách chọn. `on_nhieu` = ôn nhiều nhất; `ngau_nhien` = ngẫu nhiên, đổi mỗi
+    lần điền; `xoay_vong` = theo thứ tự ôn nhiều, bắt đầu ngay sau từ cuối cùng của lần trước (đọc ở khối cũ trong
+    Note_), hết thì quay lại đầu: lọc nhiều lần lần lượt thấy mọi từ; `quen_nhieu` = bấm Again nhiều nhất (bằng nhau:
+    ôn nhiều). Bằng nhau thì từ có trước;
+  - `kj_phu_am` (mặc định `false`): phủ âm, mỗi âm của chữ chưa có ở các từ đang ôn lấy một từ đọc âm đó trước
+    (theo cách chọn trên), rồi mới lấy thêm cho đủ số;
+  - từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ), số lần ôn / Again cộng lại (mọi lần bấm trả
+    lời, kể cả lúc học mới; đổi lịch tay không tính);
   - không lấy: từ đã có ở nhóm trên, từ mới hoàn toàn (chưa ôn lần nào), từ mọi thẻ đều suspend, note kanji; note
     từ = note thuộc kiểu note của các note mang tag JP_VN / VN_JP / JP_LS (kể cả note cùng kiểu thiếu tag);
+  - chữ không có từ đang ôn (bộ JP_KJ từ danh sách): nhóm này luôn có (`kj_hoc_nhieu` = 0 thì vẫn lấy 5 từ), thiếu
+    từ đã học thì thêm từ chưa học (note tạo trước trước; ngẫu nhiên / xoay vòng như trên), Audio_JP / Audio_VN lấy
+    âm của nhóm này;
   - câu: chỉ đoạn ngắn có chữ, như trên (`kj_note_ngan`); bấm dòng cũng mở thẻ gốc;
   - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
+- **Bộ JP_KJ từ danh sách** (tab Tạo thẻ mới, dưới bảng): dán từ vựng / câu (mỗi dòng một từ) hoặc chữ kanji vào ô,
+  hoặc trong Browser chuột phải > `Tạo bộ JP_KJ từ note đã chọn` (mở tab này, thêm các note đó) -> nút `Tạo bộ
+  JP_KJ…` tạo một bộ thẻ lọc riêng gồm thẻ kanji của mọi chữ kanji trong đó (`JP_KJ::KJ_Mới_08:30`), rồi ✎ KJ như
+  trên (theo ô ✎ KJ của tab, kể cả khi ô tắt vì ô tách không kèm thẻ kanji). Nhóm đang ôn của mỗi thẻ kanji = note
+  từ khớp một dòng dán (so trường `truong_tu` / `truong_doc_tu`, bỏ furigana `[..]`, thẻ HTML, dấu cách; cả dòng
+  không khớp thì thử từng đoạn có chữ kanji, ngăn bởi `、・,;/` và dấu cách) + note từ chọn trong Browser; note
+  kanji chọn trong Browser chỉ góp chữ của nó. Chữ không có từ đang ôn: xem nhóm liên quan ở trên. Dòng tóm tắt
+  dưới ô: số chữ, số thẻ kanji, chữ chưa có thẻ (đỏ), số note từ đang ôn, số dòng khớp; rê chuột: các dòng không khớp.
   Trên thẻ: hai khối ngăn bằng một đường như viền ngoài của bảng (không có chữ tiêu đề); chữ các từ đang ôn to hơn
   một chút; ô đặc biệt (nền đỏ nhạt / cam) đứng đầu nhóm của từ đó.
 

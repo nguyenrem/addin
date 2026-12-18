@@ -11,8 +11,10 @@ Menu JP_VN (thanh menu chính) > "Tạo bộ thẻ lọc..." mở cửa sổ 3 t
 2 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ
 kanji trong các thẻ đã chọn luôn là một bộ thẻ lọc riêng (tab Nghe: thẻ JP_KJ khớp điều kiện cũng thành bộ riêng).
 Ô "✎ KJ" cạnh đó: bấm Build bộ thẻ kanji xong thì điền Expression
-(âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ, thêm nhóm "Đã học
-nhiều": các từ có chữ đó học nhiều nhất, số từ ở ô "★ học nhiều") của thẻ JP_KJ (kanji.py).
+(âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ, thêm nhóm liên quan:
+các từ khác có chữ đó đã học; số từ, cách chọn: ôn nhiều / ngẫu nhiên / xoay vòng / quên nhiều, phủ âm ở nút "★")
+của thẻ JP_KJ (kanji.py). Tab Tạo thẻ mới còn có "Bộ JP_KJ từ danh sách" (dan_kanji): dán từ vựng / chữ kanji (hoặc
+Browser > chuột phải > "Tạo bộ JP_KJ từ note đã chọn") -> bộ thẻ kanji riêng của mọi chữ trong đó.
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
 Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "漢字_語彙" (từ, câu đơn;
 tag 漢字, 語彙) và "長文" (câu ghép; tag 長文; không có tag: đoán theo chữ), trong mỗi deck vẫn tách như ô tách; bộ thẻ
@@ -76,6 +78,8 @@ _MAC_DINH = {
     # Note_ thẻ kanji thêm nhóm "Đã học nhiều": n từ có chữ đó học nhiều lần nhất (cả bộ sưu tập, ngoài các từ đang ôn);
     # 0 = tắt. Ô "★ học nhiều" cạnh ô ✎ KJ, chung 2 tab
     "kj_hoc_nhieu": 5,
+    "kj_lien_quan": "on_nhieu",
+    "kj_phu_am": False,
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "dieu_kien_them": [],  # tab Tìm tương ứng: các ô điều kiện thêm, [["and" / "or", điều kiện]]
     "truong_ghep": ["Audio_EN", "Audio_JP", "Audio_VN", "MP4"],
@@ -264,6 +268,23 @@ def _mo():
     hop_thoai.mo(_cau_hinh(), _luu_cau_hinh)
 
 
+def _bo_kanji(browser):
+    """Browser > chuột phải > "Tạo bộ JP_KJ từ note đã chọn": mở tab Tạo thẻ mới, thêm các note đó vào ô Bộ JP_KJ từ
+    danh sách (dan_kanji)."""
+    if mw.col is None:
+        return
+    nids = browser.selected_notes()
+    if not nids:
+        from aqt.utils import tooltip
+
+        tooltip("Chưa chọn note nào.", parent=browser)
+        return
+    from . import hop_thoai
+
+    hop = hop_thoai.mo(_cau_hinh(), _luu_cau_hinh, hop_thoai.TAB_MOI)
+    hop.tab_moi.dan.dat_note(nids)
+
+
 def _dong():
     import sys
 
@@ -310,6 +331,7 @@ def _lien_ket(chon=None, parent=None):
 def _browser_chuot_phai(browser, menu):
     menu.addSeparator()
     qconnect(menu.addAction("Sinh thẻ cho note đã chọn").triggered, lambda: _sinh_the(browser))
+    qconnect(menu.addAction("Tạo bộ JP_KJ từ note đã chọn").triggered, lambda: _bo_kanji(browser))
     qconnect(menu.addAction("Liên kết ngữ pháp...").triggered, lambda: _lien_ket(browser.selected_notes(), browser))
 
 

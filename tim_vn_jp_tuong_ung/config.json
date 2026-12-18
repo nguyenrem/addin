@@ -13,6 +13,8 @@
     "kj_audio_vn": "Audio_VN",
     "kj_note_ngan": 10,
     "kj_hoc_nhieu": 5,
+    "kj_lien_quan": "on_nhieu",
+    "kj_phu_am": false,
     "dieu_kien": "(rated:1:1 or rated:1:2)",
     "dieu_kien_them": [],
     "truong_ghep": [

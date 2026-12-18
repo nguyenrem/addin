@@ -1,0 +1,228 @@
+"""Tab "Tạo thẻ mới", phần "Bộ JP_KJ từ danh sách": dán từ vựng / chữ kanji vào ô (hoặc chọn note trong Browser,
+chuột phải > "Tạo bộ JP_KJ từ note đã chọn") -> một bộ thẻ lọc riêng gồm thẻ kanji (JP_KJ) của mọi chữ kanji trong đó.
+- Chữ: các chữ của note chọn trong Browser (note kanji: chữ của nó; note khác: chữ kanji trong trường từ), rồi mọi chữ
+  kanji trong ô dán; theo thứ tự, không trùng.
+- Từ đang ôn (khối đầu Note_ của thẻ kanji, ✎ KJ): note chọn trong Browser không phải note kanji, và note từ (JP_VN /
+  VN_JP / JP_LS) khớp một dòng dán: so trường truong_tu / truong_doc_tu với dòng, bỏ thẻ HTML, furigana [..], dấu cách;
+  cả dòng không khớp thì thử từng đoạn có chữ kanji (ngăn bởi 、・, ; / và dấu cách). Chữ không có từ đang ôn: Note_
+  chỉ có nhóm liên quan, âm thanh lấy của nhóm đó (kanji.ke_hoach).
+- Tạo bộ: như bộ thẻ kanji của các tab khác (deck chứa kanji của nhom_cau, tên "KJ_Mới_08:30"); thẻ đang ở bộ thẻ lọc
+  khác được đưa về deck gốc trước (mo_tao_bo_loc). ✎ KJ: theo ô ✎ KJ của tab (kể cả khi ô đó tắt vì ô tách không kèm
+  thẻ kanji); nhóm liên quan: theo nút ★ của tab."""
+
+import html
+import re
+import unicodedata
+
+import aqt
+from anki.utils import ids2str
+from aqt import mw
+from aqt.qt import QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QTimer, QVBoxLayout, QWidget, qconnect
+
+from .hop_thoai_chung import cac_loai, tao_nhieu_bo_loc, ten_bo_loc
+from .kanji import _RE_KANJI, _vi_tri, chu_kanji, ham_dien, ke_hoach, xem_truoc
+from .nhom_cau import KANJI
+
+_RE_THE = re.compile(r"<[^>]*>")
+_RE_FURI = re.compile(r"\[[^\]]*\]")
+_RE_DONG = re.compile(r"[\r\n\t]+")
+_RE_DOAN = re.compile(r"[、・,，;；/／\s]+")
+
+
+def khoa_dan(chu):
+    """Khoá so một dòng dán với trường từ: bỏ thẻ HTML, furigana [..], mọi dấu cách; NFKC (chữ toàn / nửa bề rộng)."""
+    chu = _RE_FURI.sub("", html.unescape(_RE_THE.sub("", chu or "")))
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", chu))
+
+
+def chi_muc(c):
+    """{khoá (khoa_dan): [nid]} của mọi note từ (mang tag loại từ: JP_VN, VN_JP, JP_LS), theo trường truong_tu và
+    truong_doc_tu."""
+    tags = cac_loai(c)
+    nids = mw.col.find_notes(" or ".join(f'"tag:{t}"' for t in tags)) if tags else []
+    ten = [t for t in (c.get("truong_tu") or "Japan", c.get("truong_doc_tu") or "Expression") if t]
+    kq, vi_tri = {}, {}
+    if not nids:
+        return kq
+    for nid, mid, flds in mw.col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids)}"):
+        if mid not in vi_tri:
+            vi_tri[mid] = [i for i in (_vi_tri(mid, t) for t in ten) if i is not None]
+        cac = flds.split("\x1f")
+        for khoa in dict.fromkeys(khoa_dan(cac[i]) for i in vi_tri[mid] if i < len(cac)):
+            if khoa:
+                kq.setdefault(khoa, []).append(nid)
+    return kq
+
+
+def doc_dan(van_ban, muc):
+    """Các dòng có chữ kanji của ô dán: ([(dòng, [nid note từ khớp])], [dòng không khớp]). muc: chi_muc."""
+    khop, khong = [], []
+    for dong in _RE_DONG.split(van_ban or ""):
+        dong = dong.strip()
+        if not _RE_KANJI.search(dong):
+            continue
+        ns = muc.get(khoa_dan(dong))
+        if not ns:
+            ns = [n for doan in _RE_DOAN.split(dong) if _RE_KANJI.search(doan) for n in muc.get(khoa_dan(doan), ())]
+        if ns:
+            khop.append((dong, list(dict.fromkeys(ns))))
+        else:
+            khong.append(dong)
+    return khop, khong
+
+
+class DanKanji(QWidget):
+    """Ô dán + nút tạo bộ JP_KJ (xem đầu module). kanji: các KanjiKem của tab; kieu(): khoá ✎ KJ; nhom_cau: NhomCau."""
+
+    def __init__(self, c, kanji, kieu, nhom_cau):
+        super().__init__()
+        self.c, self.kanji, self.kieu, self.nhom_cau = c, kanji, kieu, nhom_cau
+        self.muc = None  # chi_muc, đọc khi cần; lam_moi() đọc lại
+        self.tu_browser, self.chu_browser = [], []  # note chọn trong Browser: nid note từ, chữ của note kanji
+        self.o = QPlainTextEdit()
+        self.o.setPlaceholderText(
+            "Dán từ vựng / câu (mỗi dòng một từ) hoặc chữ kanji, vd: 食べる ⏎ 日本語 ⏎ 一二三四. Từ khớp note từ thì "
+            "vào nhóm Đang ôn của thẻ kanji. Trong Browser: chuột phải > Tạo bộ JP_KJ từ note đã chọn."
+        )
+        self.o.setFixedHeight(self.o.fontMetrics().lineSpacing() * 3 + 12)
+        self.cho = QTimer(self)
+        self.cho.setSingleShot(True)
+        self.cho.setInterval(400)
+        qconnect(self.cho.timeout, self.cap_nhat)
+        qconnect(self.o.textChanged, self.cho.start)
+        self.nhan_browser = QLabel()
+        self.nut_bo_browser = QPushButton("Bỏ")
+        self.nut_bo_browser.setToolTip("Bỏ các note đã chọn trong Browser khỏi danh sách")
+        self.nut_tao = QPushButton("Tạo bộ JP_KJ…")
+        self.nut_xem = QPushButton("Xem")
+        self.nut_xem.setToolTip("Mở trong Browser các thẻ kanji sẽ vào bộ thẻ lọc")
+        for nut, ham in ((self.nut_bo_browser, self._bo_browser), (self.nut_tao, self._tao), (self.nut_xem, self._xem)):
+            nut.setAutoDefault(False)
+            qconnect(nut.clicked, ham)
+        self.tom = QLabel()
+        self.tom.setWordWrap(True)
+
+        hang_browser = QHBoxLayout()
+        hang_browser.addWidget(self.nhan_browser)
+        hang_browser.addWidget(self.nut_bo_browser)
+        hang_browser.addStretch()
+        cot_nut = QVBoxLayout()
+        cot_nut.addWidget(self.nut_tao)
+        cot_nut.addWidget(self.nut_xem)
+        cot_nut.addStretch()
+        hang = QHBoxLayout()
+        hang.addWidget(self.o, 1)
+        hang.addLayout(cot_nut)
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.setContentsMargins(0, 6, 0, 0)
+        bo_cuc.addWidget(QLabel("<b>Bộ JP_KJ từ danh sách</b> (thẻ kanji của mọi chữ kanji dưới đây, một bộ riêng):"))
+        bo_cuc.addLayout(hang_browser)
+        bo_cuc.addLayout(hang)
+        bo_cuc.addWidget(self.tom)
+        self.cap_nhat()
+
+    def _cac_k(self):
+        return [k for k in self.kanji if k.co()]
+
+    def lam_moi(self):
+        """Đọc lại note (note mới thêm, sửa) ở lần tính sau."""
+        self.muc = None
+
+    def dat_note(self, nids):
+        """Thêm các note chọn trong Browser (xem đầu module)."""
+        cac = self._cac_k()
+        for n in nids:
+            chu = next((ch for ch in (k.la_note_kanji(n) for k in cac) if ch), None)
+            if chu:
+                if chu not in self.chu_browser:
+                    self.chu_browser.append(chu)
+            elif n not in self.tu_browser:
+                self.tu_browser.append(n)
+        self.cap_nhat()
+
+    def _bo_browser(self):
+        self.tu_browser, self.chu_browser = [], []
+        self.cap_nhat()
+
+    def tinh(self):
+        """(các chữ, [nid từ đang ôn], [(dòng, [nid])] khớp, [dòng không khớp], [(KanjiKem, [cid thẻ kanji], [chữ chưa
+        có note kanji])])."""
+        if self.muc is None:
+            self.muc = chi_muc(self.c) if mw.col is not None else {}
+        van_ban = self.o.toPlainText()
+        khop, khong = doc_dan(van_ban, self.muc)
+        tu = list(dict.fromkeys([*self.tu_browser, *(n for _, ns in khop for n in ns)]))
+        cac = self._cac_k()
+        chu_tu = [ch for n in self.tu_browser for ch in (cac[0].chu_cua(n) if cac else ())]
+        chu = list(dict.fromkeys([*self.chu_browser, *chu_tu, *chu_kanji(van_ban)]))
+        the = []
+        for k in cac:
+            _, cids, thieu = k.kem_chu(chu)
+            the.append((k, cids, thieu))
+        return chu, tu, khop, khong, the
+
+    def cap_nhat(self):
+        self.cho.stop()
+        co_browser = bool(self.tu_browser or self.chu_browser)
+        self.nhan_browser.setText(f"Từ Browser: <b>{len(self.tu_browser)}</b> note từ, "
+                                  f"<b>{len(self.chu_browser)}</b> note kanji")
+        self.nhan_browser.setVisible(co_browser)
+        self.nut_bo_browser.setVisible(co_browser)
+        if mw.col is None:
+            return
+        if not self._cac_k():
+            self.tom.setText("Chưa có loại thẻ kanji: đặt tag_jp_kj trong config.")
+            self.nut_tao.setEnabled(False)
+            self.nut_xem.setEnabled(False)
+            return
+        chu, tu, khop, khong, the = self.tinh()
+        so_the = sum(len(t) for _, t, _ in the)
+        self.nut_tao.setEnabled(so_the > 0)
+        self.nut_xem.setEnabled(so_the > 0)
+        if not chu:
+            self.tom.setText("<small>Chưa có chữ kanji nào.</small>")
+            self.tom.setToolTip("")
+            return
+        phan = [f"<b>{len(chu)}</b> chữ kanji → " + ", ".join(f"<b>{len(t)} thẻ {html.escape(k.kj)}</b>"
+                                                              for k, t, _ in the)]
+        thieu = list(dict.fromkeys(ch for _, _, th in the for ch in th))
+        if thieu:
+            phan.append(f"<span style='color:red'>chưa có thẻ: {html.escape(' '.join(thieu[:20]))}"
+                        f"{' …' if len(thieu) > 20 else ''}</span>")
+        so_dong = len(khop) + len(khong)
+        phan.append(f"Đang ôn: <b>{len(tu)}</b> note từ" + (f" (khớp {len(khop)}/{so_dong} dòng)" if so_dong else ""))
+        dong_goi = []
+        kieu = self.kieu()
+        for k, t, _ in the:
+            chu_kh, dong = xem_truoc(ke_hoach(k, tu, t, kieu) if t else None)
+            if chu_kh:
+                phan[-1] += chu_kh
+            dong_goi += dong
+        if khong:
+            dong_goi = [f"Dòng không khớp note từ nào ({len(khong)}): chỉ lấy chữ kanji", *khong[:30],
+                        *(["…"] if len(khong) > 30 else []), *dong_goi]
+        if thieu:
+            dong_goi = [f"Chữ chưa có thẻ kanji ({len(thieu)}): {' '.join(thieu)}", *dong_goi]
+        self.tom.setText(" · ".join(phan))
+        self.tom.setToolTip("\n".join(dong_goi))
+
+    def _xem(self):
+        cids = [c for _, t, _ in self.tinh()[4] for c in t]
+        if cids:
+            aqt.dialogs.open("Browser", mw).search_for(f"cid:{','.join(map(str, cids))}")
+
+    def _tao(self):
+        if mw.col is None:
+            return
+        for k in self._cac_k():
+            k.lam_moi()
+        self.lam_moi()
+        _, tu, _, _, the = self.tinh()
+        kieu, cac_bo = self.kieu(), []
+        for k, t, _ in the:
+            if t:
+                ten = self.nhom_cau.trong_nhom(KANJI, ten_bo_loc(k.ngan, "Mới"))
+                cac_bo.append((f"cid:{','.join(map(str, t))}", ten, ham_dien([k], tu, t, kieu, self.window(),
+                                                                             theo_the=False)))
+        tao_nhieu_bo_loc(cac_bo, parent=self.window())
+        self.cap_nhat()
