@@ -1,4 +1,4 @@
-"""Nút "Sinh thẻ" trên thanh menu chính (ngay sau menu Admin_GenZ): thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
+"""Admin_GenZ > Tạo thẻ > "Sinh thẻ...": thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
 câu, kèm note thẻ kanji (JP_KJ) cho chữ kanji chưa có thẻ.
 Browser: nút "Sinh thẻ" trên thanh menu (trước Help) và chuột phải > "Sinh thẻ cho note đã chọn": như trên nhưng chỉ
 các câu có note đang chọn, chữ kanji của các câu đó (chưa chọn gì: cả bộ sưu tập).

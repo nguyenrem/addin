@@ -26,7 +26,7 @@ kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<n
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
 gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc. Mặt trước: pycmd("kjtu:j:<nid>", cb)
 -> trả trường của note gốc, mẫu thẻ tự hiện khung xem trước (chỉ phần tiếng Nhật, chữ của thẻ ẩn).
-Nút "Sinh thẻ" (thanh menu chính, ngay sau menu Admin_GenZ; cũng ở Admin_GenZ > Tạo thẻ; sinh_the): thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
+Admin_GenZ > Tạo thẻ > "Sinh thẻ..." (sinh_the): thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
 câu (chép từ note có sẵn của câu) và note JP_KJ cho chữ kanji chưa có thẻ, xem trước rồi mới ghi, một bước hoàn tác.
 Browser có nút "Sinh thẻ" như thế (thanh menu, sau menu Admin_GenZ; Admin_GenZ > "Sinh thẻ cho note đã chọn"): chỉ
 các câu có note đang chọn.
@@ -297,14 +297,6 @@ def _them_menu():
     chung.them_browser("Sinh thẻ cho note đã chọn", _sinh_the, thu_tu=10)
     chung.them_browser("Tạo bộ JP_KJ từ note đã chọn", _bo_kanji, thu_tu=10, nhom="on_tap")
     chung.them_browser("Liên kết ngữ pháp...", lambda b: _lien_ket(b.selected_notes(), b), thu_tu=20, nhom="on_tap")
-    # nút bấm thẳng trên thanh menu chính, ngay sau menu Admin_GenZ (không phải thanh Decks / Add / Browse… phía dưới)
-    thanh = mw.form.menubar
-    cac = thanh.actions()
-    menu = chung.menu_chinh()
-    i = next((i for i, a in enumerate(cac) if a is menu.menuAction()), len(cac) - 1)
-    nut = QAction("Sinh thẻ", mw)
-    qconnect(nut.triggered, lambda: _sinh_the())
-    thanh.insertAction(cac[i + 1] if i + 1 < len(cac) else None, nut)
 
 
 def _mo_the_goc(handled, message, context):

@@ -13,7 +13,7 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 - Dọn dẹp: Xoá audio không dùng...
 - Cài đặt… (hộp này)
 
-Nút **Sinh thẻ** bấm thẳng ngay sau menu. **Browser**: menu Admin_GenZ (cũng ở chuột phải > Admin_GenZ): Sinh thẻ cho
+Ngay sau menu: nút **Ghi âm** (add-on Trình sửa âm thanh nhanh: ghi đè âm thanh của thẻ đang ôn, Ctrl+R). **Browser**: menu Admin_GenZ (cũng ở chuột phải > Admin_GenZ): Sinh thẻ cho
 note đã chọn · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
 pháp... | Mở âm thanh thẻ đã chọn bằng Audacity · … theo trường…; nút Sinh thẻ trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
 
@@ -334,7 +334,7 @@ bộ thẻ lọc ở nơi khác có tên kiểu trên, vd tạo trước khi có
 hết), Tạo lúc; các bộ của tab đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ;
 hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không bao giờ bị liệt kê.
 
-**Sinh thẻ** (nút bấm thẳng trên thanh menu chính, ngay sau menu **Admin_GenZ**; cũng ở Admin_GenZ > Tạo thẻ): thêm note JP_VN / VN_JP / JP_LS còn
+**Sinh thẻ** (Admin_GenZ > Tạo thẻ): thêm note JP_VN / VN_JP / JP_LS còn
 thiếu của mỗi câu và note JP_KJ cho chữ kanji chưa có thẻ. Đủ cả thì chỉ báo; có việc thì mở hộp xem trước, tích chọn
 rồi bấm "Sinh …"; một bước hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: chỉ cần import một loại (vd JP_VN) rồi
 bấm Sinh thẻ.
