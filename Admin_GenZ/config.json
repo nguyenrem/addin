@@ -424,6 +424,9 @@
     "audacity": {
         "duong_dan": "",
         "phim_the": "Ctrl+Alt+U",
-        "phim_bo": "Ctrl+Alt+Shift+U"
+        "phim_bo": "Ctrl+Alt+Shift+U",
+        "phim_the_truong": "Ctrl+Alt+J",
+        "phim_bo_truong": "Ctrl+Alt+Shift+J",
+        "truong": []
     }
 }

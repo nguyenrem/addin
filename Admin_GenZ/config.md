@@ -8,13 +8,13 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 - Tạo thẻ: Sinh thẻ... · Điền thẻ bằng Claude... · Thẻ kanji: thêm note, điền Expression · Tạo audio...
 - Ôn tập: Tạo bộ thẻ lọc... · Cập nhật nhóm câu của bộ thẻ lọc... · Liên kết ngữ pháp...
 - Kiểm tra: Kiểm tra thiếu / trùng... · Tìm note trùng hệt... · Đồng bộ thẻ tương ứng · Tự đồng bộ khi sửa ·
-  Mở âm thanh thẻ đang hiện / cả bộ bằng Audacity
+  Âm thanh bằng Audacity › (thẻ đang hiện / cả bộ; như Anki phát / theo trường…)
 - Dọn dẹp: Xoá audio không dùng...
 - Cài đặt… (hộp này)
 
 Nút **Sinh thẻ** bấm thẳng ngay sau menu. **Browser**: menu Admin_GenZ (cũng ở chuột phải > Admin_GenZ): Sinh thẻ cho
 note đã chọn · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
-pháp... | Mở âm thanh thẻ đã chọn bằng Audacity; nút Sinh thẻ trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
+pháp... | Mở âm thanh thẻ đã chọn bằng Audacity · … theo trường…; nút Sinh thẻ trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
 
 Dữ liệu riêng: `Admin_GenZ/user_files/<phần>/` (ảnh chụp đồng bộ, giọng đã tải, bộ đếm Google TTS).
 
@@ -767,7 +767,11 @@ Chỉ tác dụng trên Anki máy tính. Điện thoại (AnkiDroid) do template
 Mở âm thanh của thẻ trong **một** cửa sổ Audacity: mỗi file một track, nối đuôi nhau theo thứ tự thẻ (mặt trước rồi
 mặt sau, như Anki phát; file trùng chỉ lấy một lần). Chỉ đọc file trong collection.media, không sửa gì.
 
-- **Thẻ đang hiện**: Admin_GenZ › Kiểm tra, chuột phải khi ôn, cửa sổ Preview (nút "Audacity").
+Mỗi lệnh có bản **"… theo trường…"**: hộp liệt kê các trường có âm thanh của các thẻ đó (kèm số file), tích trường
+muốn lấy (vd chỉ `Audio_JP`) rồi "Mở bằng Audacity"; bấm đúp một trường = chỉ trường đó, mở luôn. Lựa chọn được nhớ.
+
+- **Thẻ đang hiện**: Admin_GenZ › Kiểm tra › Âm thanh bằng Audacity, chuột phải khi ôn (cùng menu con), cửa sổ
+  Preview (nút "Audacity").
 - **Cả bộ**: bộ đang học (cùng các chỗ trên, nút "Âm thanh (Audacity)" ở hàng nút dưới màn hình bộ, bánh răng
   của bộ ở danh sách deck). Trong Preview: bộ của thẻ đang xem. Bộ thẻ lọc: theo thứ tự trong bộ.
 - **Thẻ đã chọn**: Browser › Admin_GenZ.
@@ -777,6 +781,8 @@ Chỉ đo được độ dài mp3 / wav; video và định dạng khác bỏ qua
 - `duong_dan`: đường dẫn Audacity.exe. Trống: tự tìm (Program Files, rồi PATH).
 - `phim_the`: phím tắt "thẻ đang hiện" (cửa sổ chính, Preview). Mặc định `Ctrl+Alt+U`.
 - `phim_bo`: phím tắt "cả bộ" (cửa sổ chính, Preview) và "thẻ đã chọn" (Browser). Mặc định `Ctrl+Alt+Shift+U`.
+- `phim_the_truong`, `phim_bo_truong`: như trên, bản "theo trường…". Mặc định `Ctrl+Alt+J`, `Ctrl+Alt+Shift+J`.
+- `truong`: các trường chọn lần trước trong hộp "theo trường…" (tự lưu).
   (`Ctrl+Alt+A` / `Ctrl+Alt+Shift+A` của Browser là Select All / Remove Tags.)
 
 Đổi phím tắt: mở lại Anki (Browser: mở lại Browser).
