@@ -1,7 +1,7 @@
 """Menu của Admin_GenZ.
 
 - Thanh menu chính: menu "Admin_GenZ" (trước Help) gồm các menu con NHOM, cuối cùng "Cài đặt…" (Config của add-on).
-  Mỗi phần thêm mục bằng them_menu(nhóm, chữ, hàm, thứ tự); trong một nhóm xếp theo thứ tự.
+  Mỗi phần thêm mục bằng them_menu(nhóm, chữ, hàm, thứ tự, phím tắt); trong một nhóm xếp theo thứ tự.
 - Browser: menu "Admin_GenZ" trên thanh menu (trước Help) và menu con "Admin_GenZ" khi chuột phải, cùng các mục
   them_browser(chữ, hàm(browser), thứ tự, phím tắt); hai nhóm (tạo thẻ / ôn tập) ngăn bằng một vạch."""
 
@@ -32,15 +32,18 @@ def menu_chinh():
     return m
 
 
-def them_menu(nhom, chu, ham, thu_tu=50, tich=None):
+def them_menu(nhom, chu, ham, thu_tu=50, tich=None, phim_tat=None):
     """Thêm mục `chu` vào menu con `nhom` (khoá trong NHOM), đứng theo `thu_tu`. tich: True / False = mục có dấu
-    tích (ham nhận trạng thái mới). Trả QAction."""
+    tích (ham nhận trạng thái mới). phim_tat: như them_browser (đọc một lần lúc thêm). Trả QAction."""
     con = menu_chinh().nhom[nhom]
     a = QAction(chu, mw)
     a.setProperty(_THU_TU, thu_tu)
     if tich is not None:
         a.setCheckable(True)
         a.setChecked(bool(tich))
+    phim = cac_phim(phim_tat)
+    if phim:
+        a.setShortcuts(phim)
     qconnect(a.triggered, ham)
     sau = next((x for x in con.actions() if (x.property(_THU_TU) or 0) > thu_tu), None)
     con.insertAction(sau, a)
@@ -54,7 +57,8 @@ def them_browser(chu, ham, thu_tu=50, phim_tat=None, nhom="tao_the"):
     _BROWSER.sort(key=lambda x: ([k for k, _ in NHOM].index(x[0]), x[1]))
 
 
-def _cac_phim(phim_tat):
+def cac_phim(phim_tat):
+    """phim_tat (chuỗi, list chuỗi, hàm trả chuỗi / list, None) -> các QKeySequence; chuỗi trống bỏ."""
     p = phim_tat() if callable(phim_tat) else phim_tat
     ds = p if isinstance(p, (list, tuple)) else [p]
     return [QKeySequence(str(x).strip()) for x in ds if x and str(x).strip()]
@@ -71,7 +75,7 @@ def _dung_browser(browser):
             cac.append(None)
         truoc = nhom
         a = QAction(chu, browser)
-        phim = _cac_phim(phim_tat)
+        phim = cac_phim(phim_tat)
         if phim:
             a.setShortcuts(phim)
         qconnect(a.triggered, lambda _b=False, h=ham, b=browser: h(b))

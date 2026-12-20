@@ -4,7 +4,8 @@ Thư mục:
 - chung/: config chia phần (cau_hinh), menu Admin_GenZ trên thanh menu chính và trong Browser (menu).
 - tuong_ung/: bộ thẻ lọc (Tìm tương ứng, Tạo thẻ mới, Nghe), Sinh thẻ, ✎ KJ, xếp số nét, liên kết ngữ pháp.
 - claude/: điền thẻ bằng Claude. kanji/: thẻ kanji JP_KJ (thêm note, điền Expression, dữ liệu âm KANJIDIC2).
-- audio/: tao (Google TTS), xoa_thua (xoá audio không dùng), mp4 (không tự phát video).
+- audio/: tao (Google TTS), xoa_thua (xoá audio không dùng), mp4 (không tự phát video), audacity (mở âm thanh của
+  thẻ bằng Audacity).
 - gif/: GIF thứ tự nét chữ (Nhật / Trung / Đài Loan).
 - kiem_tra/: thieu_trung (thẻ thiếu cặp / trùng), note_trung (note trùng hệt). dong_bo/: đồng bộ thẻ tương ứng.
 - tools/: script tạo dữ liệu (am_on_kun.tsv, so_net.tsv) từ KANJIDIC2, chạy ngoài Anki.
@@ -21,7 +22,7 @@ from aqt import gui_hooks
 from . import chung
 
 CAC_PHAN = ("tuong_ung", "claude", "kanji", "audio.tao", "kiem_tra.thieu_trung", "kiem_tra.note_trung", "dong_bo",
-            "audio.xoa_thua", "audio.mp4", "gif")
+            "audio.xoa_thua", "audio.mp4", "audio.audacity", "gif")
 _LOI = []  # [(phần, traceback)] của các phần không nạp được
 
 for _phan in CAC_PHAN:

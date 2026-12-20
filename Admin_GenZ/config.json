@@ -420,5 +420,10 @@
             "mpg",
             "mpeg"
         ]
+    },
+    "audacity": {
+        "duong_dan": "",
+        "phim_the": "Ctrl+Alt+U",
+        "phim_bo": "Ctrl+Alt+Shift+U"
     }
 }
