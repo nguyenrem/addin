@@ -3,7 +3,7 @@ N2-N3 / N4-N5; xem config moi_dong), lấy chung trong các loại của ô "T�
 thứ tự đã chọn (vd ngẫu nhiên), rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều bộ
 (vd JP_VN | VN_JP + JP_LS: thẻ đã chọn chia theo loại, mỗi phần một bộ; config moi_tach). Ô tách có cả lựa chọn
 kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn thành một bộ
-riêng (kanji.KanjiKem). Chia nhóm câu (nhom_cau): thẻ từ chia trước theo nhóm (đơn / ghép, mỗi nhóm một deck chứa),
+riêng (kanji.KanjiKem); thẻ kanji cũng phải thoả ô Điều kiện của lần đếm (vd Mới hoặc đến hạn), như thẻ từ. Chia nhóm câu (nhom_cau): thẻ từ chia trước theo nhóm (đơn / ghép, mỗi nhóm một deck chứa),
 trong mỗi nhóm mới tách theo ô tách; thẻ kanji không chia nhóm.
 Thẻ suspend/bury không tính. Thẻ JP_LS nằm chung một deck: nhóm của nó xét cả theo thẻ JP_VN tương ứng
 (NhomTheoCap).
@@ -252,7 +252,7 @@ class ChonTach(QComboBox):
     loai: các loại từ; da_luu: giá trị config (moi_tach / tim_tach); kanji: [kanji.KanjiKem];
     nguon: thẻ kanji lấy chữ từ đâu (để chú thích); nhom_cau: nhom_cau.NhomCau (chú thích chia nhóm câu), None = không."""
 
-    def __init__(self, loai, da_luu, kanji=(), nguon="các thẻ đã chọn", nhom_cau=None):
+    def __init__(self, loai, da_luu, kanji=(), nguon="các thẻ đã chọn", nhom_cau=None, kj_theo_dk=False):
         super().__init__()
         tags_kanji = [k.kj for k in kanji if k.co()]
         self.tags_kanji = set(tags_kanji)
@@ -278,7 +278,9 @@ class ChonTach(QComboBox):
         if tags_kanji:
             goi_y += (
                 f"\n{', '.join(tags_kanji)}: luôn một bộ riêng, thẻ kanji của mọi chữ kanji (không trùng) trong "
-                f"{nguon_chu}; lấy mọi thẻ kanji, mới hay đã học, trừ thẻ suspend/bury."
+                f"{nguon_chu}; "
+                + ("chỉ lấy thẻ kanji thoả ô Điều kiện (vd Mới hoặc đến hạn), trừ thẻ suspend/bury." if kj_theo_dk
+                   else "lấy mọi thẻ kanji, mới hay đã học, trừ thẻ suspend/bury.")
             )
         if nhom_cau is not None and nhom_cau.goi_y():
             goi_y += "\n" + nhom_cau.goi_y()
@@ -690,13 +692,15 @@ class BangChon(QWidget):
     dòng tổng ghi trước số note sẽ đổi; nhom_cau: nhom_cau.NhomCau: mỗi bộ thẻ từ chia tiếp theo nhóm câu (đơn / ghép),
     mỗi nhóm trong deck chứa của nó, bộ thẻ kanji trong deck chứa kanji; None = không chia, mọi bộ ngoài cùng;
     kem: TheTuongUng, loai_kem() -> [loại]: mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đó khác loại của nó, cùng
-    vào các bộ như thẻ đã chọn; None = không kèm.
+    vào các bộ như thẻ đã chọn; None = không kèm. dk_kanji() -> câu tìm thẻ kanji phải thoả (vd ô Điều kiện lúc đếm);
+    None / "" = mọi thẻ kanji.
     Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
 
     def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
                  khoa_cot="chon_moi_gop", tach=None, kanji=None, dien_kj=None, nhom_cau=None,
-                 kem=None, loai_kem=None):
+                 kem=None, loai_kem=None, dk_kanji=None):
         super().__init__()
+        self.dk_kanji = dk_kanji
         self.dien_kj = dien_kj
         self.nhom_cau = nhom_cau
         self.nc_cua = {}  # cid -> nhóm câu (nhom_cau.DON / GHEP) của thẻ có sẵn, thẻ tương ứng (_kem_san)
@@ -978,7 +982,8 @@ class BangChon(QWidget):
         """Thẻ kanji kèm thẻ đã chọn ([(nhóm, [cid])], như _chon): kanji.kem của các loại kanji đang kèm, vd
         [(JP_KJ, các chữ kanji trong mọi thẻ đã chọn, [cid thẻ JP_KJ], các chữ chưa có thẻ)]."""
         cac = self.kanji() if self.kanji else []
-        return kem(cac, [cid for _, ds in chon for cid in ds]) if cac else []
+        dk = self.dk_kanji() if self.dk_kanji else ""
+        return kem(cac, [cid for _, ds in chon for cid in ds], dieu_kien=dk) if cac else []
 
     def _cac_k(self):
         """Các loại thẻ kanji đang kèm (KanjiKem có tag thẻ kanji)."""
@@ -1148,6 +1153,7 @@ class TabTheMoi(QWidget):
         san = [d for _, d in DIEU_KIEN_SAN]
         self.chon_dk.setCurrentIndex(san.index(dk) if dk in san else len(san))
         self.o_dk = QLineEdit(dk)
+        self._dk_dem = dk.strip()  # điều kiện của lần đếm gần nhất (thẻ kanji kèm theo cũng phải thoả)
         self.o_dk.setPlaceholderText("Cú pháp tìm kiếm của Anki (để trống = mọi thẻ của tag)")
         qconnect(self.chon_dk.activated, self._doi_dieu_kien)
         qconnect(self.o_dk.textEdited, self._go_dieu_kien)
@@ -1165,7 +1171,7 @@ class TabTheMoi(QWidget):
         qconnect(self.chon_goc.doi_kem, self._doi_kem)
 
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji (một bộ riêng); nằm ngay sau nút tạo
-        self.chon_tach = ChonTach(self.loai, c.get("moi_tach"), self.kanji, nhom_cau=self.nhom_cau)
+        self.chon_tach = ChonTach(self.loai, c.get("moi_tach"), self.kanji, nhom_cau=self.nhom_cau, kj_theo_dk=True)
         qconnect(self.chon_tach.activated, self._doi_tach)
         # điền Expression / Note_ của thẻ kanji theo từ khi tạo bộ; cạnh ô tách
         self.chon_dien = ChonDienKJ(c.get("moi_dien_kj"), LienQuan(c, self.luu_cau_hinh))
@@ -1188,7 +1194,7 @@ class TabTheMoi(QWidget):
         self.bang_thuong = BangChon(
             c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Mới",
             lay_het=c.get("moi_lay_het"), tach=self.chon_tach.tach, kanji=self._kanji, dien_kj=self.chon_dien.kieu,
-            nhom_cau=self.nhom_cau, kem=self.ghep, loai_kem=self.chon_goc.kem,
+            nhom_cau=self.nhom_cau, kem=self.ghep, loai_kem=self.chon_goc.kem, dk_kanji=lambda: self._dk_dem,
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
@@ -1261,6 +1267,7 @@ class TabTheMoi(QWidget):
         self.nhom.lam_moi()
         for k in self.kanji:
             k.lam_moi()
+        self._dk_dem = self.o_dk.text().strip()  # thẻ kanji kèm theo cũng phải thoả điều kiện lúc đếm, như thẻ từ
         self.dan.lam_moi()
         self.dan.cap_nhat()
         if self.bang_thuong.dem():

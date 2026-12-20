@@ -30,7 +30,9 @@ thẻ mới, Tìm tương ứng (`moi_tach`, `tim_tach`): mỗi cách chia các 
 chọn, không kèm hoặc kèm `| JP_KJ` (một bộ nữa), vd `JP_VN | VN_JP + JP_LS`, `JP_VN | VN_JP + JP_LS | JP_KJ`; gộp:
 `JP_VN + VN_JP + JP_LS`, `JP_VN + VN_JP + JP_LS | JP_KJ`.
 Kèm = lấy mọi chữ kanji (không trùng) trong các thẻ từ đã chọn, mọi loại (JP_VN, VN_JP, JP_LS; không cần có thẻ
-JP_VN), rồi thẻ JP_KJ của các chữ đó thành bộ riêng. Lấy mọi thẻ kanji, mới hay đã học, trừ thẻ suspend/bury. Rê
+JP_VN), rồi thẻ JP_KJ của các chữ đó thành bộ riêng. Tab Tạo thẻ mới: thẻ kanji cũng phải thoả ô Điều kiện (như thẻ
+từ, vd Mới hoặc đến hạn `(is:new or is:due)`: bỏ thẻ kanji đã học mà chưa đến hạn); tab Tìm tương ứng: mọi thẻ kanji,
+mới hay đã học. Cả hai: trừ thẻ suspend/bury. Rê
 chuột lên một lựa chọn: các bộ sẽ tạo. Ô ✎ KJ ghi khi bấm Build bộ thẻ kanji.
 Dòng tổng ghi vd `Sẽ lấy 266 thẻ + 110 thẻ JP_KJ (120 chữ kanji, chưa có thẻ: 10 JP_KJ) … vào 2 bộ: JP+VN+LS 266,
 KJ 110`; rê chuột lên dòng đó xem mọi chữ chưa có thẻ. Tab Tìm tương ứng: mục menu ghi thêm số thẻ kanji sau `|`
