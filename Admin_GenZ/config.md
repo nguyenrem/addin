@@ -13,7 +13,7 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 - Dọn dẹp: Xoá audio không dùng...
 - Cài đặt… (hộp này)
 
-Ngay sau menu: nút **Ghi âm** (add-on Trình sửa âm thanh nhanh: ghi đè âm thanh của thẻ đang ôn, Ctrl+R). **Browser**: menu Admin_GenZ (cũng ở chuột phải > Admin_GenZ): Sinh thẻ cho
+Ngay sau menu: nút **Ghi âm** (add-on Trình sửa âm thanh nhanh: ghi đè âm thanh của thẻ đang ôn, Ctrl+R) và **Luyện nói** (nghe âm mẫu của thẻ, nói theo, chấm ngữ điệu + nhịp trên máy, Y). **Browser**: menu Admin_GenZ (cũng ở chuột phải > Admin_GenZ): Sinh thẻ cho
 note đã chọn · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
 pháp... | Mở âm thanh thẻ đã chọn bằng Audacity · … theo trường…; nút Sinh thẻ trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
 
