@@ -33,13 +33,18 @@ các câu có note đang chọn.
 Liên kết ngữ pháp (hop_lien_ket, ngu_phap): nối câu ví dụ với điểm ngữ pháp (note Japanese_GM) bằng tay, ghi vào Note_
 của note ngữ pháp. Mở từ Browser > Admin_GenZ, màn ôn > chuột phải, menu Admin_GenZ > Ôn tập > "Liên kết
 ngữ pháp...".
+Tiếng ngắt giữa các âm Audio_JP / Audio_VN của thẻ kanji (tieng_ngat): menu Admin_GenZ > Ôn tập > "Tiếng ngắt giữa các
+từ (thẻ kanji)": im lặng hoặc một tiếng tinh.
 Config: phần "tuong_ung" (mặc định và giải thích từng khoá: config.json, config.md của Admin_GenZ).
 """
+
+import sys
 
 from aqt import gui_hooks, mw
 from aqt.qt import QAction, qconnect
 
 from .. import chung
+from . import tieng_ngat
 
 PHAN = "tuong_ung"
 
@@ -164,6 +169,14 @@ def _luu_cau_hinh(conf):
     chung.ghi_cau_hinh(PHAN, conf)
 
 
+def _cau_hinh_dang_dung():
+    """Config đang dùng: của cửa sổ Tạo bộ thẻ lọc nếu đang mở (cửa sổ giữ dict riêng, lưu là đè cả phần: đổi config
+    ngoài cửa sổ mà không đổi dict này thì lần lưu sau của cửa sổ đặt lại giá trị cũ)."""
+    ht = sys.modules.get(__name__ + ".hop_thoai")
+    hop = getattr(ht, "_dang_mo", None)
+    return hop.c if hop is not None else _cau_hinh()
+
+
 def _mo():
     if mw.col is None:
         return
@@ -279,6 +292,8 @@ def _them_menu():
     for i, (chu, ham) in enumerate((("Tạo bộ thẻ lọc...", _mo), ("Cập nhật nhóm câu của bộ thẻ lọc...", _cap_nhat_nhom),
                                     ("Liên kết ngữ pháp...", lambda: _lien_ket()))):
         chung.them_menu("on_tap", chu, ham, thu_tu=10 * (i + 1))
+    a = chung.them_menu("on_tap", tieng_ngat.MENU, lambda: None, thu_tu=40)
+    a.setMenu(tieng_ngat.menu(_cau_hinh_dang_dung, _luu_cau_hinh))
     chung.them_browser("Sinh thẻ cho note đã chọn", _sinh_the, thu_tu=10)
     chung.them_browser("Tạo bộ JP_KJ từ note đã chọn", _bo_kanji, thu_tu=10, nhom="on_tap")
     chung.them_browser("Liên kết ngữ pháp...", lambda b: _lien_ket(b.selected_notes(), b), thu_tu=20, nhom="on_tap")

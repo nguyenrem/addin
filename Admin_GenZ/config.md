@@ -6,7 +6,8 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 **Menu Admin_GenZ** (thanh menu chính, trước Help):
 
 - Tạo thẻ: Sinh thẻ... · Điền thẻ bằng Claude... · Thẻ kanji: thêm note, điền Expression · Tạo audio...
-- Ôn tập: Tạo bộ thẻ lọc... · Cập nhật nhóm câu của bộ thẻ lọc... · Liên kết ngữ pháp...
+- Ôn tập: Tạo bộ thẻ lọc... · Cập nhật nhóm câu của bộ thẻ lọc... · Liên kết ngữ pháp... · Tiếng ngắt giữa các từ
+  (thẻ kanji) › (Im lặng / Chuông nhẹ / Tinh cao, ngắn / Trầm ấm)
 - Kiểm tra: Kiểm tra thiếu / trùng... · Tìm note trùng hệt... · Đồng bộ thẻ tương ứng · Tự đồng bộ khi sửa ·
   Âm thanh bằng Audacity › (thẻ đang hiện / cả bộ; như Anki phát / theo trường…)
 - Dọn dẹp: Xoá audio không dùng...
@@ -75,8 +76,15 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   ô gộp nhiều note (JP_VN + VN_JP của cùng một từ): note đầu tiên có âm thanh; tệp đã có thì không lặp lại. Mẫu thẻ
   JP_KJ: mặt trước phát Audio_JP, mặt sau Audio_VN (mỗi từ một nút tròn như JP-VN, bấm nghe lại). Âm của mỗi ô bọc
   trong `<span data-nid>` như dòng Note_: mẫu thẻ tô nút phát theo màu ô (màu âm, đỏ nhạt / cam của ô đặc biệt).
-  Giữa hai âm liền nhau: âm im lặng `_kj_im.wav` (1 giây, `GIAY_IM` trong kanji.py; add-on tự ghi vào media; mẫu thẻ ẩn nút của nó) để Anki
-  tự phát ngắt từng từ. Mẫu thẻ cũng dùng âm này để dừng hẳn âm Anki đang phát khi khung xem trước (bấm ô từ) phát âm.
+  Giữa hai âm liền nhau: **tiếng ngắt** `_kj_ngat.wav` (1 giây; add-on tự ghi vào media; mẫu thẻ ẩn nút của nó) để
+  Anki tự phát ngắt từng từ.
+- **Tiếng ngắt** (`kj_tieng_ngat`, mặc định `im`): `im` (im lặng) · `chuong` (chuông nhẹ) · `tinh` (tinh cao, ngắn) ·
+  `tram` (trầm ấm); tiếng tinh do add-on tự tạo, 0,3 giây im rồi tiếng tinh, cả file 1 giây. Chọn: menu **Admin_GenZ** >
+  Ôn tập > `Tiếng ngắt giữa các từ (thẻ kanji)`, chọn là phát thử. Đổi tiếng chỉ ghi lại file `_kj_ngat.wav`: mọi thẻ
+  kanji đổi theo, không sửa note; đồng bộ media mang file mới sang điện thoại. Note của bản trước (ngắt bằng
+  `_kj_im.wav`): chọn tiếng (khác Im lặng) thì hỏi đổi luôn, một bước Edit > Undo; không đổi thì note đổi dần khi ✎ KJ
+  ghi lại. `_kj_im.wav` giữ nguyên, luôn im lặng: mẫu thẻ dùng nó để dừng hẳn âm Anki đang phát khi khung xem trước
+  (bấm ô từ) phát âm.
 - **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_, Audio_JP / Audio_VN theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
   chữ tự gõ trong Note_). Mọi thẻ kanji trong bộ thẻ lọc đều được ghi; chữ không có từ đang ôn (bộ JP_KJ từ danh
   sách, dưới) thì Note_ chỉ có nhóm liên quan, âm của nhóm đó là âm chính của Expression (không có `｜`).

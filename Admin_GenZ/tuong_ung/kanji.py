@@ -31,8 +31,9 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
 - Audio_JP / Audio_VN (config kj_audio_jp / kj_audio_vn; ghi cùng Note_) = âm thanh tiếng Nhật / tiếng Việt của các từ
   đang ôn (khối đầu của Note_; chữ không có từ đang ôn: nhóm liên quan), lấy ở trường cùng tên của note từ, theo đúng thứ tự ô
   trên thẻ (theo_tu.o_tren_the: ô đặc biệt đứng đầu); ô gộp nhiều note: note đầu tiên có âm thanh; không lặp lại.
-  Âm của mỗi ô bọc trong <span data-nid> như dòng Note_ (mẫu thẻ tô nút phát theo màu ô). Giữa hai âm liền nhau: âm
-  im lặng TEP_IM (GIAY_IM giây, <span class="kj-im">; mẫu thẻ ẩn nút phát của nó) để Anki tự phát ngắt từng từ. Mẫu thẻ:
+  Âm của mỗi ô bọc trong <span data-nid> như dòng Note_ (mẫu thẻ tô nút phát theo màu ô). Giữa hai âm liền nhau: tiếng
+  ngắt tieng_ngat.NGAT (1 giây: im lặng hoặc tiếng "tinh", config kj_tieng_ngat; <span class="kj-im">; mẫu thẻ ẩn nút
+  phát của nó) để Anki tự phát ngắt từng từ. Mẫu thẻ:
   mặt trước phát Audio_JP, mặt sau Audio_VN.
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
@@ -54,17 +55,18 @@ from aqt.utils import tooltip
 from .. import chung
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import cac_loai, loai_cua_note, ten_loai
+from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
+from .tieng_ngat import khoa as tieng_ngat
 
 # chữ Hán: CJK Unified Ideographs, mở rộng A, chữ tương thích, mở rộng B trở đi (không tính 々)
 _RE_KANJI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f]")
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_AM_THANH = re.compile(r"\[sound:[^\]]+\]")
-# Âm im lặng (file trong media, add-on tự ghi): xen giữa các âm Audio_JP / Audio_VN của thẻ kanji; mẫu thẻ JP-KJ cũng có
-# một thẻ âm này (ẩn) để dừng âm Anki đang phát khi khung xem trước phát âm (Anki bỏ cả hàng đang phát để phát nó).
-# Tên bắt đầu bằng "_": Check Media không coi là file thừa.
+# Âm im lặng (file trong media, add-on tự ghi): mẫu thẻ JP-KJ có một thẻ âm này (ẩn) để dừng âm Anki đang phát khi
+# khung xem trước phát âm (Anki bỏ cả hàng đang phát để phát nó); luôn im lặng. Giữa các âm Audio_JP / Audio_VN: tiếng
+# ngắt riêng (tieng_ngat.TEP_NGAT). Tên bắt đầu bằng "_": Check Media không coi là file thừa.
 TEP_IM = "_kj_im.wav"
 GIAY_IM = 1  # độ dài âm im lặng (giây)
-_IM = f'<span class="kj-im">[sound:{TEP_IM}]</span>'
 
 
 def _wav_im(giay=GIAY_IM, tan_so=8000):
@@ -505,7 +507,8 @@ DIEN_KJ = (
      "thẻ gốc, số nhỏ ở góc ô = số lần ôn, từ đọc theo cụm (nền đỏ nhạt) rồi từ biến âm (nền cam) đứng đầu nhóm\n"
      "• Audio_JP / Audio_VN = âm thanh tiếng Nhật / tiếng Việt của các từ đang ôn (chữ không có từ đang ôn: nhóm liên "
      "quan), "
-     f"đúng thứ tự ô trên thẻ: trái sang phải, trên xuống dưới, giữa các âm có khoảng im lặng {GIAY_IM} giây. Mặt trước phát "
+     "đúng thứ tự ô trên thẻ: trái sang phải, trên xuống dưới, giữa các âm có tiếng ngắt 1 giây (im lặng hoặc tiếng "
+     "tinh: Admin_GenZ › Ôn tập › Tiếng ngắt giữa các từ). Mặt trước phát "
      "Audio_JP, mặt sau Audio_VN\n"
      "Giữ đến lần tạo bộ thẻ lọc sau. Huỷ hộp Build thì không ghi gì"),
     ("expr", "✎ KJ: chỉ Expression",
@@ -778,7 +781,7 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
             # có từ đang ôn: nhóm liên quan), ô theo thứ tự trên thẻ; ô gộp nhiều note: note đầu tiên có âm thanh ở
             # trường đó; không lặp lại. Âm của mỗi ô bọc trong <span data-nid> (như dòng Note_): nút phát không mang
             # tên file, mẫu thẻ dựa vào đó tô nút theo màu ô (màu âm). Giữa hai âm liền nhau (trong ô và giữa các ô):
-            # âm im lặng _IM
+            # tiếng ngắt NGAT (tieng_ngat)
             cac_o = o_tren_the(tu1, nids1, ch) if nids1 else o_tren_the(tu2, nids2, ch)
             can = [n for o in cac_o for n in o.nids if n not in am_tu]
             am_tu.update(_doc_am_thanh(can, k.kj_audio))
@@ -790,9 +793,9 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
                     a = [x for x in dict.fromkeys(a) if x not in da]
                     if a:
                         da.update(a)
-                        phan.append(f'<span data-nid="{",".join(str(n) for n in o.nids)}">{_IM.join(a)}</span>')
-                if i_a < len(cac) and _IM.join(phan) != cac[i_a]:
-                    moi[ten_a] = _IM.join(phan)
+                        phan.append(f'<span data-nid="{",".join(str(n) for n in o.nids)}">{NGAT.join(a)}</span>')
+                if i_a < len(cac) and NGAT.join(phan) != cac[i_a]:
+                    moi[ten_a] = NGAT.join(phan)
                     doi_am = True
             so_am += doi_am
         if moi:
@@ -843,9 +846,12 @@ def xem_truoc(kh):
     return chu, dong
 
 
-def _ghi(col, viec):
-    if any(TEP_IM in gt for _, moi in viec for gt in moi.values()):
+def _ghi(col, viec, tieng="im"):
+    """Ghi `viec` [(nid, {trường: giá trị})], một bước hoàn tác TEN_HOAN_TAC. Có tiếng ngắt: ghi file của nó (tiếng
+    `tieng`, tieng_ngat) và âm im lặng TEP_IM của mẫu thẻ vào media nếu chưa có."""
+    if any(TEP_NGAT in gt for _, moi in viec for gt in moi.values()):
         dam_bao_tep_im(col)
+        dam_bao(col, tieng)
     pos = col.add_custom_undo_entry(TEN_HOAN_TAC)
     notes = []
     for nid, moi in viec:
@@ -891,7 +897,8 @@ def ham_dien(cac_k, tu, cids_kj, kieu, parent=None, theo_the=True):
         bao = (f"✎ Thẻ kanji: Expression {so_expr} note, Note_ {so_note} note"
                + (f", âm thanh {so_am} note" if so_am else "") + ". Hoàn tác: Edit > Undo.")
         # ghi nền: hộp gọi (parent) có thể đóng trước khi xong, nên không làm cha của việc ghi
-        CollectionOp(mw, lambda col: _ghi(col, viec)).success(
+        tieng = tieng_ngat(cac_k[0].c)
+        CollectionOp(mw, lambda col: _ghi(col, viec, tieng)).success(
             lambda _r: tooltip(bao, period=6000, parent=chung.song(parent))).run_in_background()
 
     return chay
