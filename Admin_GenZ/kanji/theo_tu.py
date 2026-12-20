@@ -209,12 +209,6 @@ def _chu_tach(expression):
     return unicodedata.normalize("NFC", chu).replace("\u00a0", " ")
 
 
-def cac_cum(expression):
-    """Các cụm furigana trong Expression (HTML): [(cụm, cách đọc)]; bỏ [sound:…]."""
-    return [(m.group(1), m.group(2)) for m in _RE_FURI.finditer(_chu_tach(expression))
-            if not m.group(2).startswith("sound:")]
-
-
 _CHU_SO = "〇一二三四五六七八九"
 
 
@@ -428,39 +422,22 @@ def _am_trong_tu(expression):
     return KetQua(am_, cum, nguyen, sua, ghep, bien)
 
 
-def _dau_cu(k, cu):
-    """Cụm k[…] trong Expression cũ của thẻ kanji (âm riêng của chữ, vd 昨[さく] trong "昨[さく]、 昨日[きのう]"); ""."""
-    for goc, doc in cac_cum(cu):
-        if goc.strip() == k:
-            return f"{k}[{doc}]"
-    return ""
-
-
-def am_dung_rieng(k):
-    """k[âm đứng một mình] theo KANJIDIC2 như add-on Thẻ kanji (them.doc_kun / doc_on): 昨[さく], 海[うみ]; ""."""
-    from .them import doc_kun, doc_on
-
-    on, kun = am.tra(k)
-    r = doc_kun(kun) or doc_on(on)
-    return f"{k}[{r}]" if r else ""
-
-
 TACH_CUM = "、 "  # ngăn âm riêng và các cụm để nguyên; dấu cách để furigana của cụm sau đúng chỗ
 
 
 TACH_MO_RONG = "｜"  # ngăn âm của các từ đang ôn và âm mở rộng (chỉ có ở các từ "Đã học nhiều"): 着[つ・ちゃく｜き]
 
 
-def expression_kanji(k, cac_am, cac_cum=(), cu="", mo_rong=()):
+def expression_kanji(k, cac_am, cac_cum=(), mo_rong=()):
     """Expression của thẻ kanji: 随[ずい]; nhiều âm nối ・: 生[せい・う]; âm mở rộng `mo_rong` (âm chỉ có ở các từ "Đã học
     nhiều") đứng sau "｜", nhiều âm cũng nối ・: 着[つ・ちゃく｜き], không có âm nào của từ đang ôn: 着[｜き]; cụm để
-    nguyên đứng sau, ngăn bằng "、 ": 今[こん]、 今日[きょう]. Không có âm riêng nào mà có cụm: đầu là k[…] của Expression
-    cũ `cu`, không có thì âm đứng một mình KANJIDIC2 (昨[さく]、 昨日[きのう])."""
+    nguyên đứng sau, ngăn bằng "、 ": 今[こん]、 今日[きょう]. Không có âm riêng nào mà có cụm: đầu chỉ là chữ, không cách
+    đọc (叔、 叔父[おじ]、 叔母[おば]): chỉ hiện âm gặp trong các từ, không lấy âm từ điển."""
     mo_rong = [x for x in mo_rong if x not in cac_am]
     doc = "・".join(cac_am) + (TACH_MO_RONG + "・".join(mo_rong) if mo_rong else "")
     dau = f"{k}[{doc}]" if doc else ""
     if not dau and cac_cum:
-        dau = _dau_cu(k, cu) or am_dung_rieng(k)
+        dau = k
     return TACH_CUM.join(dict.fromkeys(x for x in [dau, *cac_cum] if x))
 
 

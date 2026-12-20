@@ -63,9 +63,9 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   `30 分[さんじゅっぷん]` -> `三十分` -> `分[ふん]`, `お 正月[おしょうがつ]` -> `正[しょう]`), okurigana đứng ngoài mà
   KANJIDIC2 ghi liền (`其[そ]の` -> `其[その]`, `訳[わ]け` -> `訳[わけ]`), cụm một chữ sát cụm khác
   (`大[おと] 人[な]しい` -> `大人[おとな]`). Vẫn không tách được (熟字訓 今日, 大人, 部屋; 当て字 檸檬[レモン]…) thì
-  **để nguyên cụm**, sau âm riêng, ngăn bằng `、 `: `今[こん]、 今日[きょう]`, `部[ぶ]、 部屋[へや]`. Chỉ có cụm để
-  nguyên thì đầu là âm đứng một mình KANJIDIC2: `昨[さく]、 昨日[きのう]`, `西[にし]、 西瓜[すいか]`. Chữ không có
-  furigana trong từ nào: cũng âm đứng một mình KANJIDIC2 (không có thì để trống).
+  **để nguyên cụm**, sau âm riêng, ngăn bằng `、 `: `今[こん]、 今日[きょう]`, `部[ぶ]、 部屋[へや]`. Chỉ hiện âm
+  gặp trong các từ, **không lấy âm từ điển**: chữ không có âm riêng nào (chỉ có cụm để nguyên, hay không có furigana
+  trong từ nào) thì chỉ chữ, không cách đọc: `叔、 叔父[おじ]、 叔母[おば]` (thẻ hiện `叔`), `西、 西瓜[すいか]`; `叔`.
 - **Note_** (`kj_note`) = Expression của các từ có chữ đó (thẻ từ không có Expression: trường `truong_tu`), mỗi từ
   một dòng, không trùng, trong khối `<div class="kj-tu">`. `kj_note_dang`: `ruby` (mặc định, furigana thành `<ruby>` vì mẫu thẻ JP_KJ hiện
   `{{Note_}}` thô) hoặc `goc` (chép nguyên `随[ずい] 分[ぶん]`).
