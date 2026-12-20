@@ -1,0 +1,46 @@
+"""Admin_GenZ: các công cụ thẻ tiếng Nhật JP_VN / VN_JP / JP_LS / JP_KJ gộp trong một add-on.
+
+Thư mục:
+- chung/: config chia phần (cau_hinh), menu Admin_GenZ trên thanh menu chính và trong Browser (menu).
+- tuong_ung/: bộ thẻ lọc (Tìm tương ứng, Tạo thẻ mới, Nghe), Sinh thẻ, ✎ KJ, xếp số nét, liên kết ngữ pháp.
+- claude/: điền thẻ bằng Claude. kanji/: thẻ kanji JP_KJ (thêm note, điền Expression, dữ liệu âm KANJIDIC2).
+- audio/: tao (Google TTS), xoa_thua (xoá audio không dùng), mp4 (không tự phát video).
+- gif/: GIF thứ tự nét chữ (Nhật / Trung / Đài Loan).
+- kiem_tra/: thieu_trung (thẻ thiếu cặp / trùng), note_trung (note trùng hệt). dong_bo/: đồng bộ thẻ tương ứng.
+- tools/: script tạo dữ liệu (am_on_kun.tsv, so_net.tsv) từ KANJIDIC2, chạy ngoài Anki.
+Config: config.json (mỗi phần một khoá), giải thích ở config.md. Dữ liệu riêng: user_files/<phần>/.
+
+Mỗi phần nạp riêng: phần nào lỗi thì báo khi mở hồ sơ, các phần khác vẫn chạy.
+"""
+
+import importlib
+import traceback
+
+from aqt import gui_hooks
+
+from . import chung
+
+CAC_PHAN = ("tuong_ung", "claude", "kanji", "audio.tao", "kiem_tra.thieu_trung", "kiem_tra.note_trung", "dong_bo",
+            "audio.xoa_thua", "audio.mp4", "gif")
+_LOI = []  # [(phần, traceback)] của các phần không nạp được
+
+for _phan in CAC_PHAN:
+    try:
+        importlib.import_module(f"{__name__}.{_phan}")
+    except Exception:
+        traceback.print_exc()
+        _LOI.append((_phan, traceback.format_exc(limit=4)))
+
+
+def _bao_loi():
+    if not _LOI:
+        return
+    from aqt.utils import showWarning
+
+    chi_tiet = "\n\n".join(f"[{p}]\n{t}" for p, t in _LOI)
+    showWarning(f"{chung.TEN}: {len(_LOI)} phần không nạp được ({', '.join(p for p, _ in _LOI)}); các phần khác "
+                f"vẫn chạy.\n\n{chi_tiet}", title=chung.TEN)
+    _LOI.clear()
+
+
+gui_hooks.profile_did_open.append(_bao_loi)

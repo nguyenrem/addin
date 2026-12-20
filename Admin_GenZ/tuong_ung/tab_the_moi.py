@@ -1,0 +1,1278 @@
+"""Tab "Tạo thẻ mới": chọn số thẻ lấy theo nhóm (tag N2..N5, hoặc thẻ không tag cấp độ trong deck
+N2-N3 / N4-N5; xem config moi_dong), lấy chung trong các loại của ô "Từ thẻ" (một loại, hoặc Mọi loại) theo
+thứ tự đã chọn (vd ngẫu nhiên), rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều bộ
+(vd JP_VN | VN_JP + JP_LS: thẻ đã chọn chia theo loại, mỗi phần một bộ; config moi_tach). Ô tách có cả lựa chọn
+kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn thành một bộ
+riêng (kanji.KanjiKem). Chia nhóm câu (nhom_cau): thẻ từ chia trước theo nhóm (đơn / ghép, mỗi nhóm một deck chứa),
+trong mỗi nhóm mới tách theo ô tách; thẻ kanji không chia nhóm.
+Thẻ suspend/bury không tính. Thẻ JP_LS nằm chung một deck: nhóm của nó xét cả theo thẻ JP_VN tương ứng
+(NhomTheoCap).
+Hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" như tab Tìm tương ứng (ChonGoc, config moi_goc, moi_kem): bảng chọn
+thẻ của loại gốc (Mọi loại: chọn chung mọi loại), mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đang tích khác loại
+của nó (TheTuongUng, ghép như tab Tìm tương ứng), vd từ thẻ JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN (số Lấy như
+cũ), rồi thêm thẻ VN_JP, JP_LS của chính các câu đó; thẻ kanji lấy chữ từ mọi thẻ đó.
+
+Dưới bảng: "Bộ JP_KJ từ danh sách" (dan_kanji.DanKanji): dán từ vựng / chữ kanji -> bộ thẻ kanji riêng.
+
+Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc trước (mo_tao_bo_loc), nên không sót."""
+
+import html
+import random
+from collections import Counter
+from typing import NamedTuple
+
+import aqt
+from anki.errors import SearchError
+from anki.utils import ids2str
+from aqt import colors, gui_hooks, mw
+from aqt.qt import (
+    QAbstractItemView,
+    QActionGroup,
+    QCheckBox,
+    QComboBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QPoint,
+    QPushButton,
+    QRect,
+    QSpinBox,
+    QStyle,
+    QStyleOptionButton,
+    QStyleOptionHeader,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+    QWidgetAction,
+    Qt,
+    pyqtSignal,
+    qconnect,
+)
+from aqt.theme import theme_manager
+from aqt.utils import showWarning
+
+from .core import tim_ghi_chu_doi
+from .hop_thoai_chung import (
+    MOI_LOAI,
+    cac_loai,
+    cot_keo_duoc,
+    luu_cot,
+    tao_nhieu_bo_loc,
+    ten_bo_loc,
+    ten_loai,
+)
+from .dan_kanji import DanKanji
+from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
+from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, xem_truoc
+from .nhom_cau import KANJI, TEN_NGAN, NhomCau
+from .xoa_bo_loc import mo_xoa_bo_loc
+
+# (chữ hiện, điều kiện)
+DIEU_KIEN_SAN = [
+    ("Thẻ mới (is:new)", "is:new"),
+    ("Đến hạn hôm nay (is:due)", "is:due"),
+    ("Mới hoặc đến hạn", "(is:new or is:due)"),
+    ("Tất cả thẻ", ""),
+]
+_TU_GO = "Tự gõ"
+
+# (chữ hiện, khoá config)
+THU_TU = [
+    ("Theo thứ tự trong deck", "due"),
+    ("Thẻ thêm vào trước lấy trước", "cu"),
+    ("Ngẫu nhiên", "ngau_nhien"),
+]
+
+# cột Nhóm, ô số Lấy (chung mọi loại đang hiện), ô tích lấy hết; rồi các cột loại, cuối là cột Tổng
+_COT_TAG, _COT_LAY, _COT_HET = 0, 1, 2
+
+
+def _cot_co(j):
+    """Cột số thẻ có sẵn của loại thứ j (theo cac_loai: 0 = JP_VN, 1 = VN_JP, 2 = JP_LS); sau các cột
+    loại là cột Tổng."""
+    return 3 + j
+
+
+def _browser(tim):
+    aqt.dialogs.open("Browser", mw).search_for(tim)
+
+
+def _nut(chu, ham):
+    nut = QPushButton(chu)
+    nut.setAutoDefault(False)
+    qconnect(nut.clicked, ham)
+    return nut
+
+
+def _ds_loai(loai):
+    """Một loại (tag) hoặc list loại -> list loại."""
+    return [loai] if isinstance(loai, str) else list(loai)
+
+
+def loc_loai(loai):
+    """Điều kiện tag của một loại (tag), hoặc một trong các loại (list tag)."""
+    cac = _ds_loai(loai)
+    return f'"tag:{cac[0]}"' if len(cac) == 1 else "(" + " or ".join(f'"tag:{l}"' for l in cac) + ")"
+
+
+def cach_tach(loai, tags_kanji=()):
+    """Các lựa chọn của ô tách, mỗi cái là [[tag của bộ 1], [tag của bộ 2], …]: mỗi cách chia các loại từ (gộp một
+    bộ; một loại riêng, các loại còn lại chung một bộ; mỗi loại một bộ) đủ các tổ hợp loại thẻ kanji kèm theo (không
+    kèm, từng loại, mọi loại). Mỗi loại thẻ kanji (tags_kanji, vd ["JP_KJ"]) luôn là một bộ riêng, sau các bộ thẻ
+    từ, vd JP_VN | VN_JP + JP_LS | JP_KJ."""
+    loai = list(loai)
+    chia = [[loai]]
+    if len(loai) == 2:
+        chia.append([[l] for l in loai])
+    elif len(loai) > 2:
+        chia += [[[l], [x for x in loai if x != l]] for l in loai]
+        chia.append([[l] for l in loai])
+    tags_kanji = [kj for kj in tags_kanji if kj not in loai]
+    kq = []
+    for cach in chia:
+        for n in range(2 ** len(tags_kanji)):  # bit i bật = kèm loại kanji thứ i (một bộ riêng)
+            kq.append([*(list(p) for p in cach), *([kj] for i, kj in enumerate(tags_kanji) if n >> i & 1)])
+    return kq
+
+
+def ten_tach(tach):
+    """Chữ hiện của một lựa chọn, vd "JP_VN | VN_JP + JP_LS | JP_KJ"; không có | = gộp một bộ."""
+    return " | ".join(" + ".join(p) for p in tach)
+
+
+def _chu_thich_tach(tach, tags_kanji, nguon):
+    """Chú thích khi rê chuột lên một lựa chọn: các bộ sẽ tạo, thẻ kanji lấy chữ từ đâu."""
+    if len(tach) > 1:
+        dong = [f"{len(tach)} bộ thẻ lọc:", *(f"{i}. {' + '.join(p)}" for i, p in enumerate(tach, 1))]
+    else:
+        dong = [f"1 bộ thẻ lọc: {' + '.join(tach[0])}"]
+    kj = [l for p in tach for l in p if l in tags_kanji]
+    if kj:
+        dong.append(f"{' / '.join(kj)}: bộ riêng, thẻ kanji của mọi chữ kanji trong {nguon}")
+    return "\n".join(dong)
+
+
+def _vi_tri_tach(da_luu, cac):
+    """Vị trí lựa chọn đã lưu (moi_tach…) trong `cac`; [] hoặc không khớp (vd đã đổi tag loại) thì gộp, không kèm
+    kanji (lựa chọn đầu)."""
+    if isinstance(da_luu, list):
+        khoa = {frozenset(p) for p in da_luu if isinstance(p, list)}
+        for i, tach in enumerate(cac):
+            if {frozenset(p) for p in tach} == khoa:
+                return i
+    return 0
+
+
+class ChonGoc(QWidget):
+    """Hàng "Từ thẻ [loại ▾]  → kèm thẻ tương ứng: ☑ … ☑ …" của tab Tạo thẻ mới, như tab Tìm tương ứng. Bảng chọn thẻ
+    của loại gốc (Mọi loại: chọn chung mọi loại); mỗi thẻ đã chọn kèm thẻ cùng câu (TheTuongUng) của các loại tích ở
+    đây, khác loại của nó. Ô của loại gốc bị ẩn (Mọi loại: hiện cả); đổi loại gốc thì tích mọi ô đang hiện (như tab
+    Tìm tương ứng); không tích ô nào = không kèm. Phát doi_goc khi đổi loại gốc, doi_kem khi đổi ô tích.
+    cac: các loại; goc: loại gốc đã lưu (moi_goc; MOI_LOAI = Mọi loại); kem: các loại kèm đã lưu (moi_kem); truong:
+    các trường ghép (truong_ghep)."""
+
+    doi_goc = pyqtSignal()
+    doi_kem = pyqtSignal()
+
+    def __init__(self, cac, goc, kem, truong):
+        super().__init__()
+        self.cac = cac
+        self.o_goc = QComboBox()
+        for l in cac:
+            self.o_goc.addItem(l, l)
+        self.o_goc.addItem("Mọi loại", MOI_LOAI)
+        self.o_goc.setItemData(
+            len(cac),
+            "Bảng chọn chung thẻ của mọi loại; mỗi thẻ đã chọn kèm thẻ tương ứng ở các loại đang tích khác loại của nó "
+            "(vd JP_VN → VN_JP + JP_LS, VN_JP → JP_VN + JP_LS); không tích ô nào = không kèm",
+            Qt.ItemDataRole.ToolTipRole,
+        )
+        self.o_goc.setCurrentIndex(max(0, self.o_goc.findData(goc if goc in cac else MOI_LOAI)))
+        qconnect(self.o_goc.activated, self._doi_goc)
+        hang = QHBoxLayout(self)
+        hang.setContentsMargins(0, 0, 0, 0)
+        hang.addWidget(QLabel("Từ thẻ"))
+        hang.addWidget(self.o_goc)
+        self.nhan = QLabel("  →  kèm thẻ tương ứng:")
+        hang.addWidget(self.nhan)
+        kem = kem if isinstance(kem, list) else []
+        self.o = {}  # loại -> ô tích "kèm loại này"
+        for l in cac:
+            o = QCheckBox(l)
+            o.setChecked(l in kem)
+            qconnect(o.toggled, lambda _bat: self.doi_kem.emit())
+            hang.addWidget(o)
+            self.o[l] = o
+        goi_y = (
+            f"Mỗi thẻ chọn trong bảng kèm thẻ cùng câu của các loại tích ở đây (ghép theo {', '.join(truong)}, như tab "
+            "Tìm tương ứng), mới hay đã học, trừ suspend/bury; cột Lấy chỉ đếm thẻ của loại gốc.\n"
+            "Vd từ thẻ JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN, rồi thêm thẻ VN_JP, JP_LS của chính các câu đó; ô "
+            "tách chia chúng vào các bộ như thường. Không tích ô nào = không kèm."
+        )
+        for w in (self.nhan, *self.o.values()):
+            w.setToolTip(goi_y)
+        self._an_o()
+
+    def goc(self):
+        """Loại gốc đang chọn, hoặc MOI_LOAI."""
+        return self.o_goc.currentData()
+
+    def hien(self):
+        """Các loại bảng chọn thẻ: loại gốc; Mọi loại: mọi loại."""
+        goc = self.goc()
+        return list(self.cac) if goc == MOI_LOAI else [goc]
+
+    def _an_o(self):
+        goc = self.goc()
+        for l, o in self.o.items():
+            o.setVisible(l != goc)
+        self.nhan.setVisible(any(l != goc for l in self.cac))
+
+    def _doi_goc(self, _i):
+        goc = self.goc()
+        for l, o in self.o.items():  # như tab Tìm tương ứng: tích mọi loại còn lại
+            o.blockSignals(True)
+            o.setChecked(l != goc)
+            o.blockSignals(False)
+        self._an_o()
+        self.doi_goc.emit()
+
+    def kem(self):
+        """Các loại kèm thẻ tương ứng: tích, khác loại gốc."""
+        goc = self.goc()
+        return [l for l in self.cac if l != goc and self.o[l].isChecked()]
+
+
+class ChonTach(QComboBox):
+    """Ô chọn cách tạo bộ thẻ lọc (cach_tach), đặt cạnh nút tạo: gộp mọi thẻ từ vào một bộ hay tách theo loại thành
+    nhiều bộ (mỗi phần ngăn bởi | là một bộ), có kèm thẻ kanji không (JP_KJ: luôn một bộ riêng).
+    loai: các loại từ; da_luu: giá trị config (moi_tach / tim_tach); kanji: [kanji.KanjiKem];
+    nguon: thẻ kanji lấy chữ từ đâu (để chú thích); nhom_cau: nhom_cau.NhomCau (chú thích chia nhóm câu), None = không."""
+
+    def __init__(self, loai, da_luu, kanji=(), nguon="các thẻ đã chọn", nhom_cau=None):
+        super().__init__()
+        tags_kanji = [k.kj for k in kanji if k.co()]
+        self.tags_kanji = set(tags_kanji)
+        self.cac = cach_tach(loai, tags_kanji)
+        moi_cach = 2 ** len(tags_kanji)  # số lựa chọn của mỗi cách chia loại từ; giữa hai cách chia có vạch ngăn
+        nguon_chu = f"{nguon} (trường {kanji[0].truong_tu or 'sắp xếp'}, mọi loại)" if tags_kanji else nguon
+        for i, t in enumerate(self.cac):
+            if i and i % moi_cach == 0:
+                self.insertSeparator(self.count())
+            self.addItem(ten_tach(t), i)
+            self.setItemData(
+                self.count() - 1, _chu_thich_tach(t, self.tags_kanji, nguon_chu), Qt.ItemDataRole.ToolTipRole
+            )
+        # luôn hiện đủ chữ, không rút gọn thành "…"; danh sách mở ra hiện đủ mọi lựa chọn, không phải cuộn
+        self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.view().setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.setMaxVisibleItems(self.count())
+        self.chon(_vi_tri_tach(da_luu, self.cac))
+        goi_y = (
+            "Mỗi phần ngăn bởi | là một bộ thẻ lọc, không có | = gộp 1 bộ (vd JP_VN | VN_JP + JP_LS: thẻ JP_VN một "
+            "bộ, thẻ VN_JP và JP_LS một bộ)."
+        )
+        if tags_kanji:
+            goi_y += (
+                f"\n{', '.join(tags_kanji)}: luôn một bộ riêng, thẻ kanji của mọi chữ kanji (không trùng) trong "
+                f"{nguon_chu}; lấy mọi thẻ kanji, mới hay đã học, trừ thẻ suspend/bury."
+            )
+        if nhom_cau is not None and nhom_cau.goi_y():
+            goi_y += "\n" + nhom_cau.goi_y()
+        self.setToolTip(goi_y)
+        self.setEnabled(len(self.cac) > 1)
+
+    def chon(self, i):
+        """Chọn lựa chọn thứ i của self.cac (vị trí trong ô khác i vì có vạch ngăn)."""
+        self.setCurrentIndex(self.findData(i))
+
+    def _dang_chon(self):
+        i = self.currentData()
+        return self.cac[i if isinstance(i, int) else 0]
+
+    def tach(self):
+        """Cách tách các thẻ từ đang chọn ([[loại từ]], bỏ bộ thẻ kanji), None = thẻ từ gộp một bộ."""
+        tu = [p for p in self._dang_chon() if not set(p) & self.tags_kanji]
+        return tu if len(tu) > 1 else None
+
+    def kanji(self):
+        """Các tag kanji kèm theo lựa chọn đang chọn, vd {"JP_KJ"}."""
+        return {l for p in self._dang_chon() for l in p if l in self.tags_kanji}
+
+    def luu(self):
+        """Giá trị lưu config: [] = gộp một bộ, không kèm kanji; không thì [[tag]] (bộ kanji là phần [tag kanji])."""
+        tach = self._dang_chon()
+        return [] if len(tach) < 2 and not self.kanji() else [list(p) for p in tach]
+
+
+def _bieu_tuong_co(i):
+    """Biểu tượng cờ i của Anki (màu như ở Browser); None nếu bản Anki không có."""
+    try:
+        return theme_manager.icon_from_resources(mw.flags.get_flag(i).icon)
+    except Exception:
+        return None
+
+
+class LienQuan(QPushButton):
+    """Nút "★" cạnh ô ✎ KJ: nhóm liên quan trong Note_ thẻ kanji (kanji._lien_quan). Bấm: menu chỉnh số từ mỗi chữ
+    (config kj_hoc_nhieu; 0 = tắt), cách chọn (kj_lien_quan, kanji.LIEN_QUAN), phủ âm (kj_phu_am), menu con ưu tiên từ
+    có cờ (kj_uu_tien_co, chọn được nhiều cờ). Chung cho 2 tab: đổi
+    ở một tab thì nút của tab kia trong cùng cửa sổ theo, rồi lưu config (luu: hàm lưu config của cửa sổ).
+    khi_doi(hàm): gọi sau mỗi lần đổi (tab làm mới dòng tổng)."""
+
+    def __init__(self, c, luu):
+        super().__init__()
+        self.c, self._luu, self._doi = c, luu, []
+        self.setAutoDefault(False)
+        menu = QMenu(self)
+        self.o_so = QSpinBox()
+        self.o_so.setRange(0, 50)
+        self.o_so.setPrefix("Số từ mỗi chữ: ")
+        self.o_so.setSpecialValueText("Số từ mỗi chữ: tắt")
+        o = QWidgetAction(menu)
+        o.setDefaultWidget(self.o_so)
+        menu.addAction(o)
+        menu.addSeparator()
+        nhom = QActionGroup(menu)
+        self.o_cach = {}
+        for khoa, _, chu in LIEN_QUAN:
+            a = menu.addAction(chu)
+            a.setCheckable(True)
+            nhom.addAction(a)
+            qconnect(a.triggered, lambda _b=False, k=khoa: self._dat("kj_lien_quan", k))
+            self.o_cach[khoa] = a
+        menu.addSeparator()
+        self.o_phu_am = menu.addAction("Phủ âm: mỗi âm của chữ có ít nhất một từ (rồi mới theo cách trên)")
+        self.o_phu_am.setCheckable(True)
+        qconnect(self.o_phu_am.triggered, lambda b: self._dat("kj_phu_am", b))
+        menu.addSeparator()
+        self.menu_co = menu.addMenu("Ưu tiên từ có cờ")
+        self.menu_co.setToolTipsVisible(True)
+        self.o_co = {}
+        for i in range(1, 8):
+            a = self.menu_co.addAction("")
+            a.setCheckable(True)
+            a.setToolTip(f"Trong các từ lọc được (như cũ), từ có thẻ mang cờ này (flag:{i}) lấy trước")
+            bieu_tuong = _bieu_tuong_co(i)
+            if bieu_tuong is not None:
+                a.setIcon(bieu_tuong)
+            qconnect(a.triggered, lambda _b=False: self._dat(
+                "kj_uu_tien_co", [i for i, x in self.o_co.items() if x.isChecked()]))
+            self.o_co[i] = a
+        self.menu_co.addSeparator()
+        qconnect(self.menu_co.addAction("Không ưu tiên cờ").triggered, lambda _b=False: self._dat("kj_uu_tien_co", []))
+        qconnect(self.o_so.valueChanged, lambda so: self._dat("kj_hoc_nhieu", so))
+        menu.setToolTipsVisible(True)
+        self.setMenu(menu)
+        self.setToolTip(
+            "Note_ của thẻ kanji thêm nhóm liên quan: các từ khác có chữ đó bạn đã học (cả bộ sưu tập), ngoài các từ "
+            "của bộ thẻ lọc (nhóm \"Đang ôn\"). Bấm để chỉnh:\n"
+            "• Số từ mỗi chữ (0 = tắt)\n"
+            "• Cách chọn: ôn nhiều nhất (mọi lần bấm trả lời, cộng các thẻ JP_VN / VN_JP / JP_LS của một từ); ngẫu "
+            "nhiên (đổi mỗi lần điền); xoay vòng (các từ tiếp sau lần trước, theo số lần ôn, hết thì quay lại); quên "
+            "nhiều nhất (bấm Again nhiều nhất)\n"
+            "• Phủ âm: mỗi âm của chữ (âm trong từ đang ôn đã có thì thôi) lấy một từ trước\n"
+            "• Ưu tiên từ có cờ: điều kiện phụ: trong các từ lọc được (như trên), từ có thẻ mang cờ đã chọn (vd "
+            "flag:7) lấy trước; rồi mới phủ âm, theo cách chọn\n"
+            "Không lấy từ chưa học lần nào, trừ chữ không có từ đang ôn (bộ JP_KJ từ danh sách): thiếu thì thêm, và "
+            "nhóm này luôn có (tắt: 5 từ). Câu dài chỉ lấy vế có chữ. Chung cho cả 2 tab."
+        )
+        self._hien()
+
+    def khi_doi(self, ham):
+        self._doi.append(ham)
+
+    def value(self):
+        return so_hoc_nhieu(self.c)
+
+    def _hien(self):
+        """Đưa các ô trong menu và chữ trên nút về theo config."""
+        self.o_so.blockSignals(True)
+        self.o_so.setValue(so_hoc_nhieu(self.c))
+        self.o_so.blockSignals(False)
+        cach = cach_lien_quan(self.c)
+        self.o_cach[cach].setChecked(True)
+        self.o_phu_am.setChecked(bool(self.c.get("kj_phu_am")))
+        cac_co = co_uu_tien(self.c)
+        for i, a in self.o_co.items():
+            a.setText(f"{ten_co(i)}  (flag:{i})")
+            a.setChecked(i in cac_co)
+        ten = "+".join(map(ten_co, cac_co))
+        self.menu_co.setTitle(f"Ưu tiên từ có cờ: {ten or 'tắt'}")
+        so = so_hoc_nhieu(self.c)
+        ngan = next(n for k, n, _ in LIEN_QUAN if k == cach) + (", phủ âm" if self.c.get("kj_phu_am") else "") \
+            + (f", cờ {ten}" if ten else "")
+        self.setText(f"★ {so} từ: {ngan}" if so else "★ liên quan: tắt")
+
+    def _dat(self, khoa, gia_tri):
+        self.c[khoa] = gia_tri
+        for o in self.window().findChildren(LienQuan):
+            o._hien()
+            if o is not self:
+                for ham in o._doi:
+                    ham()
+        for ham in self._doi:
+            ham()
+        self._luu(self.c)
+
+
+class ChonDienKJ(QComboBox):
+    """Ô "✎ KJ" cạnh ô tách (kanji.DIEN_KJ): khi bộ thẻ lọc có thẻ kanji đã tạo (bấm Build), điền Expression / Note_
+    của thẻ kanji theo các từ đã chọn (kanji.ham_dien). da_luu: giá trị config (moi_dien_kj / tim_dien_kj). Tắt khi ô tách không kèm thẻ kanji, hoặc add-on Thẻ kanji (dữ liệu âm KANJIDIC2) không bật.
+    hoc_nhieu: nút LienQuan đặt ngay sau ô này (tab tự thêm vào hàng nút); chỉ bật khi ô này bật và có ghi Note_."""
+
+    def __init__(self, da_luu, hoc_nhieu=None):
+        super().__init__()
+        self.hoc_nhieu = hoc_nhieu
+        for khoa, nhan, goi_y in DIEN_KJ:
+            self.addItem(nhan, khoa)
+            self.setItemData(self.count() - 1, goi_y, Qt.ItemDataRole.ToolTipRole)
+        self.setCurrentIndex(max(0, self.findData(kieu_dien(da_luu))))
+        self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.view().setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.co_tach = theo_tu() is not None
+        self.co_kanji = True
+        qconnect(self.currentIndexChanged, lambda _i: self.cap_nhat(self.co_kanji))
+        self.cap_nhat(True)
+
+    def kieu(self):
+        """Khoá đang chọn; "khong" khi ô đang tắt."""
+        return self.currentData() if self.isEnabled() else "khong"
+
+    def luu(self):
+        return self.currentData()
+
+    def cap_nhat(self, co_kanji):
+        """Bật / tắt theo ô tách (co_kanji: lựa chọn đang kèm thẻ kanji), cập nhật chú thích."""
+        self.co_kanji = co_kanji
+        self.setEnabled(co_kanji and self.co_tach)
+        if self.hoc_nhieu is not None:
+            self.hoc_nhieu.setEnabled(self.kieu() in ("ca", "note"))
+        if not self.co_tach:
+            goi_y = ("Phần Thẻ kanji (Admin_GenZ/kanji) không nạp được: nó có dữ liệu âm KANJIDIC2 để tách âm từng chữ "
+                     "(独学[どくがく] → 独[どく] 学[がく]).")
+        elif not co_kanji:
+            goi_y = "Ô tách đang không kèm thẻ kanji (chọn lựa chọn có JP_KJ) nên không điền."
+        else:
+            goi_y = DIEN_KJ[max(0, self.currentIndex())][2]
+        self.setToolTip(goi_y)
+
+
+class TheTuongUng:
+    """Thẻ tương ứng (cùng câu) giữa các loại: ghép note theo truong_ghep (core.tim_ghi_chu_doi, như tab Tìm tương ứng;
+    mọi note của loại, không điều kiện), mỗi cặp loại đọc một lần rồi nhớ; gọi lam_moi trước mỗi lần đếm để đọc lại.
+    Dùng cho ô kèm thẻ tương ứng (ban_do) và NhomTheoCap (cap)."""
+
+    def __init__(self, c):
+        self.truong = c["truong_ghep"]
+        self.lam_moi()
+
+    def lam_moi(self):
+        self._cap = {}  # (loại gốc, loại đích) -> {nid gốc: [nid tương ứng]}
+        self._nid = {}  # cid -> nid
+        self._the = {}  # nid -> [cid không suspend/bury]
+
+    def cap(self, goc, dich):
+        """{nid note loại goc: [nid note loại dich tương ứng]}."""
+        if (goc, dich) not in self._cap:
+            self._cap[(goc, dich)] = tim_ghi_chu_doi(mw.col, goc, dich, "", self.truong).cap
+        return self._cap[(goc, dich)]
+
+    def ban_do(self, cids, loai_cua, dich):
+        """{cid: [(cid tương ứng, loại)]} của các thẻ `cids` (loại theo loai_cua) ở các loại `dich` khác loại của thẻ, theo
+        thứ tự dich: mọi thẻ không suspend/bury của các note tương ứng, mới hay đã học."""
+        can = [c for c in cids if c not in self._nid]
+        if can:
+            self._nid.update(mw.col.db.all(f"select id, nid from cards where id in {ids2str(can)}"))
+        note = {}  # cid -> [(nid tương ứng, loại)]
+        for c in cids:
+            g, n = loai_cua.get(c), self._nid.get(c)
+            if g is not None and n is not None:
+                note[c] = [(m, l) for l in dich if l != g for m in self.cap(g, l).get(n, ())]
+        can = {m for ds in note.values() for m, _ in ds} - self._the.keys()
+        if can:
+            self._the.update((m, []) for m in can)
+            for cid, nid in mw.col.db.all(
+                f"select id, nid from cards where nid in {ids2str(can)} and queue >= 0 order by nid, ord"
+            ):
+                self._the[nid].append(cid)
+        return {c: [(k, l) for m, l in ds for k in self._the[m]] for c, ds in note.items()}
+
+
+class NhomTheoCap:
+    """Thẻ JP_LS nằm chung một deck, không chia deck theo cấp như JP_VN / VN_JP, nên dòng lọc theo deck
+    (vd "N4-N5 khác") không thấy chúng. Thẻ JP_LS thuộc một dòng khi chính nó khớp câu tìm của dòng, hoặc
+    ghi chú JP_VN tương ứng của nó khớp (ghép theo truong_ghep, như tab Tìm tương ứng). ghep: TheTuongUng dùng chung
+    với ô kèm thẻ tương ứng (None = của riêng); lam_moi đọc lại cả nó."""
+
+    def __init__(self, c, ghep=None):
+        self.muon, self.nguon = c.get("tag_jp_ls") or "", c.get("tag_jp_vn") or ""
+        self.ghep = ghep if ghep is not None else TheTuongUng(c)
+        self.lam_moi()
+
+    def lam_moi(self):
+        """Gọi trước mỗi lần đếm: ghép lại từ đầu."""
+        self.ghep.lam_moi()
+        self._dong = {}  # câu tìm của dòng -> điều kiện dòng khi có JP_LS
+
+    def dieu_kien(self, tim_dong, loai):
+        """Điều kiện dòng cho thẻ thuộc `loai` (một tag hoặc list tag)."""
+        if not (self.muon and self.nguon and self.muon != self.nguon) or self.muon not in _ds_loai(loai):
+            return f"({tim_dong})"
+        if tim_dong not in self._dong:
+            self._dong[tim_dong] = self._tinh(tim_dong)
+        return self._dong[tim_dong]
+
+    def _tinh(self, tim_dong):
+        try:
+            nguon = mw.col.find_notes(f'({tim_dong}) "tag:{self.nguon}"')
+        except SearchError:
+            return f"({tim_dong})"  # câu tìm của dòng lỗi: để lần tìm chính báo lỗi
+        cap = self.ghep.cap(self.nguon, self.muon)
+        nids = sorted({m for n in nguon for m in cap.get(n, ())})
+        return f"(({tim_dong}) or nid:{','.join(map(str, nids))})" if nids else f"({tim_dong})"
+
+
+def xep_the(cids, thu_tu):
+    """Xếp cids theo khoá của THU_TU."""
+    if thu_tu == "ngau_nhien":
+        cids = list(cids)
+        random.shuffle(cids)
+        return cids
+    if thu_tu == "cu":
+        return sorted(cids)
+    # thứ tự trong deck: thẻ mới theo vị trí, thẻ ôn theo hạn
+    return mw.col.db.list(f"select id from cards where id in {ids2str(cids)} order by type, due, ord, id")
+
+
+def _o_giua(het):
+    """Đặt ô tích (QCheckBox không chữ) vào giữa một ô bảng. QCheckBox vẫn chừa chỗ cho chữ bên phải
+    ô vuông dù không có chữ (spacing 8px trong stylesheet của Anki), nên bó bề rộng về đúng ô vuông
+    thì ô vuông mới nằm đúng giữa ô."""
+    het.ensurePolished()
+    opt = QStyleOptionButton()
+    opt.initFrom(het)
+    opt.rect = QRect(QPoint(0, 0), het.sizeHint())
+    vuong = het.style().subElementRect(QStyle.SubElement.SE_CheckBoxIndicator, opt, het)
+    het.setFixedWidth(2 * vuong.x() + vuong.width())
+    khung = QWidget()
+    hang = QHBoxLayout(khung)
+    hang.setContentsMargins(0, 0, 0, 0)
+    hang.addWidget(het, 0, Qt.AlignmentFlag.AlignCenter)
+    return khung
+
+
+class _DauCot(QHeaderView):
+    """Tiêu đề ngang của bảng. Cột có trong `tich` hiện một ô tích (không chữ) theo trạng thái cả cột.
+
+    Bấm vào tiêu đề cột đó thì phát bam_tich(cột), xử lý như một ô tích thật: đổi khi thả chuột, bấm
+    nhanh lần hai vẫn tính (QHeaderView mặc định coi lần hai là nháy đúp rồi bỏ qua, nên thấy khựng),
+    không nháy nền "đang bấm", không kéo ô hiện hành của bảng về dòng đầu. Hai mép cột vẫn kéo giãn."""
+
+    bam_tich = pyqtSignal(int)
+
+    def __init__(self, bang):
+        super().__init__(Qt.Orientation.Horizontal, bang)
+        self.tich = {}  # cột -> Qt.CheckState
+        self._bang = bang
+        self._dang_bam = None  # cột ô tích đang được giữ chuột
+        self._mau = QCheckBox(self)  # chỉ để vẽ ô tích giống hệt QCheckBox (theo stylesheet của Anki)
+        self._mau.hide()
+        self.setSectionsClickable(True)
+        self.setHighlightSections(False)
+
+    def dat_tich(self, cot, trang_thai):
+        if self.tich.get(cot) != trang_thai:
+            self.tich[cot] = trang_thai
+            self.updateSection(cot)
+
+    def _cot_tich(self, e):
+        """Cột có ô tích dưới chuột trái, trừ hai mép dùng để kéo giãn cột; None nếu không phải."""
+        if e.button() != Qt.MouseButton.LeftButton:
+            return None
+        x = e.position().toPoint().x()
+        cot = self.logicalIndexAt(x)
+        if cot not in self.tich:
+            return None
+        trai = self.sectionViewportPosition(cot)
+        mep = self.style().pixelMetric(QStyle.PixelMetric.PM_HeaderGripMargin, None, self)
+        return cot if trai + mep <= x <= trai + self.sectionSize(cot) - mep else None
+
+    def mousePressEvent(self, e):
+        self._dang_bam = self._cot_tich(e)
+        if self._dang_bam is None:
+            super().mousePressEvent(e)
+
+    def mouseDoubleClickEvent(self, e):
+        if self._cot_tich(e) is None:
+            super().mouseDoubleClickEvent(e)
+        else:  # lần bấm thứ hai tới dưới dạng nháy đúp: vẫn là một lần bấm
+            self.mousePressEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        cot, self._dang_bam = self._dang_bam, None
+        if cot is None:
+            super().mouseReleaseEvent(e)
+        elif e.button() == Qt.MouseButton.LeftButton and self.logicalIndexAt(e.position().toPoint()) == cot:
+            self.bam_tich.emit(cot)
+
+    def paintSection(self, painter, rect, cot):
+        painter.save()
+        super().paintSection(painter, rect, cot)
+        painter.restore()
+        trang_thai = self.tich.get(cot)
+        if trang_thai is None or not rect.isValid():
+            return
+        self._mau.ensurePolished()  # ô mẫu bị ẩn: vẫn phải nhận stylesheet
+        kieu = self._mau.style()
+        opt = QStyleOptionButton()
+        opt.initFrom(self._mau)
+        rong = kieu.pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth, opt, self._mau)
+        cao = kieu.pixelMetric(QStyle.PixelMetric.PM_IndicatorHeight, opt, self._mau)
+        # căn như ô tích trong bảng: ô bảng chừa 1px bên phải cho đường lưới, nên tính trên bề rộng đó
+        # (tính trên cả mục tiêu đề thì lệch 1px so với các dòng)
+        luoi = 1 if self._bang.showGrid() else 0
+        opt.rect = QRect(rect.x() + (rect.width() - luoi - rong) // 2, rect.y() + (rect.height() - cao) // 2, rong, cao)
+        dau = QStyleOptionHeader()
+        self.initStyleOptionForIndex(dau, cot)
+        if dau.state & QStyle.StateFlag.State_MouseOver:  # rê chuột lên cột: viền đậm như QCheckBox
+            opt.state |= QStyle.StateFlag.State_MouseOver
+        if trang_thai == Qt.CheckState.Checked:
+            opt.state |= QStyle.StateFlag.State_On
+        elif trang_thai == Qt.CheckState.PartiallyChecked:
+            opt.state |= QStyle.StateFlag.State_NoChange
+        else:
+            opt.state |= QStyle.StateFlag.State_Off
+        kieu.drawPrimitive(QStyle.PrimitiveElement.PE_IndicatorCheckBox, opt, painter, self._mau)
+
+
+def _so_da_luu(gia_tri):
+    """Số thẻ lấy đã lưu của một nhóm; config cũ lưu {loại: số} thì cộng lại."""
+    if isinstance(gia_tri, dict):
+        gia_tri = sum(v for v in gia_tri.values() if isinstance(v, (int, float)))
+    return max(0, int(gia_tri)) if isinstance(gia_tri, (int, float)) else 0
+
+
+def _het_da_luu(gia_tri, loai):
+    """Các nhóm đang tích lấy hết; config cũ lưu {nhóm: [loại]} thì nhóm nào tích đủ mọi loại."""
+    if isinstance(gia_tri, dict):
+        return {tag for tag, ds in gia_tri.items() if isinstance(ds, list) and set(loai) <= set(ds)}
+    return set(gia_tri) if isinstance(gia_tri, list) else set()
+
+
+class _Lay(NamedTuple):
+    """Các thẻ sẽ lấy của bảng (BangChon._lay_the)."""
+
+    chon: list  # [(nhóm, [cid])] thẻ chọn trong bảng (_chon)
+    lay: list  # như chon, mỗi nhóm thêm thẻ tương ứng (ô kèm) của các thẻ của nhóm; không kèm: = chon
+    loai_cua: dict  # cid -> loại, cả thẻ tương ứng
+    kem: dict  # cid thẻ tương ứng đã thêm -> loại
+    thieu: Counter  # loại kèm -> số thẻ đã chọn không có thẻ loại đó tương ứng
+
+
+class BangChon(QWidget):
+    """Bảng nhóm × loại. Mỗi nhóm một ô số "Lấy" (và ô tích lấy hết) dùng chung cho mọi loại đang hiện:
+    thẻ của nhóm được chọn trong chung các loại đó theo thứ tự xep (vd ngẫu nhiên), nên số thẻ mỗi loại
+    tuỳ lần chọn (dòng tổng ghi rõ). Các cột loại chỉ ghi số thẻ có sẵn, cột Tổng = cộng các loại đang
+    hiện. Thẻ đã thuộc nhóm trên thì nhóm dưới không lấy lại; tất cả gom vào một bộ thẻ lọc, hoặc chia
+    theo loại thành nhiều bộ (tach).
+
+    so_luong: {nhóm: số thẻ lấy}; dong: [(nhóm, câu tìm)]; loai: mọi loại theo thứ tự config;
+    tim(câu tìm của dòng, loại hoặc list loại) -> câu tìm của ô; xep(cids) -> cids theo thứ tự chọn;
+    luu() lưu config; ten_bo: nhiệm vụ trong tên bộ lọc (hop_thoai_chung.VIEC, vd "Mới"); lay_het: [nhóm] đang
+    tích lấy hết (mọi thẻ của nhóm, bỏ qua số); khoa_cot: khoá lưu độ rộng cột;
+    tach() -> [[loại]] hoặc None: tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại (cach_tach), None = một bộ;
+    kanji() -> [kanji.KanjiKem] các loại thẻ kanji đang kèm: thẻ kanji của các chữ kanji trong thẻ đã chọn, mỗi
+    loại một bộ riêng; dien_kj() -> khoá ô ✎ KJ (kanji.DIEN_KJ): điền thẻ kanji theo từ khi bộ thẻ kanji đã tạo,
+    dòng tổng ghi trước số note sẽ đổi; nhom_cau: nhom_cau.NhomCau: mỗi bộ thẻ từ chia tiếp theo nhóm câu (đơn / ghép),
+    mỗi nhóm trong deck chứa của nó, bộ thẻ kanji trong deck chứa kanji; None = không chia, mọi bộ ngoài cùng;
+    kem: TheTuongUng, loai_kem() -> [loại]: mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đó khác loại của nó, cùng
+    vào các bộ như thẻ đã chọn; None = không kèm.
+    Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
+
+    def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
+                 khoa_cot="chon_moi_gop", tach=None, kanji=None, dien_kj=None, nhom_cau=None,
+                 kem=None, loai_kem=None):
+        super().__init__()
+        self.dien_kj = dien_kj
+        self.nhom_cau = nhom_cau
+        self.nc_cua = {}  # cid -> nhóm câu (nhom_cau.DON / GHEP) của thẻ có sẵn, thẻ tương ứng (_kem_san)
+        self.kem, self.loai_kem = kem, loai_kem
+        self._kem_nho = {}  # (loại đang hiện, loại kèm) -> _kem_san của lần đếm này
+        self.luu = luu
+        self.tags = [khoa for khoa, _ in dong]  # khoá dòng (vd N2), cũng là khoá config
+        self.tim_dong = dict(dong)  # khoá -> câu tìm của dòng
+        self.loai = loai
+        self.hien = list(loai)  # loại đang hiện; chỉ lấy thẻ của các loại này
+        self.tim, self.xep, self.ten_bo, self.tach, self.kanji = tim, xep, ten_bo, tach, kanji
+        self.khoa_cot = khoa_cot
+        self.cids = {}  # (nhóm, loại) -> [cid] có sẵn; {} = chưa đếm
+        self.thu_hang = {}  # cid -> thứ hạng khi chọn (theo xep, chung mọi nhóm và loại)
+        self.o_so = {}  # nhóm -> QSpinBox số thẻ lấy
+        self.o_het = {}  # nhóm -> QCheckBox lấy hết: mọi thẻ của nhóm
+        self.so_tay = {}  # nhóm -> số đã gõ, giữ lại trong lúc tích lấy hết
+        so_luong = so_luong if isinstance(so_luong, dict) else {}
+        het_luu = _het_da_luu(lay_het, loai)
+
+        self.cot_tong = _cot_co(len(loai))
+        self.bang = QTableWidget(len(dong), self.cot_tong + 1)
+        self.dau = _DauCot(self.bang)
+        self.bang.setHorizontalHeader(self.dau)
+        self.bang.setHorizontalHeaderLabels(["Nhóm", "Lấy", "", *loai, "Tổng"])
+        tieu_de = self.bang.horizontalHeaderItem
+        tieu_de(_COT_LAY).setToolTip(
+            'Số thẻ lấy của nhóm, chọn chung trong mọi loại đang hiện theo ô "Chọn thẻ nào trước"'
+            + ("; thẻ kèm tương ứng không tính vào số này" if kem is not None else "")
+        )
+        tieu_de(_COT_HET).setToolTip("Lấy hết mọi nhóm (bỏ qua số)")
+        for j, l in enumerate(loai):
+            tieu_de(_cot_co(j)).setToolTip(f"Số thẻ {l} có trong nhóm")
+        tieu_de(self.cot_tong).setToolTip("Số thẻ có trong nhóm, cộng các loại đang hiện")
+        qconnect(self.dau.bam_tich, self._bam_dau_cot)
+        self.bang.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.bang.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.bang.verticalHeader().hide()
+        # mọi cột kéo giãn được; cột Nhóm vừa đủ chữ, cột số hẹp
+        chu = max(
+            [self.dau.fontMetrics().horizontalAdvance("Nhóm")]
+            + [self.bang.fontMetrics().horizontalAdvance(t) for t in self.tags]
+        )
+        cot_keo_duoc(self.bang, khoa_cot, [chu + 24, 80, 34] + [75] * (len(loai) + 1))
+        qconnect(self.bang.cellDoubleClicked, self._mo_o)
+        for hang, tag in enumerate(self.tags):
+            o_ten = QTableWidgetItem(tag)
+            o_ten.setToolTip(self.tim_dong[tag])
+            self.bang.setItem(hang, _COT_TAG, o_ten)
+            for cot in range(_cot_co(0), self.cot_tong + 1):
+                self.bang.setItem(hang, cot, QTableWidgetItem("…"))
+            o = QSpinBox()
+            o.setRange(0, 99999)
+            o.setValue(_so_da_luu(so_luong.get(tag)))
+            o.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            het = QCheckBox()
+            het.setToolTip("Lấy hết thẻ của nhóm này (bỏ qua số)")
+            if tag in het_luu:
+                het.setChecked(True)
+                self.so_tay[tag] = o.value()
+                o.setEnabled(False)
+            qconnect(o.valueChanged, self._cap_nhat_tong)
+            qconnect(het.toggled, lambda bat, t=tag: self._doi_het(t, bat))
+            self.o_so[tag], self.o_het[tag] = o, het
+            self.bang.setCellWidget(hang, _COT_LAY, o)
+            self.bang.setCellWidget(hang, _COT_HET, _o_giua(het))
+        if self.tags:  # cột Lấy đủ rộng cho ô số (kể cả độ rộng đã lưu từ trước)
+            can = next(iter(self.o_so.values())).sizeHint().width()
+            self.bang.setColumnWidth(_COT_LAY, max(self.bang.columnWidth(_COT_LAY), can))
+
+        self._vien_o_tich()
+        gui_hooks.theme_did_change.append(self._vien_o_tich)
+        qconnect(self.destroyed, lambda *_: gui_hooks.theme_did_change.remove(self._vien_o_tich))
+
+        self.tong = QLabel()
+        self.tong.setWordWrap(True)
+        self.nut_tao = _nut("Tạo bộ thẻ lọc…", self._tao)
+        self.hang_nut = QHBoxLayout()  # tab chèn thêm ô của mình ngay sau nút tạo (vd ô chọn cách tách)
+        self.hang_nut.addWidget(self.nut_tao)
+        self.hang_nut.addWidget(_nut("Xoá bộ thẻ lọc…", self._xoa_bo_loc))
+        self.hang_nut.addWidget(_nut("Xem trong Browser", self._xem))
+        self.hang_nut.addWidget(_nut("Đặt tất cả về 0", self._ve_0))
+        self.hang_nut.addStretch()
+
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.addWidget(self.bang, 1)
+        bo_cuc.addWidget(self.tong)
+        bo_cuc.addLayout(self.hang_nut)
+        self._cap_nhat_tong()
+
+    def _vien_o_tich(self):
+        """Nền tối: viền ô tích của Anki (BORDER, #202020) gần trùng nền bảng (#252525), nên ô tích trong
+        bảng chỉ lộ phần ruột, trông nhỏ hơn và lệch so với ô trên tiêu đề (nền sáng hơn, lộ rõ viền).
+        Mọi ô tích của bảng, kể cả ô trên tiêu đề, dùng viền đậm của Anki (BORDER_STRONG) thì cùng một
+        cỡ. Nền sáng viền đã rõ trên cả hai nền: để nguyên."""
+        vien = theme_manager.var(colors.BORDER_STRONG)
+        self.bang.setStyleSheet(
+            f"QCheckBox::indicator {{ border-color: {vien}; }}" if theme_manager.night_mode else ""
+        )
+
+    def _doi_het(self, tag, bat):
+        o = self.o_so[tag]
+        if bat:
+            self.so_tay[tag] = o.value()
+        else:  # trả lại số đã gõ
+            o.blockSignals(True)
+            o.setValue(self.so_tay.pop(tag, 0))
+            o.blockSignals(False)
+        o.setEnabled(not bat)
+        self._cap_nhat_tong()
+
+    def _bam_dau_cot(self, cot):
+        """Bấm ô tích trên tiêu đề: chưa tích hết mọi nhóm thì tích cả, đã tích hết thì bỏ cả."""
+        if cot != _COT_HET:
+            return
+        bat = not all(o.isChecked() for o in self.o_het.values())
+        for o in self.o_het.values():
+            o.setChecked(bat)
+
+    def _hien_dau_cot(self):
+        """Ô tích trên tiêu đề: tích khi mọi nhóm tích, tích dở khi một phần."""
+        n = sum(o.isChecked() for o in self.o_het.values())
+        if self.tags and n == len(self.tags):
+            trang_thai = Qt.CheckState.Checked
+        elif n:
+            trang_thai = Qt.CheckState.PartiallyChecked
+        else:
+            trang_thai = Qt.CheckState.Unchecked
+        self.dau.dat_tich(_COT_HET, trang_thai)
+
+    def _ve_0(self):
+        for het in self.o_het.values():
+            het.setChecked(False)
+        for o in self.o_so.values():
+            o.setValue(0)
+
+    def tim_tho(self):
+        """{(nhóm, loại): [cid]} theo câu tìm từng ô, chưa xếp; None nếu điều kiện lỗi (đã báo)."""
+        tho = {}
+        for tag in self.tags:
+            for l in self.loai:
+                try:
+                    tho[(tag, l)] = list(mw.col.find_cards(self.tim(self.tim_dong[tag], l)))
+                except SearchError as e:
+                    showWarning(f"Điều kiện không hợp lệ:\n{e}", parent=self)
+                    self.dat({})
+                    return None
+        return tho
+
+    def dat(self, cids):
+        """cids: {(nhóm, loại): [cid]}, {} = chưa đếm. Xếp thứ tự chọn chung cho mọi thẻ (xep, vd xáo
+        ngẫu nhiên một lần), hiện số thẻ có sẵn và dòng tổng."""
+        self.cids = cids
+        tat_ca = list(dict.fromkeys(cid for ds in cids.values() for cid in ds))
+        self.thu_hang = {cid: i for i, cid in enumerate(self.xep(tat_ca))} if tat_ca else {}
+        self.nc_cua = self.nhom_cau.cua_the(tat_ca) if self.nhom_cau is not None and tat_ca else {}
+        self._kem_nho = {}
+        self._hien_so()
+        self._cap_nhat_tong()
+
+    def _kho(self, tag):
+        """Thẻ có sẵn của nhóm thuộc các loại đang hiện, theo thứ tự chọn."""
+        cids = {cid for l in self.hien for cid in self.cids.get((tag, l), [])}
+        return sorted(cids, key=lambda cid: self.thu_hang.get(cid, 0))
+
+    def _hien_so(self):
+        """Số thẻ có sẵn từng loại, và cột Tổng (các loại đang hiện)."""
+        for hang, tag in enumerate(self.tags):
+            for j, l in enumerate(self.loai):
+                ds = self.cids.get((tag, l))
+                self.bang.item(hang, _cot_co(j)).setText("…" if ds is None else str(len(ds)))
+            self.bang.item(hang, self.cot_tong).setText(str(len(self._kho(tag))) if self.cids else "…")
+
+    def dem(self):
+        """Tìm rồi xếp thứ tự chọn. False nếu điều kiện lỗi."""
+        tho = self.tim_tho()
+        if tho is None:
+            return False
+        self.dat(tho)
+        return True
+
+    def luu_cot(self):
+        luu_cot(self.bang, self.khoa_cot)
+
+    def dat_loai(self, hien):
+        """Chỉ hiện (và chỉ lấy thẻ) các loại trong `hien`: cột loại khác bị ẩn, cột Tổng ẩn khi chỉ còn
+        một loại."""
+        self.hien = [l for l in self.loai if l in hien]
+        for j, l in enumerate(self.loai):
+            self.bang.setColumnHidden(_cot_co(j), l not in self.hien)
+        self.bang.setColumnHidden(self.cot_tong, len(self.hien) < 2)
+        self._hien_so()
+        self._cap_nhat_tong()
+
+    def so_luong(self):
+        """{nhóm: số đã gõ} (nhóm đang tích lấy hết: số giữ lại), để lưu config."""
+        return {tag: self.so_tay.get(tag, self.o_so[tag].value()) for tag in self.tags}
+
+    def lay_het_luu(self):
+        """[nhóm] đang tích lấy hết, để lưu config."""
+        return [tag for tag in self.tags if self.o_het[tag].isChecked()]
+
+    def _loai_cua(self):
+        """{cid: loại} của thẻ có sẵn."""
+        return {cid: l for (_, l), ds in self.cids.items() for cid in ds}
+
+    def _chon(self):
+        """[(nhóm, [cid đã chọn])]: mỗi nhóm lấy theo thứ tự chọn trong chung các loại đang hiện, thẻ đã
+        thuộc nhóm trên thì không lấy lại; tích lấy hết thì lấy mọi thẻ còn lại của nhóm."""
+        da_lay, kq = set(), []
+        for tag in self.tags:
+            ds = [cid for cid in self._kho(tag) if cid not in da_lay]
+            if not self.o_het[tag].isChecked():
+                ds = ds[: self.o_so[tag].value()]
+            da_lay.update(ds)
+            kq.append((tag, ds))
+        return kq
+
+    def _dich_kem(self):
+        """Các loại kèm thẻ tương ứng (loai_kem); [] = không kèm. Mỗi thẻ chỉ kèm các loại khác loại của nó."""
+        if self.kem is None or self.loai_kem is None:
+            return []
+        return [l for l in self.loai_kem() if l in self.loai]
+
+    def _kem_san(self, dich):
+        """Thẻ tương ứng (TheTuongUng.ban_do) của mọi thẻ có sẵn thuộc các loại đang hiện, ở các loại kèm `dich`: ({cid:
+        [(cid tương ứng, loại)]}, {cid tương ứng: loại}). Đọc một lần mỗi lần đếm và mỗi lựa chọn loại / loại kèm, để đổi
+        số Lấy không phải đọc lại; nhóm câu của các thẻ tương ứng ghi thêm vào nc_cua."""
+        khoa = (tuple(self.hien), tuple(dich))
+        if khoa not in self._kem_nho:
+            loai_cua = self._loai_cua()
+            san = list(dict.fromkeys(cid for (_, l), ds in self.cids.items() if l in self.hien for cid in ds))
+            ban_do = self.kem.ban_do(san, loai_cua, dich)
+            loai_kem = {k: l for ds in ban_do.values() for k, l in ds}
+            moi = [k for k in loai_kem if k not in self.nc_cua]
+            if self.nhom_cau is not None and moi:
+                self.nc_cua.update(self.nhom_cau.cua_the(moi))
+            self._kem_nho[khoa] = (ban_do, loai_kem)
+        return self._kem_nho[khoa]
+
+    def _lay_the(self):
+        """Các thẻ sẽ lấy (_Lay): thẻ chọn trong bảng (_chon), mỗi nhóm thêm thẻ tương ứng của các loại kèm (_kem_san)
+        của các thẻ của nhóm, không lặp thẻ đã có (thẻ đã chọn, thẻ tương ứng của nhóm trên)."""
+        chon, loai_cua = self._chon(), self._loai_cua()
+        dich = self._dich_kem()
+        if not dich:
+            return _Lay(chon, chon, loai_cua, {}, Counter())
+        ban_do, loai_kem = self._kem_san(dich)
+        da_co = {cid for _, ds in chon for cid in ds}
+        lay, kem, thieu = [], {}, Counter()
+        for tag, ds in chon:
+            them = []
+            for cid in ds:
+                co = set()
+                for k, l in ban_do.get(cid, ()):
+                    co.add(l)
+                    if k not in da_co:
+                        da_co.add(k)
+                        them.append(k)
+                        kem[k] = l
+                thieu.update(l for l in dich if l != loai_cua.get(cid) and l not in co)
+            lay.append((tag, ds + them))
+        return _Lay(chon, lay, {**loai_cua, **loai_kem}, kem, thieu)
+
+    def _chu_kem(self, ket_qua):
+        """Phần thẻ tương ứng trong dòng tổng (ket_qua: _Lay), vd " + <b>38 thẻ tương ứng</b> (VN_JP 20, JP_LS 18, 2 thẻ
+        không có cặp JP_LS)"; không kèm: ""."""
+        dich = self._dich_kem()
+        if not dich:
+            return ""
+        dem = Counter(ket_qua.kem.values())
+        phan = [f"{html.escape(l)} {dem[l]}" for l in dich]
+        thieu = ", ".join(f"{ket_qua.thieu[l]} thẻ không có cặp {html.escape(l)}" for l in dich if ket_qua.thieu[l])
+        if thieu:
+            phan.append(f"<span style='color:red'>{thieu}</span>")
+        return f" + <b>{len(ket_qua.kem)} thẻ tương ứng</b> ({', '.join(phan)})"
+
+    def _kanji(self, chon):
+        """Thẻ kanji kèm thẻ đã chọn ([(nhóm, [cid])], như _chon): kanji.kem của các loại kanji đang kèm, vd
+        [(JP_KJ, các chữ kanji trong mọi thẻ đã chọn, [cid thẻ JP_KJ], các chữ chưa có thẻ)]."""
+        cac = self.kanji() if self.kanji else []
+        return kem(cac, [cid for _, ds in chon for cid in ds]) if cac else []
+
+    def _cac_k(self):
+        """Các loại thẻ kanji đang kèm (KanjiKem có tag thẻ kanji)."""
+        return [k for k in (self.kanji() if self.kanji else []) if k.co()]
+
+    def _bo(self, chon, loai_cua, kj=()):
+        """Chia thẻ đã chọn ([(nhóm, [cid])], như _chon) thành các bộ thẻ lọc theo nhóm câu (nhom_cau: đơn trước, rồi
+        ghép; tắt = một nhóm None) rồi theo cách tách (tach): mỗi bộ (nhóm câu, [(nhóm, [cid])] chỉ gồm thẻ thuộc nhóm
+        câu và các loại của bộ, [(KanjiKem, [cid thẻ kanji])], tên loại); bỏ nhóm, bỏ bộ không có thẻ. Không tách: mỗi
+        nhóm câu một bộ gồm mọi thẻ từ. Thẻ kanji (kj, như _kanji): mỗi loại kanji một bộ riêng, sau các bộ thẻ từ (nhóm
+        nhom_cau.KANJI, phần nhóm rỗng). Tên loại (đầu tên bộ thẻ lọc): các loại sẽ lấy (đang hiện + loại kèm) của ô
+        tách, vd "VN+LS" cả khi bộ chỉ có thẻ VN_JP, để các nhóm câu của một lần tạo cùng tên (nhom_cau.cap_nhat ghép
+        thành một họ); bộ thẻ kanji: tên ngắn loại kanji, vd "KJ"."""
+        bo, lay = [], set(self.hien) | set(self._dich_kem())
+        for nc in self.nhom_cau.cac_nhom() if self.nhom_cau is not None else [None]:
+            for cac in (self.tach() if self.tach else None) or [self.loai]:
+                phan = [
+                    (tag, [cid for cid in ds if loai_cua.get(cid) in cac and self.nc_cua.get(cid) == nc])
+                    for tag, ds in chon
+                ]
+                phan = [(tag, ds) for tag, ds in phan if ds]
+                if phan:
+                    ten = ten_loai(set(cac) & lay, self.loai) or self._ten_loai_bo(phan, loai_cua)
+                    bo.append((nc, phan, [], ten))
+        return bo + [(KANJI, [], [(k, t)], k.ngan) for k, _, t, _ in kj if t]
+
+    def _chu_bo(self, bo):
+        """Số thẻ từng bộ (_bo), gom theo nhóm câu: "đơn: <b>JP 50</b>, <b>VN+LS 80</b> · ghép: <b>JP 20</b> ·
+        <b>KJ 75</b>" (bộ thẻ kanji: phần nhóm rỗng)."""
+        gom = []  # [(nhóm câu, [chữ từng bộ])], các bộ liền nhau cùng nhóm câu
+        for nc, p, kj_bo, ten in bo:
+            chu = f"{ten} {sum(len(ds) for _, ds in p) + sum(len(t) for _, t in kj_bo)}"
+            if gom and gom[-1][0] == nc:
+                gom[-1][1].append(chu)
+            else:
+                gom.append((nc, [chu]))
+        return " · ".join(
+            (f"{TEN_NGAN[nc]}: " if nc in TEN_NGAN else "") + ", ".join(f"<b>{html.escape(c)}</b>" for c in ds)
+            for nc, ds in gom
+        )
+
+    def _ten_loai_bo(self, phan, loai_cua):
+        """Tên ngắn các loại có thẻ trong một bộ, vd "VN+LS"."""
+        return ten_loai({loai_cua.get(cid) for _, ds in phan for cid in ds}, self.loai)
+
+    def _cap_nhat_tong(self, *_):
+        self._hien_dau_cot()
+        if not self.cids:
+            self.tong.setText("Bấm <b>Đếm lại</b> để đếm thẻ.")
+            self.tong.setToolTip("")
+            self.nut_tao.setText("Tạo bộ thẻ lọc…")
+            self.nut_tao.setEnabled(False)
+            return
+        kq = self._lay_the()
+        chon, loai_cua = kq.chon, kq.loai_cua
+        tong = sum(len(ds) for _, ds in chon)
+        kj = self._kanji(kq.lay)  # chữ kanji của mọi thẻ sẽ lấy, cả thẻ tương ứng
+        bo = self._bo(kq.lay, loai_cua, kj)
+        kieu = self.dien_kj() if self.dien_kj else "khong"
+        xem, dong_xem = "", []
+        if kieu != "khong":  # xem trước điền thẻ kanji theo từ: số note sẽ đổi, các chữ
+            cids_tu = [cid for _, ds in kq.lay for cid in ds]
+            for k in self._cac_k():  # thẻ kanji: kèm theo chữ + thẻ kanji tự chọn (ke_hoach chỉ lấy note kanji)
+                the = cids_tu + [c for kk, _, t, _ in kj if kk is k for c in t]
+                xem, dong_xem = xem_truoc(ke_hoach(k, k.nids_tu(cids_tu), the, kieu))
+        phan = []
+        for tag, ds in chon:
+            o, het = self.o_so[tag], self.o_het[tag].isChecked()
+            if het:  # ô số của nhóm tích lấy hết hiện số thẻ sẽ lấy
+                o.blockSignals(True)
+                o.setValue(len(ds))
+                o.blockSignals(False)
+            muon = len(ds) if het else o.value()
+            if not muon:
+                continue
+            chu = f"{html.escape(tag)}: {len(ds)}"
+            if len(self.hien) > 1 and ds:  # số thẻ mỗi loại trong lần chọn này
+                dem = Counter(loai_cua.get(cid) for cid in ds)
+                chu += " (" + ", ".join(f"{ten_loai([l], self.loai)} {dem[l]}" for l in self.hien if dem[l]) + ")"
+            if muon > len(ds):
+                chu += f" <span style='color:red'>(thiếu {muon - len(ds)})</span>"
+            phan.append(chu)
+        chia = ""
+        if len(bo) > 1 or any(b[0] in TEN_NGAN for b in bo):
+            # số thẻ từng bộ, vd "vào 5 bộ: đơn: JP 50, VN+LS 80 · ghép: JP 20, VN+LS 30 · KJ 75"
+            chia = f" vào {len(bo)} bộ: " + self._chu_bo(bo)
+        dich = self._dich_kem()
+        # kèm thẻ tương ứng từ một loại gốc: ghi loại đó, vd "20 thẻ JP_VN + 38 thẻ tương ứng (VN_JP 20, JP_LS 18)"
+        the = f"{tong} thẻ {html.escape(self.hien[0])}" if dich and len(self.hien) == 1 else f"{tong} thẻ"
+        self.tong.setText(
+            f"Sẽ lấy <b>{the}</b>{self._chu_kem(kq)}{tom_tat(kj)}{xem}{chia} — "
+            f"{'; '.join(phan) or 'chưa chọn số lượng'}"
+        )
+        kem_goi_y = (
+            f"Thẻ tương ứng: thẻ cùng câu với thẻ đã chọn, thuộc {' / '.join(dich)} (khác loại của thẻ đó; ghép theo "
+            f"{', '.join(self.kem.truong)}), mới hay đã học, trừ suspend/bury; không có cặp = không có note tương ứng, "
+            "hoặc mọi thẻ của nó bị suspend/bury." if dich else ""
+        )
+        self.tong.setToolTip("\n".join(x for x in [kem_goi_y, goi_y(kj), *dong_xem] if x))
+        self.nut_tao.setText(f"Tạo {len(bo)} bộ thẻ lọc…" if len(bo) > 1 else "Tạo bộ thẻ lọc…")
+        self.nut_tao.setEnabled(tong > 0)
+
+    def _tao(self):
+        kq = self._lay_the()
+        lay = [(tag, ds) for tag, ds in kq.lay if ds]
+        if not any(ds for _, ds in kq.chon):
+            return
+        self.luu()
+        kj = self._kanji(lay)
+        # mỗi bộ một tên: <loại của bộ (_bo)>_<nhiệm vụ>_<giờ>, vd JP_VN | VN_JP + JP_LS | JP_KJ: "JP_Mới_08:30",
+        # "VN+LS_Mới_08:30", "KJ_Mới_08:30"; bộ thẻ từ nằm trong deck chứa nhóm câu của nó, bộ thẻ kanji trong deck
+        # chứa kanji, vd "漢字_語彙::JP_Mới_08:30", "長文::JP_Mới_08:30", "JP_KJ::KJ_Mới_08:30"
+        kieu = self.dien_kj() if self.dien_kj else "khong"
+        cids_tu = [cid for _, ds in lay for cid in ds]  # âm / Note_ của thẻ kanji: mọi thẻ từ sẽ lấy
+        cac_bo = []
+        for nc, phan, kj_bo, loai in self._bo(lay, kq.loai_cua, kj):
+            ten = ten_bo_loc(loai, self.ten_bo)
+            if nc and self.nhom_cau is not None:
+                ten = self.nhom_cau.trong_nhom(nc, ten)
+            cids = [cid for _, ds in phan for cid in ds] + [c for _, t in kj_bo for c in t]
+            # bộ thẻ kanji: điền mọi thẻ kanji trong bộ theo mọi thẻ từ đã chọn (ke_hoach chỉ lấy note kanji)
+            dien = ham_dien(self._cac_k(), cids_tu, cids, kieu, self.window()) if kj_bo else None
+            cac_bo.append((f"cid:{','.join(map(str, cids))}", ten, dien))
+        tao_nhieu_bo_loc(cac_bo, parent=self.window())
+
+    def _xoa_bo_loc(self):
+        mo_xoa_bo_loc(self.window(), self.ten_bo)  # các bộ của tab này (Mới / Điểm) được tích sẵn
+
+    def _xem(self):
+        """Mở trong Browser mọi thẻ sẽ vào bộ thẻ lọc, kể cả thẻ tương ứng, thẻ kanji kèm theo."""
+        lay = self._lay_the().lay
+        cids = [cid for _, ds in lay for cid in ds]
+        cids += [c for _, _, t, _ in self._kanji(lay) for c in t]
+        if cids:
+            _browser(f"cid:{','.join(map(str, cids))}")
+
+    def _mo_o(self, hang, cot):
+        tag = self.tags[hang]
+        j = cot - _cot_co(0)
+        if 0 <= j < len(self.loai):  # cột một loại
+            l = self.loai[j]
+        else:  # cột Nhóm, Tổng: mọi loại đang hiện
+            l = self.hien[0] if len(self.hien) == 1 else list(self.hien)
+        _browser(self.tim(self.tim_dong[tag], l))
+
+
+class TabTheMoi(QWidget):
+    def __init__(self, cau_hinh, luu_cau_hinh, parent=None):
+        super().__init__(parent)
+        self.c = cau_hinh
+        self.luu_cau_hinh = luu_cau_hinh
+        self.loai = cac_loai(cau_hinh)
+        self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
+        self.ghep = TheTuongUng(cau_hinh)  # ô kèm thẻ tương ứng; dòng của thẻ JP_LS (NhomTheoCap) dùng chung
+        self.nhom = NhomTheoCap(cau_hinh, self.ghep)
+        self.kanji = cac_kanji(cau_hinh)
+        self.nhom_cau = NhomCau(cau_hinh)
+        self._dung_giao_dien()
+
+    # ---------- giao diện ----------
+
+    def _dung_giao_dien(self):
+        c = self.c
+        dk = c["moi_dieu_kien"]
+        self.chon_dk = QComboBox()
+        self.chon_dk.addItems([ten for ten, _ in DIEU_KIEN_SAN] + [_TU_GO])
+        san = [d for _, d in DIEU_KIEN_SAN]
+        self.chon_dk.setCurrentIndex(san.index(dk) if dk in san else len(san))
+        self.o_dk = QLineEdit(dk)
+        self.o_dk.setPlaceholderText("Cú pháp tìm kiếm của Anki (để trống = mọi thẻ của tag)")
+        qconnect(self.chon_dk.activated, self._doi_dieu_kien)
+        qconnect(self.o_dk.textEdited, self._go_dieu_kien)
+        qconnect(self.o_dk.returnPressed, self.dem)
+
+        self.chon_thu_tu = QComboBox()
+        self.chon_thu_tu.addItems([ten for ten, _ in THU_TU])
+        khoa = [k for _, k in THU_TU]
+        self.chon_thu_tu.setCurrentIndex(khoa.index(c["moi_thu_tu"]) if c["moi_thu_tu"] in khoa else 0)
+        qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
+
+        # "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …", như tab Tìm tương ứng
+        self.chon_goc = ChonGoc(self.loai, c.get("moi_goc"), c.get("moi_kem"), c["truong_ghep"])
+        qconnect(self.chon_goc.doi_goc, self._doi_goc)
+        qconnect(self.chon_goc.doi_kem, self._doi_kem)
+
+        # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji (một bộ riêng); nằm ngay sau nút tạo
+        self.chon_tach = ChonTach(self.loai, c.get("moi_tach"), self.kanji, nhom_cau=self.nhom_cau)
+        qconnect(self.chon_tach.activated, self._doi_tach)
+        # điền Expression / Note_ của thẻ kanji theo từ khi tạo bộ; cạnh ô tách
+        self.chon_dien = ChonDienKJ(c.get("moi_dien_kj"), LienQuan(c, self.luu_cau_hinh))
+        self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
+        qconnect(self.chon_dien.activated, self._doi_dien)
+
+        hang_dk = QHBoxLayout()
+        hang_dk.addWidget(QLabel("Điều kiện:"))
+        hang_dk.addWidget(self.chon_dk)
+        hang_dk.addWidget(self.o_dk, 1)
+        hang_dk.addWidget(_nut("Đếm lại", self.dem))
+
+        hang_thu_tu = QHBoxLayout()
+        hang_thu_tu.addWidget(self.chon_goc)
+        hang_thu_tu.addSpacing(20)
+        hang_thu_tu.addWidget(QLabel("Chọn thẻ nào trước:"))
+        hang_thu_tu.addWidget(self.chon_thu_tu)
+        hang_thu_tu.addStretch()
+
+        self.bang_thuong = BangChon(
+            c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Mới",
+            lay_het=c.get("moi_lay_het"), tach=self.chon_tach.tach, kanji=self._kanji, dien_kj=self.chon_dien.kieu,
+            nhom_cau=self.nhom_cau, kem=self.ghep, loai_kem=self.chon_goc.kem,
+        )
+        self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
+        self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
+        self.bang_thuong.hang_nut.insertWidget(3, self.chon_dien.hoc_nhieu)
+        self.bang_thuong.dat_loai(self.chon_goc.hien())
+        # bộ JP_KJ từ danh sách dán vào: ✎ KJ theo ô của tab (kể cả khi ô đó tắt vì ô tách không kèm thẻ kanji)
+        self.dan = DanKanji(c, self.kanji, lambda: self.chon_dien.currentData() if self.chon_dien.co_tach else "khong",
+                            self.nhom_cau)
+        for ham in (self.bang_thuong._cap_nhat_tong, self.dan.cap_nhat):
+            self.chon_dien.hoc_nhieu.khi_doi(ham)
+
+        bo_cuc = QVBoxLayout(self)
+        bo_cuc.addLayout(hang_dk)
+        bo_cuc.addLayout(hang_thu_tu)
+        bo_cuc.addWidget(self.bang_thuong, 1)
+        bo_cuc.addWidget(self.dan)
+
+    def _doi_dieu_kien(self, i):
+        if i < len(DIEU_KIEN_SAN):
+            self.o_dk.setText(DIEU_KIEN_SAN[i][1])
+            self.dem()
+        else:
+            self.o_dk.setFocus()
+
+    def _doi_goc(self):
+        self.bang_thuong.dat_loai(self.chon_goc.hien())
+        self.luu()
+
+    def _doi_kem(self):
+        self.bang_thuong._cap_nhat_tong()
+        self.luu()
+
+    def _doi_tach(self, _i):
+        self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
+        self.bang_thuong._cap_nhat_tong()
+        self.luu()
+
+    def _doi_dien(self, _i):
+        self.bang_thuong._cap_nhat_tong()
+        self.dan.cap_nhat()
+        self.luu()
+
+    def _kanji(self):
+        """Các loại thẻ kanji đang kèm (theo lựa chọn của ô tách)."""
+        kem_ = self.chon_tach.kanji()
+        return [k for k in self.kanji if k.co() and k.kj in kem_]
+
+    def _go_dieu_kien(self, chu):
+        san = [d for _, d in DIEU_KIEN_SAN]
+        self.chon_dk.setCurrentIndex(san.index(chu) if chu in san else len(san))
+
+    # ---------- xử lý ----------
+
+    def _tim_thuong(self, tim_dong, loai):
+        dk = self.o_dk.text().strip()
+        return (
+            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai)} -is:suspended -is:buried"
+            + (f" ({dk})" if dk else "")
+        )
+
+    def _xep(self, cids):
+        return xep_the(cids, THU_TU[self.chon_thu_tu.currentIndex()][1])
+
+    def luu_cot(self):
+        self.bang_thuong.luu_cot()
+
+    def dem(self):
+        if mw.col is None:
+            return
+        self.nhom.lam_moi()
+        for k in self.kanji:
+            k.lam_moi()
+        self.dan.lam_moi()
+        self.dan.cap_nhat()
+        if self.bang_thuong.dem():
+            self.luu()
+
+    def luu(self):
+        self.c["moi_dieu_kien"] = self.o_dk.text().strip()
+        self.c["moi_thu_tu"] = THU_TU[self.chon_thu_tu.currentIndex()][1]
+        self.c["moi_goc"] = self.chon_goc.goc()
+        self.c["moi_kem"] = self.chon_goc.kem()
+        self.c["moi_so_luong"] = self.bang_thuong.so_luong()
+        self.c["moi_lay_het"] = self.bang_thuong.lay_het_luu()
+        self.c["moi_tach"] = self.chon_tach.luu()
+        self.c["moi_dien_kj"] = self.chon_dien.luu()
+        self.luu_cau_hinh(self.c)

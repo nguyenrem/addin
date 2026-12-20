@@ -1,0 +1,762 @@
+# Admin_GenZ
+
+Các add-on JP_VN gộp làm một. Config chia theo phần: mỗi khoá ngoài cùng là một phần (`tuong_ung`, `claude`…), khoá
+bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc định (Restore Defaults: cả config về mặc định).
+
+**Menu Admin_GenZ** (thanh menu chính, trước Help):
+
+- Tạo thẻ: Sinh thẻ... · Điền thẻ bằng Claude... · Thẻ kanji: thêm note, điền Expression · Tạo audio...
+- Ôn tập: Tạo bộ thẻ lọc... · Cập nhật nhóm câu của bộ thẻ lọc... · Liên kết ngữ pháp...
+- Kiểm tra: Kiểm tra thiếu / trùng... · Tìm note trùng hệt... · Đồng bộ thẻ tương ứng · Tự đồng bộ khi sửa
+- Dọn dẹp: Xoá audio không dùng...
+- Cài đặt… (hộp này)
+
+Nút **Sinh thẻ** bấm thẳng ngay sau menu. **Browser**: menu Admin_GenZ (cũng ở chuột phải > Admin_GenZ): Sinh thẻ cho
+note đã chọn · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
+pháp...; nút Sinh thẻ trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
+
+Dữ liệu riêng: `Admin_GenZ/user_files/<phần>/` (ảnh chụp đồng bộ, giọng đã tải, bộ đếm Google TTS).
+
+## `tuong_ung`: Tìm tương ứng, bộ thẻ lọc, Sinh thẻ, thẻ kanji ✎ KJ, liên kết ngữ pháp
+
+**tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tag của 3 loại thẻ (mặc định `JP_VN`, `VN_JP`, `JP_LS`).
+Để trống `tag_jp_ls` thì bỏ loại JP_LS ở mọi tab.
+
+**tag_jp_kj** (mặc định `JP_KJ`): tag thẻ kanji, mỗi note một chữ kanji duy nhất. Thẻ kanji **luôn là một bộ thẻ
+lọc riêng**, không chung bộ với loại từ nào. Chọn kèm hay không ở ô tách cạnh nút "Tạo bộ thẻ lọc…" của 2 tab Tạo
+thẻ mới, Tìm tương ứng (`moi_tach`, `tim_tach`): mỗi cách chia các loại từ có 2 lựa
+chọn, không kèm hoặc kèm `| JP_KJ` (một bộ nữa), vd `JP_VN | VN_JP + JP_LS`, `JP_VN | VN_JP + JP_LS | JP_KJ`; gộp:
+`JP_VN + VN_JP + JP_LS`, `JP_VN + VN_JP + JP_LS | JP_KJ`.
+Kèm = lấy mọi chữ kanji (không trùng) trong các thẻ từ đã chọn, mọi loại (JP_VN, VN_JP, JP_LS; không cần có thẻ
+JP_VN), rồi thẻ JP_KJ của các chữ đó thành bộ riêng. Lấy mọi thẻ kanji, mới hay đã học, trừ thẻ suspend/bury. Rê
+chuột lên một lựa chọn: các bộ sẽ tạo. Ô ✎ KJ ghi khi bấm Build bộ thẻ kanji.
+Dòng tổng ghi vd `Sẽ lấy 266 thẻ + 110 thẻ JP_KJ (120 chữ kanji, chưa có thẻ: 10 JP_KJ) … vào 2 bộ: JP+VN+LS 266,
+KJ 110`; rê chuột lên dòng đó xem mọi chữ chưa có thẻ. Tab Tìm tương ứng: mục menu ghi thêm số thẻ kanji sau `|`
+(bộ riêng), vd `Thẻ JP_VN gốc (40 note | 52 JP_KJ)`. Tab Tìm + Tạo (Nghe): thẻ JP_KJ khớp điều kiện cũng thành bộ
+riêng (`JP_KJ::KJ_Nghe_22:00`). Để trống tag thì bỏ hẳn loại đó (ô tách không có lựa chọn kèm loại đó).
+Config cũ có ô tích `moi_kanji` (…) được tự chuyển vào `moi_tach` (…); ô tách cũ có JP_KJ chung bộ với loại từ
+(`[["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS"]]`) được tự tách thành bộ riêng (`[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]`).
+Thẻ VN_KJ đã bỏ: config cũ có `tag_vn_kj` thì khoá đó và tag `VN_KJ` trong các ô tách được tự xoá.
+
+**truong_tu** (mặc định `Japan`): trường chứa từ tiếng Nhật của thẻ JP_VN / VN_JP / JP_LS, lấy chữ kanji từ đây
+(kiểu note không có trường này thì lấy trường sắp xếp).
+
+**truong_kanji**: trường chứa chữ kanji của note JP_KJ (lấy chữ kanji đầu tiên trong trường). Để trống = tự dò:
+trường đầu tiên chỉ chứa đúng một chữ kanji, không có thì chữ kanji đầu tiên của trường sắp xếp. Note không nhận ra
+chữ thì được đếm trong gợi ý của dòng tổng.
+
+**Điền thẻ kanji theo từ** — ô `✎ KJ` cạnh ô tách của 2 tab (`moi_dien_kj`, `tim_dien_kj`, add-on
+tự lưu): `ca` = Expression + Note_ (mặc định), `expr`, `note`, `khong`. Tắt khi ô tách không kèm JP_KJ hoặc
+phần Thẻ kanji (có dữ liệu âm KANJIDIC2) không nạp được. Bấm Build ở hộp tạo bộ xong mới ghi (huỷ =
+không ghi), một bước hoàn tác `Điền thẻ kanji theo từ`; dòng tổng / chú thích mục menu ghi trước số note sẽ đổi.
+Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), không tính note kanji.
+- **Expression** (`kj_expression`) = âm của chữ trong các từ (các từ đã chọn trước, rồi các từ của nhóm "Đã học
+  nhiều" bên dưới: đủ âm của cả hai nhóm trên thẻ), tách từ furigana của trường `truong_doc_tu` của
+  thẻ từ (mặc định `Expression`) theo âm KANJIDIC2: `随[ずい] 分[ぶん]` hay `随分[ずいぶん]` -> `随[ずい]`; nhiều âm
+  nối `・` (không trùng, theo thứ tự từ): `生[せい・う]`; âm chỉ có ở các từ "Đã học nhiều" là **phần mở rộng**, đứng
+  sau `｜`, nhiều âm cũng nối `・`: hôm nay 2 âm つ, ちゃく, đã học nhiều thêm き → `着[つ・ちゃく｜き]` (không có âm
+  nào của từ đang ôn: `着[｜き]`); okurigana bỏ: `始[はじ]まる` -> `始[はじ]`; biến âm đưa về
+  âm gốc: `一緒[いっしょ]` -> `一[いち]`, `友達[ともだち]` -> `達[たち]`, `日本[にほん]` -> `日[にち]`.
+  Tách hỏng thì thử ghép: chữ / số / kana đứng trước (lỗi dữ liệu, có trong chú thích để sửa note từ:
+  `30 分[さんじゅっぷん]` -> `三十分` -> `分[ふん]`, `お 正月[おしょうがつ]` -> `正[しょう]`), okurigana đứng ngoài mà
+  KANJIDIC2 ghi liền (`其[そ]の` -> `其[その]`, `訳[わ]け` -> `訳[わけ]`), cụm một chữ sát cụm khác
+  (`大[おと] 人[な]しい` -> `大人[おとな]`). Vẫn không tách được (熟字訓 今日, 大人, 部屋; 当て字 檸檬[レモン]…) thì
+  **để nguyên cụm**, sau âm riêng, ngăn bằng `、 `: `今[こん]、 今日[きょう]`, `部[ぶ]、 部屋[へや]`. Chỉ có cụm để
+  nguyên thì đầu là âm đứng một mình KANJIDIC2: `昨[さく]、 昨日[きのう]`, `西[にし]、 西瓜[すいか]`. Chữ không có
+  furigana trong từ nào: cũng âm đứng một mình KANJIDIC2 (không có thì để trống).
+- **Note_** (`kj_note`) = Expression của các từ có chữ đó (thẻ từ không có Expression: trường `truong_tu`), mỗi từ
+  một dòng, không trùng, trong khối `<div class="kj-tu">`. `kj_note_dang`: `ruby` (mặc định, furigana thành `<ruby>` vì mẫu thẻ JP_KJ hiện
+  `{{Note_}}` thô) hoặc `goc` (chép nguyên `随[ずい] 分[ぶん]`).
+- **Audio_JP / Audio_VN** (`kj_audio_jp` / `kj_audio_vn`, tên trường, cùng tên ở note từ và note kanji; `""` = không
+  ghi trường đó; ghi cùng Note_: ô ✎ KJ `ca` / `note`) = âm thanh tiếng Nhật / tiếng Việt của **các từ đang ôn**
+  (khối đầu của Note_; chữ không có từ đang ôn: của nhóm liên quan), lấy ở trường cùng tên của note từ, **đúng thứ tự ô trên
+  thẻ**: trái sang phải, trên xuống dưới, kể cả cách xếp ô đặc biệt (đọc theo cụm, rồi biến âm, đứng đầu khối);
+  ô gộp nhiều note (JP_VN + VN_JP của cùng một từ): note đầu tiên có âm thanh; tệp đã có thì không lặp lại. Mẫu thẻ
+  JP_KJ: mặt trước phát Audio_JP, mặt sau Audio_VN (mỗi từ một nút tròn như JP-VN, bấm nghe lại). Âm của mỗi ô bọc
+  trong `<span data-nid>` như dòng Note_: mẫu thẻ tô nút phát theo màu ô (màu âm, đỏ nhạt / cam của ô đặc biệt).
+  Giữa hai âm liền nhau: âm im lặng `_kj_im.wav` (1 giây, `GIAY_IM` trong kanji.py; add-on tự ghi vào media; mẫu thẻ ẩn nút của nó) để Anki
+  tự phát ngắt từng từ. Mẫu thẻ cũng dùng âm này để dừng hẳn âm Anki đang phát khi khung xem trước (bấm ô từ) phát âm.
+- **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_, Audio_JP / Audio_VN theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
+  chữ tự gõ trong Note_). Mọi thẻ kanji trong bộ thẻ lọc đều được ghi; chữ không có từ đang ôn (bộ JP_KJ từ danh
+  sách, dưới) thì Note_ chỉ có nhóm liên quan, âm của nhóm đó là âm chính của Expression (không có `｜`).
+- **Câu trong Note_: đoạn gợi ý ngắn** (`kj_note_ngan`, mặc định `10`; thay khoá cũ `kj_note_cat`): Expression của
+  từ dài hơn n chữ (không tính cách đọc, dấu cách) thì chỉ lấy **đoạn ngắn có chữ kanji đó**, tối đa n chữ, không
+  phải cả câu. `0` = chép nguyên câu.
+  - trước hết lấy vế có chữ: cắt ở `、 。 ， ！ ？ ； ： …`, xuống dòng; không cắt trong `[ ]`, không cắt `7,600円`,
+    `10:30`; vế đầu tiên có chữ; bỏ ngoặc lẻ ở hai đầu vế (`「こっちへ来て！」と言いました` → thẻ 来: `こっちへ来て`),
+    bỏ dấu câu cuối, thẻ HTML;
+  - vế còn dài hơn n chữ: chỉ các **cụm quanh chữ** (cụm = phần chữ Hán / katakana cùng hiragana theo sau; chữ không
+    phải hiragana đứng sau hiragana mở cụm mới; dấu cách không ngăn cụm; okurigana lẻ trong từ ghép như `食べ物`,
+    `乗り場` không ngăn; `お` / `ご` đi theo chữ sau: `お客様`): cụm có chữ, rồi thêm cụm sau, cụm trước xen kẽ khi
+    còn vừa n chữ. Cụm có chữ dài quá mà ngay sau phần chữ Hán là trợ từ `を が は に で と も へ や の` thì cắt sau
+    trợ từ (`練習をするのにすごく…` → `練習を`); cụm sau dài quá cũng lấy phần đầu tới trợ từ (`日本の` + `食べ物は`).
+    Vd `ちょっと 僕[ぼく]がアルバイトしてるコンビニで 急[きゅう]に2 人[り]も 辞[や]めちゃったんだ` → thẻ 急:
+    `コンビニで 急[きゅう]に2 人[り]も`; `…このヘルメットだとちょっと 寒[さむ]いです。` → thẻ 寒: `寒[さむ]いです`;
+  - không cắt trong cụm furigana; furigana dính chữ đứng trước (`やマンガでは時々[ときどき]`) tách như hiện trên thẻ;
+  - từ / câu ngắn (≤ n chữ) giữ nguyên; hai câu cho ra cùng đoạn: một dòng; cụm có chữ dài hơn n chữ mà không cắt
+    được ở trợ từ thì giữ cả cụm.
+- **Bấm một dòng Note_ → xem trước thẻ gốc**: mỗi dòng mang `data-nid` = note của từ đó (nhiều note cùng câu: gộp
+  `nid:1,2`). Anki máy tính: bấm → cửa sổ Preview của Anki hiện thẻ gốc (đúng mẫu thẻ; nút < > lật mặt, sang thẻ
+  khác; bấm dòng khác thì đổi thẻ trong cùng cửa sổ); Shift + bấm → Browser tìm `nid:…`. AnkiDroid: chạm → khung xem
+  trước trong thẻ (Expression, cách đọc + nghe, nghĩa VI / EN, Note_; `ankiSearchCardWithCallback`), nút "Mở Card
+  Browser"; nút gạt nhỏ giữa đầu khung = nút đảo trái / phải của thẻ. AnkiDroid chặn mặc định, không hỏi: bật Cài đặt › Tuỳ chọn nâng cao › Bảo mật › "Globally allow
+  dangerous JavaScript APIs" (cho mọi thẻ / mẫu thẻ đọc và sửa bộ sưu tập; chỉ bật khi tin mọi mẫu thẻ đang có).
+  Nút "Mở Card Browser" tìm trong mọi bộ thẻ (`ankiSearchCard` của AnkiDroid chỉ tìm trong bộ thẻ Browser đang chọn):
+  mẫu thẻ mở CardBrowser bằng intent kèm `all_decks`, cần bật thêm "Allow cards to launch other apps" cùng mục Bảo
+  mật (thẻ mở được app khác); chưa bật thì khung báo cách bật + nút mở kiểu cũ. iPhone / AnkiWeb: không bấm được.
+  Dòng cũ (lọc trước khi có tính năng này) chưa có nid: lọc lại ✎ KJ.
+- **Ô đặc biệt (đứng đầu nhóm, hai nhóm riêng)**: luôn đứng trước là từ đọc chữ đó theo cụm (**nền đỏ nhạt**; 熟字訓 /
+  当て字, vd `八百屋[やおや]`, `二十日[はつか]`, `今日[きょう]` trên thẻ 日; dòng Note_ có `data-cum="1"`; Note_ cũ chưa
+  có: mẫu thẻ dò theo các cụm sau `、` của Expression; từ có cả hai loại: nhóm này). Sau là từ có chữ đó **bị biến âm**
+  (**nền cam**): 連濁 (`友達` だち ← たち), âm ngắt (`一緒` いっ ← いち, `学校` がっ ← がく, `八百` はっ ← はち), 半濁音,
+  cắt âm cuối (`日本` に ← にち), 連声 (dòng có `data-bien="いっ:いち"` = âm trong từ:âm gốc; rê chuột lên ô xem);
+  okurigana viết gộp trong furigana (`割引` わり) không phải biến âm.
+- **Số lần ôn** của mỗi từ (cả hai nhóm, cộng các thẻ JP_VN / VN_JP / JP_LS của từ đó, tính lúc lọc): dòng có
+  `data-on="12"`, mẫu thẻ hiện số rất nhỏ, xám nhạt ở góc trên bên phải ô; từ chưa ôn lần nào thì không có số.
+- **Nhóm liên quan** (nút `★` cạnh ô ✎ KJ, chung cả 2 tab, add-on tự lưu; bấm nút: menu chỉnh cả bốn khoá dưới):
+  Note_ thêm khối thứ hai `<div class="kj-tu kj-tu-nhieu">` = các từ khác có chữ đó **đã học**, trong cả bộ sưu tập
+  (khác các từ ở trên: chỉ là các từ của bộ thẻ lọc, vd ôn hôm nay).
+  - `kj_hoc_nhieu` (mặc định `5`, `0` = tắt): tối đa số từ mỗi chữ;
+  - `kj_lien_quan` (mặc định `on_nhieu`): cách chọn. `on_nhieu` = ôn nhiều nhất; `ngau_nhien` = ngẫu nhiên, đổi mỗi
+    lần điền; `xoay_vong` = theo thứ tự ôn nhiều, bắt đầu ngay sau từ cuối cùng của lần trước (đọc ở khối cũ trong
+    Note_), hết thì quay lại đầu: lọc nhiều lần lần lượt thấy mọi từ; `quen_nhieu` = bấm Again nhiều nhất (bằng nhau:
+    ôn nhiều). Bằng nhau thì từ có trước;
+  - `kj_phu_am` (mặc định `false`): phủ âm, mỗi âm của chữ chưa có ở các từ đang ôn lấy một từ đọc âm đó trước
+    (theo cách chọn trên), rồi mới lấy thêm cho đủ số;
+  - `kj_uu_tien_co` (mặc định `[]` = tắt; vd `[7]` = cờ tím, `flag:7`; chọn ở menu con "Ưu tiên từ có cờ" của nút
+    `★`, được nhiều cờ): điều kiện phụ. Vẫn lọc từ như cũ (các dòng dưới), rồi trong các từ lọc được, từ có thẻ (không
+    suspend) mang một trong các cờ đó lấy trước, theo cách chọn; sau đó mới phủ âm (âm của các từ có cờ đã lấy tính là
+    đã có), rồi lấy thêm cho đủ. Không thêm từ nào ngoài các từ lọc được (vd từ chưa học có cờ vẫn không lấy). Tên cờ
+    trên nút: tên riêng đặt trong Anki (Browser > Flag > Rename), không có thì đỏ / cam / xanh lá / xanh dương / hồng /
+    ngọc / tím;
+  - từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ), số lần ôn / Again cộng lại (mọi lần bấm trả
+    lời, kể cả lúc học mới; đổi lịch tay không tính);
+  - không lấy: từ đã có ở nhóm trên, từ mới hoàn toàn (chưa ôn lần nào), từ mọi thẻ đều suspend, note kanji; note
+    từ = note thuộc kiểu note của các note mang tag JP_VN / VN_JP / JP_LS (kể cả note cùng kiểu thiếu tag);
+  - chữ không có từ đang ôn (bộ JP_KJ từ danh sách): nhóm này luôn có (`kj_hoc_nhieu` = 0 thì vẫn lấy 5 từ), thiếu
+    từ đã học thì thêm từ chưa học (note tạo trước trước; ngẫu nhiên / xoay vòng như trên), Audio_JP / Audio_VN lấy
+    âm của nhóm này;
+  - câu: chỉ đoạn ngắn có chữ, như trên (`kj_note_ngan`); bấm dòng cũng mở thẻ gốc;
+  - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
+- **Bộ JP_KJ từ danh sách** (tab Tạo thẻ mới, dưới bảng): dán từ vựng / câu (mỗi dòng một từ) hoặc chữ kanji vào ô,
+  hoặc trong Browser > Admin_GenZ > `Tạo bộ JP_KJ từ note đã chọn` (mở tab này, thêm các note đó) -> nút `Tạo bộ
+  JP_KJ…` tạo một bộ thẻ lọc riêng gồm thẻ kanji của mọi chữ kanji trong đó (`JP_KJ::KJ_Mới_08:30`), rồi ✎ KJ như
+  trên (theo ô ✎ KJ của tab, kể cả khi ô tắt vì ô tách không kèm thẻ kanji). Nhóm đang ôn của mỗi thẻ kanji = note
+  từ khớp một dòng dán (so trường `truong_tu` / `truong_doc_tu`, bỏ furigana `[..]`, thẻ HTML, dấu cách; cả dòng
+  không khớp thì thử từng đoạn có chữ kanji, ngăn bởi `、・,;/` và dấu cách) + note từ chọn trong Browser; note
+  kanji chọn trong Browser chỉ góp chữ của nó. Chữ không có từ đang ôn: xem nhóm liên quan ở trên. Dòng tóm tắt
+  dưới ô: số chữ, số thẻ kanji, chữ chưa có thẻ (đỏ), số note từ đang ôn, số dòng khớp; rê chuột: các dòng không khớp.
+  Trên thẻ: hai khối ngăn bằng một đường như viền ngoài của bảng (không có chữ tiêu đề); chữ các từ đang ôn to hơn
+  một chút; ô đặc biệt (nền đỏ nhạt / cam) đứng đầu nhóm của từ đó.
+- **Nhiều nét trước** (`kj_xep_net`, mặc định `true`): bấm Build bộ thẻ lọc có thẻ kanji (mọi tab, cả Bộ JP_KJ từ
+  danh sách) xong thì add-on xếp lại thứ tự: chữ nhiều nét ra trước; cùng số nét: thẻ mới (chưa ôn lần nào) trước,
+  rồi giữ thứ tự Anki đã xếp (ô Order). Một bước hoàn tác. Lệnh tay (bộ có sẵn, hay sau khi bấm Rebuild / Empty +
+  Rebuild của Anki: Anki xếp lại theo ô Order của nó, kể cả bấm trên điện thoại): danh sách deck > bánh răng của bộ
+  thẻ lọc > `Xếp theo số nét (nhiều nét trước)`; hoặc bấm tên bộ > nút `Xếp theo số nét` ngay sau Rebuild / Empty
+  ở hàng nút dưới (chỉ bộ có thẻ kanji). Số nét theo KANJIDIC2 (`so_net.tsv`, © EDRDG, CC BY-SA 4.0; tạo
+  lại: `tools/tao_so_net.py`); chữ không có trong bảng xếp sau cùng. Chỉ đổi chỗ thẻ trong bộ lọc: Empty / xoá bộ
+  lọc vẫn về lịch cũ; điện thoại đồng bộ xong cùng thứ tự. Anki vẫn cho thẻ đang học dở (learning) ra trước theo giờ
+  hẹn, và xen kẽ thẻ mới với thẻ ôn: mỗi loại đúng thứ tự số nét, xen nhau.
+
+**dieu_kien**: ô điều kiện đầu của tab "Tìm tương ứng" (chọn thẻ gốc), viết theo cú pháp tìm kiếm của Anki; ô chọn
+mẫu bên trái điền sẵn câu tìm rồi tìm luôn (gõ tay thì ô chọn tự theo: trùng mẫu nào hiện mẫu đó, không thì "Tự gõ
+điều kiện"). Mặc định `(rated:1:1 or rated:1:2)` = hôm nay bấm Again hoặc Hard. Mẫu "… hôm qua" dùng
+`prop:rated=-1` (`prop:rated=-1:1` = hôm qua bấm Again, `prop:rated=-1:2` = Hard); "Đã từng ôn (mọi lúc)" =
+`-is:new`; "Tất cả thẻ" = để trống = mọi thẻ của loại gốc. N ngày bất kỳ: gõ `rated:N` (`rated:N:1` = có Again).
+Cột Again / Hard / Điểm đếm các lần bấm trong đúng khoảng ngày của rated trong điều kiện (hôm nay, hôm qua, 7 ngày
+qua; không có rated = mọi lúc). Bản trước có ô `Đã ôn:` / `Bấm:` (khoá `tim_thoi_gian`, `tim_ngay`, `tim_bam`): tự
+đổi lại thành câu tìm như các mẫu, vd hôm nay + có Again hoặc Hard -> `(rated:1:1 or rated:1:2)`.
+
+**tim_diem_tu**, **tim_diem_den**: hàng `Điểm từ … đến …` của tab "Tìm tương ứng" (dưới các ô điều kiện; gộp từ tab
+"Tìm theo điểm" cũ), add-on tự lưu: chỉ lấy thẻ gốc có Điểm (cột Điểm, của thẻ kanji nếu cao hơn)
+trong khoảng đó, tính cả hai đầu (`null` = 0 / không giới hạn). Nút bên phải chọn nhanh các khoảng của **nhom_xuat**
+và `Tất cả`, trong ngoặc = số thẻ gốc có điểm trong khoảng đó. Gõ xong (Enter / rời ô) thì tìm lại.
+Dòng tóm tắt ghi vd `Lọc điểm 2–∞ (hôm nay): bỏ 12 thẻ gốc.` Config cũ có các khoá `diem_…` (tab Tìm theo
+điểm) được tự xoá.
+Chỉ ôn thẻ kanji (**tag_jp_kj**) vẫn tìm được, như tab Tìm + Tạo (Nghe): thẻ JP_KJ thoả điều kiện thay bằng các từ
+nhóm "Đang ôn" trong Note_ (✎ KJ ghi), làm thẻ gốc thêm: một loại gốc thì từ loại khác lấy note ghép cặp ở loại gốc
+(theo **truong_ghep**), "Mọi loại" thì từ làm gốc ở chính loại của nó. Ô gốc ghi chữ kanji, vd `一月 (JP_KJ: 一)`;
+Again / Hard / Điểm = của thẻ kanji (cao nhất) nếu cao hơn của chính từ đó; dòng tóm tắt ghi `Gồm 4 từ "Đang ôn" của
+3 thẻ JP_KJ`. Để trống điều kiện thì mọi thẻ đã là gốc, không thêm.
+
+**dieu_kien_them**: các ô điều kiện thêm (nút "+ Thêm điều kiện"), mỗi ô `["and" hoặc "or", điều kiện]`, vd
+`[["and", "tag:N2"], ["or", "rated:1:1"]]`. Gộp từ trên xuống, mỗi ô nối với cả phần phía trên nó:
+`((ô đầu) and (tag:N2)) or (rated:1:1)`. Ô trống bị bỏ qua; add-on tự lưu.
+
+**truong_ghep**: tên các trường dùng để ghép cặp. Hai thẻ là một cặp khi có ít nhất
+một trường trùng nhau, và không trường nào cả hai cùng có dữ liệu mà lại khác nhau.
+Trường có `[sound:...]` được so theo tên file.
+
+**tim_goc**: tab "Tìm tương ứng": loại gốc lần trước, vd `"JP_VN"`, hoặc `"*"` = **Mọi loại**; add-on tự lưu
+(thay khoá cũ `chieu`). Các loại cần tìm mặc định là mọi loại còn lại (đổi loại gốc thì tích lại cả).
+Mọi loại: thẻ thoả điều kiện của mọi loại, mỗi thẻ tìm thẻ tương ứng ở các loại đang tích khác loại của nó, gộp
+chung (JP_VN → VN_JP + JP_LS, VN_JP → JP_VN + JP_LS, JP_LS → JP_VN + VN_JP); vd điều kiện "Đã ôn hôm nay" rồi
+Tạo bộ thẻ lọc > "Thẻ JP_VN + VN_JP + JP_LS tương ứng" = mặt kia của mọi thẻ đã ôn hôm nay, trong một bộ lọc.
+Menu "Tạo bộ thẻ lọc…" luôn theo đúng loại gốc / các loại đang tích: từng loại tương ứng, tất cả, thẻ gốc,
+thẻ gốc kèm thẻ tương ứng, thẻ gốc không có cặp (khi **tim_tach** là gộp 1 bộ); lọc theo điểm ở hàng Điểm. Chữ mục menu luôn đủ,
+không "…"; rê chuột vào một mục: tên và số thẻ từng loại của các bộ sẽ tạo, vd
+`漢字_語彙::JP+VN+LS_Tìm: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ` rồi `JP_KJ::KJ_Tìm: JP_KJ 540 thẻ`.
+
+**tim_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách thẻ từ theo loại
+(tag) thành nhiều bộ, kèm thẻ kanji thành bộ riêng. Thẻ từ đang tách (có `|` giữa các loại từ) thì menu chỉ còn một
+mục: thẻ gốc + thẻ tương ứng của mọi loại đã tìm, chia theo loại, ghi các bộ sẽ tạo là `các loại (số thẻ)` ngăn bởi
+`|`, vd JP_VN gốc (hoặc Mọi loại), chọn `JP_VN | VN_JP + JP_LS | JP_KJ`: `JP_VN (7) | VN_JP + JP_LS (14) | JP_KJ (20)`
+= bộ thẻ gốc `JP_Tìm_22:07`, bộ thẻ tương ứng `VN+LS_Tìm_22:07`, bộ thẻ kanji `KJ_Tìm_22:07` (số thẻ không tính thẻ
+suspend / bury; phần không có thẻ thì không tạo bộ). Muốn chỉ thẻ gốc, chỉ thẻ tương ứng, thẻ không có cặp, theo
+điểm thì chọn lựa chọn thẻ từ gộp (chỉ có thể có `| JP_KJ`). Add-on tự lưu.
+
+**moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
+
+**moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
+Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS của nhóm).
+
+**moi_goc**, **moi_kem**: hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" của tab "Tạo thẻ mới", như tab Tìm tương
+ứng; add-on tự lưu. **moi_goc**: loại gốc, bảng chỉ chọn (và chỉ hiện cột) thẻ loại này, vd `"JP_VN"`; `"*"` = Mọi
+loại: bảng chọn chung thẻ của mọi loại; `""` = lấy theo khoá cũ `moi_loai` (đúng một loại thì loại đó, không thì Mọi
+loại). **moi_kem**: các ô tích sau mũi tên: mỗi thẻ chọn trong bảng kèm thẻ cùng câu (ghép theo **truong_ghep**, như
+tab Tìm tương ứng) của các loại này khác loại của nó, mới hay đã học, trừ suspend/bury; `[]` = không kèm. Đổi loại
+gốc thì tích lại mọi loại còn lại (như tab Tìm tương ứng). Vd từ thẻ `"JP_VN"`, kèm `["VN_JP", "JP_LS"]`, ô tách
+`JP_VN | VN_JP + JP_LS | JP_KJ`: bảng chọn thẻ JP_VN (số Lấy như cũ, chỉ đếm thẻ JP_VN) vào bộ `JP_Mới_08:30`, thẻ
+VN_JP, JP_LS của chính các câu đó vào bộ `VN+LS_Mới_08:30`, thẻ JP_KJ của mọi chữ kanji trong chúng vào
+`KJ_Mới_08:30`. Mọi loại + kèm cả 3: thẻ JP_VN đã chọn kèm VN_JP + JP_LS, thẻ VN_JP kèm JP_VN + JP_LS… Dòng tổng ghi
+số thẻ tương ứng mỗi loại và số thẻ không có cặp (đỏ).
+
+**moi_dong**: các dòng (nhóm) của tab "Tạo thẻ mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
+(theo tag, mọi deck) và "N2-N3 khác" / "N4-N5 khác" (thẻ trong deck đó không có
+tag N2..N5). Các cột JP_VN, VN_JP, JP_LS ghi số thẻ có của từng loại (chỉ hiện cột của loại gốc, **moi_goc**), cột
+Tổng (Mọi loại) cộng các loại.
+Thêm dòng (vd `["N1", "\"tag:N1\""]`) tuỳ ý.
+Thẻ JP_LS nằm chung một deck nên không khớp các dòng theo deck: thẻ JP_LS thuộc một dòng khi chính nó khớp, hoặc
+thẻ JP_VN tương ứng của nó (ghép theo **truong_ghep**) khớp câu tìm của dòng.
+
+**moi_so_luong**: số thẻ lấy của mỗi dòng (cột Lấy, ngay cạnh cột Nhóm), vd `{"N2": 30}` = lấy 30 thẻ loại gốc của
+nhóm N2 (Mọi loại: chọn chung mọi loại, theo **moi_thu_tu**, vd ngẫu nhiên; dòng tổng ghi số thẻ mỗi loại đã chọn);
+thẻ kèm tương ứng (**moi_kem**) không tính vào số này.
+Add-on tự lưu; config cũ lưu theo từng loại (`{"N2": {"JP_VN": 10, "VN_JP": 5}}`) được cộng lại thành một số.
+Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả gom vào một bộ thẻ lọc.
+
+**moi_lay_het**: các dòng đang tích lấy hết (ô tích cạnh cột Lấy: lấy mọi thẻ của nhóm, bỏ qua số), vd `["N5"]`;
+add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ mọi dòng.
+
+**moi_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tạo thẻ mới": mỗi phần một bộ, gồm các loại từ; thẻ
+kanji kèm theo là một phần riêng, vd `[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]` (ô tách ghi
+`JP_VN | VN_JP + JP_LS | JP_KJ`); một phần loại từ = gộp mọi thẻ từ đã chọn vào một bộ (mặc định
+`[["JP_VN", "VN_JP", "JP_LS"], ["JP_KJ"]]`: thẻ từ một bộ, thẻ kanji một bộ); `[]` = gộp, không kèm kanji.
+Thẻ vẫn chọn như khi gộp (số Lấy tính chung các loại bảng đang chọn), rồi chia theo loại (cả thẻ kèm tương ứng): thẻ JP_VN vào bộ thứ nhất,
+thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lần chọn (dòng tổng ghi rõ, vd `vào 2 bộ: JP 89, VN+LS 177`).
+Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
+bộ thứ hai không tạo. Add-on tự lưu.
+
+**on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua,
+Đã từng ôn, Tất cả thẻ, Tự gõ điều kiện): chọn là
+lọc luôn. Để trống = tất cả thẻ. Cột Again / Hard / Điểm đếm các lần bấm trong khoảng ngày của rated trong điều kiện;
+không có rated (vd Tất cả thẻ) = mọi lúc.
+
+**thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).
+
+**nhom_xuat**: các khoảng [từ, đến, tên file, ý nghĩa] theo điểm của note (cộng các thẻ cùng note);
+`null` ở "đến" = không giới hạn. Khoảng tính cả hai đầu, nhận số lẻ.
+
+Điểm = số lần Again + 0.5 × số lần Hard, +1 nếu lần bấm cuối hôm nay vẫn là Again (chưa nhớ ra).
+Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, Again = 3; Again ×4 = 5.
+Điểm càng cao = hôm nay quên càng nhiều = càng chưa thuộc. Mặc định (cũng là nút "Khoảng gợi ý"):
+0–1 → `0.txt`, 1.5–2 → `1.txt`, 2.5–4 → `2.txt`, từ 4.5 → `3.txt`.
+
+Thẻ kanji (**tag_jp_kj**) không có audio nên không xuất note kanji mà xuất các note JP_VN của từ nhóm "Đang ôn" trong
+Note_ (✎ KJ ghi; từ là thẻ VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo **truong_ghep**; nhóm "Đã học nhiều" không
+lấy), vào file theo điểm thẻ kanji. Một note xuất từ nhiều dòng (dòng của nó, các thẻ kanji) vào file của điểm cao
+nhất. Cột File của thẻ kanji: `2.txt ← 3 JP_VN` (rê chuột: các từ).
+
+**cach_tinh_diem**: add-on tự đặt; dùng để đổi khoảng của cách tính cũ `(Again + Hard) / 2` sang khoảng mới.
+
+**tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
+
+**deck_bo_loc**: deck chứa mọi bộ thẻ lọc add-on tạo ra (mọi tab), mặc định `Daily_JP::復習::Filter`: hộp tạo bộ
+thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ lọc>`, chọn sẵn phần tên bộ lọc (gõ đè chỉ đổi phần
+đó). Deck chưa có thì Anki tự tạo; deck này phải là deck thường, không phải bộ thẻ lọc. Để trống = tạo ở ngoài cùng.
+
+Tên bộ thẻ lọc tạo ra = `<loại>_<nhiệm vụ>_<giờ tạo>`: loại = tên ngắn các loại trong bộ (JP = JP_VN, VN = VN_JP,
+LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `KJ`); nhiệm vụ = tab tạo ra nó: `Mới` (Tạo thẻ mới), `Tìm` (Tìm tương ứng),
+`Nghe` (Tìm + Tạo (Nghe)); bộ cũ của tab Tìm theo điểm (đã gộp vào Tìm tương ứng): `Điểm`. Vd `JP+VN+LS_Mới_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
+`JP_Mới_08:30`, `VN+LS_Mới_08:30`, `KJ_Mới_08:30`; `VN_Tìm_22:05`, `JP+VN_Tìm_22:05` (JP_VN gốc + VN_JP tương ứng),
+`JP+VN+LS_Nghe_22:00`. Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
+thẻ VN_JP), nên các nhóm câu của một lần tạo cùng tên. Tab Nghe: thẻ không phải thẻ từ (vd ngữ pháp) thành bộ
+`Khác_Nghe_22:00`. Tạo 2 lần trong cùng một phút thì Anki thêm `+` vào tên trùng.
+
+**nhom_cau_deck** (mặc định `["漢字_語彙", "長文"]`): thẻ JP_VN / VN_JP / JP_LS (cả 3 tab) chia tiếp 2 nhóm câu, mỗi
+nhóm một deck chứa trong **deck_bo_loc**: `漢字_語彙` = từ, câu đơn; `長文` = câu ghép. Trong mỗi deck chứa vẫn tách như
+ô tách, vd `Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30`, `…::漢字_語彙::VN+LS_Mới_08:30`, `…::長文::JP_Mới_08:30`,
+`…::長文::VN+LS_Mới_08:30`. Thẻ không phải thẻ từ (tab Nghe, vd thẻ ngữ pháp) nằm thẳng trong deck_bo_loc. `[]` = tắt.
+Config còn mặc định của bản trước (`["1 Từ, câu đơn", "2 Câu ghép"]`, `["漢字,語彙", "長文"]`) thì tự dùng mặc định mới.
+
+**kanji_deck** (mặc định `JP_KJ`): deck chứa các bộ thẻ kanji trong **deck_bo_loc**, vd `…::JP_KJ::KJ_Mới_08:30`.
+`""` = thẳng trong deck_bo_loc. Trùng tên một deck chứa nhóm câu thì bỏ (bộ thẻ kanji ra ngoài cùng).
+Nhóm của một note, xét lần lượt:
+1. có tag **tag_cau_ghep** (mặc định `["長文"]`) → câu ghép;
+2. có tag **tag_cau_don** (mặc định `["漢字", "語彙"]`: 漢字 = từ đơn lẻ, 語彙 = câu đơn) → từ, câu đơn;
+3. không có các tag đó: đoán theo chữ trường **truong_tu** (không tính dấu câu, dấu cách): từ **cau_ghep_chu**
+   (mặc định 20) chữ trở lên; hoặc từ 12 chữ có 2 câu trở lên (ngăn bởi 。！？, xuống dòng); hoặc từ 15 chữ có 、 sau
+   vế nối câu (…て、 …で、 …たら、 …ば、 …が、 …けど、 …ので、 …から、 …のに、 …し、 …ても、 …ながら、 …と、) → câu ghép;
+   còn lại → từ, câu đơn.
+
+Note cùng câu (JP_VN, VN_JP, JP_LS cùng chữ ở truong_tu) luôn chung nhóm: gắn tag ở một note là đủ. Đoán sai thì gắn
+`長文` (thành câu ghép) hoặc `語彙` (thành câu đơn); tag con (`語彙::N4`) cũng tính.
+
+**Cập nhật nhóm câu** (menu **Admin_GenZ** > Ôn tập > "Cập nhật nhóm câu của bộ thẻ lọc...", hoặc nút trong hộp Xoá bộ thẻ lọc):
+đưa các bộ thẻ lọc đã tạo về đúng quy tắc hiện tại, không phải xoá rồi tạo lại bộ. Hỏi trước, liệt kê việc sẽ làm:
+- gắn tag sau khi đã tạo bộ (vd trên điện thoại, đồng bộ về máy): thẻ nằm sai nhóm chuyển sang bộ cùng tên ở deck
+  chứa của nhóm kia (chưa có thì tạo, tuỳ chọn chép từ bộ cùng tên), bộ hết thẻ thì xoá;
+- bộ tên kiểu cũ (`Mới JP N2-5 08:30`) đổi tên theo quy tắc trên (`JP_Mới_08:30`); các bộ cùng loại, nhiệm vụ, giờ là
+  một họ; bộ trong deck chứa kiểu cũ (`1 Từ, câu đơn`, `2 Câu ghép`, `漢字,語彙`) chuyển sang `漢字_語彙` / `長文`, bộ
+  thẻ kanji ngoài cùng vào `JP_KJ`; deck chứa kiểu cũ đã trống thì xoá;
+- bộ tạo trước khi có nhóm câu (thẳng trong deck_bo_loc) được chia vào 2 deck chứa.
+Thẻ không đổi lịch ôn; bộ tự đặt tên khác, deck ngoài deck_bo_loc không bị đụng. Hoàn tác: Edit > Undo.
+
+**Xoá bộ thẻ lọc…** (nút ở cả 3 tab): liệt kê các bộ thẻ lọc trong **deck_bo_loc** (cả trong deck chứa nhóm câu / kanji, và
+bộ thẻ lọc ở nơi khác có tên kiểu trên, vd tạo trước khi có deck_bo_loc), cột Tab = tab đã tạo, Số thẻ (0 = đã học
+hết), Tạo lúc; các bộ của tab đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ;
+hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không bao giờ bị liệt kê.
+
+**Sinh thẻ** (nút bấm thẳng trên thanh menu chính, ngay sau menu **Admin_GenZ**; cũng ở Admin_GenZ > Tạo thẻ): thêm note JP_VN / VN_JP / JP_LS còn
+thiếu của mỗi câu và note JP_KJ cho chữ kanji chưa có thẻ. Đủ cả thì chỉ báo; có việc thì mở hộp xem trước, tích chọn
+rồi bấm "Sinh …"; một bước hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: chỉ cần import một loại (vd JP_VN) rồi
+bấm Sinh thẻ.
+- Browser: chọn thẻ rồi bấm nút **Sinh thẻ** trên thanh menu của Browser (sau menu Admin_GenZ), hoặc Admin_GenZ > "Sinh thẻ cho
+  note đã chọn": chỉ các câu có note đang chọn và chữ kanji của các câu đó (chưa chọn gì: cả bộ sưu tập).
+- Câu = các note ghép cặp được với nhau theo **truong_ghep** (như tab Tìm tương ứng), mỗi loại một note. Câu thiếu
+  loại nào thì thêm note loại đó, chép từ note có sẵn của câu (JP_VN trước, rồi VN_JP, JP_LS): mọi trường cùng tên
+  (note mới ghép cặp được ngay, phần Đồng bộ tự nhận vào nhóm), tag của note đó trừ tag loại và
+  **sinh_the_bo_tag** (mặc định `["leech", "marked"]`), thêm tag loại mới. Kiểu note = kiểu note dùng nhiều nhất của
+  loại đó (vd Japanese_VN-JP).
+- Deck: **sinh_the_deck** `{tag: deck}` nếu có, vd `{"JP_LS": "Daily_JP::復習::Japanese_LS"}`; không ghi thì theo
+  cách các câu đủ loại đang xếp: note có sẵn ở deck nào thì note mới vào deck mà loại đó hay ở nhất trong các câu đủ
+  loại có note cùng loại, cùng deck (vd JP_VN ở `N2-N3` -> VN_JP vào `N2-N3`, JP_LS vào `Japanese_LS`; VN_JP ở `文章`
+  -> JP_VN vào `文章`); không có câu nào như thế thì deck nhiều thẻ nhất của loại đó. Vài note lạc deck không làm đổi
+  kết quả. Thẻ đang trong bộ thẻ lọc tính theo deck gốc. Cột "Sẽ thêm → deck" ghi trước deck của từng note.
+- Không sinh, chỉ báo (bấm để xem trong Browser): note trống mọi trường ghép (note mới cũng không ghép được), note
+  trùng câu với note cùng loại (vd import hai lần), note khớp nhiều câu.
+- Chữ kanji trong **truong_tu** của mọi câu chưa có note JP_KJ: thêm bằng phần Thẻ kanji (Japan = chữ, deck, tag
+  theo config phần `kanji`; chữ trong `bo_qua` của phần đó không thêm). Expression đề xuất theo âm KANJIDIC2 (âm
+  Kun đứng một mình, không có thì âm On), nháy đúp ô để sửa. Phần Thẻ kanji không nạp được thì bỏ bước này.
+
+**Liên kết ngữ pháp**: nối câu ví dụ (JP_VN / VN_JP / JP_LS) với điểm ngữ pháp bằng tay. Mở: Browser > chọn note >
+Admin_GenZ > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện các câu của nó), màn ôn > chuột phải, hoặc menu **Admin_GenZ**
+> Ôn tập > "Liên kết ngữ pháp..." (các câu chưa liên kết).
+- **gm_kieu_note** (mặc định `Japanese_GM`): kiểu note ngữ pháp, mỗi note một điểm (tên ở **truong_tu**, nghĩa ở
+  `Mean_VI`).
+- **gm_truong_vd** (mặc định `Note_`): add-on ghi các câu đã liên kết vào trường này của note ngữ pháp, khối
+  `<div class="gm-vd">`, mỗi câu một dòng `<span data-nid="…" data-bt="biến thể">` (Expression của câu, furigana sẵn).
+  Chữ tự ghi ngoài khối giữ nguyên. Không gắn tag, không sửa note câu.
+- Hộp: trái là các câu (Câu đã chọn / Câu chưa liên kết / Mọi câu, ô lọc), chọn nhiều; phải là các điểm đã liên kết
+  với câu đang chọn (Bỏ liên kết), ô tìm điểm ngữ pháp, ô biến thể, nút Liên kết (câu đã liên kết: đổi biến thể).
+  Bấm là ghi ngay, mỗi lần một bước hoàn tác `Liên kết ngữ pháp`. "Thêm điểm ngữ pháp..." mở cửa sổ Add với tên lấy
+  từ ô tìm.
+- Ô biến thể gõ tay được; danh sách gợi ý lấy từ tên điểm ngữ pháp theo luật dưới đây (bỏ cách đọc `[かな]`), rồi các
+  biến thể đã dùng. Mẫu thẻ gạch chân, tô màu theo đúng luật và thứ tự này.
+  - Mảnh: đoạn giữa các dấu `+` `/` và xuống dòng; `…` `〜` ở hai đầu mảnh bỏ qua. Chỗ trống: mảnh có chữ Latin ngoài
+    ngoặc hoặc từ loại (`N`, `V-る`, `A-い`, `Naだ`, `辞書形`). Chữ cố định: mảnh chữ Nhật còn lại (`といい`, `から`).
+  - Ngoặc có dấu ngăn `/ ・ 、 , ;` (mỗi phần tối đa 12 ký tự) là lựa chọn: `N + 中 (ちゅう / じゅう)` -> `ちゅう`,
+    `じゅう`. Ngoặc khác là chú thích, giữ nguyên trong biến thể: `Adj(i)-くない`.
+  - `/` ngoài ngoặc, hai mảnh hai bên cùng loại: chỉ chọn mảnh đó. `N + から / で + つくります` -> `から`, `で`;
+    `別に + V-ない / Adj-くない / N + ではない` -> `V-ない`, `Adj-くない`, `N`.
+  - Hai mảnh khác loại (một chỗ trống, một chữ cố định): chọn cả cụm, bỏ các mảnh chung ở đầu và cuối.
+    `V-た + ことがある / V-る + ことがある` -> `V-た`, `V-る`.
+  - Mỗi dòng cũng là một lựa chọn; dòng không có `/` lấy phần khác các dòng khác. Ba dòng `N/Naだ + といい`,
+    `A-い + といい`, `V-る + といい` -> `N`, `Naだ`, `A-い`, `V-る`.
+  - Chỉ một dòng, không lựa chọn: từng chỗ trống. `V-可能形 + ようになる` -> `V-可能形`; `まだ + …ていません` -> không có.
+  - Mỗi biến thể tối đa 12 ký tự (không tính khoảng trắng, chú thích trong ngoặc); xếp theo thứ tự trong mẫu.
+
+Dùng: menu **Admin_GenZ** > Ôn tập > "Tạo bộ thẻ lọc..." (3 tab: Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+
+## `claude`: Điền thẻ bằng Claude
+
+**Đăng nhập**: không cần sửa gì ở đây. Mở cửa sổ "Điền thẻ bằng Claude...", bấm **Đăng nhập** ở dòng đầu:
+trình duyệt mở trang Claude Console, đăng nhập rồi bấm Authorize là xong (add-on dùng CLI chính thức
+`ant` trong thư mục bin). Bấm Chạy khi chưa đăng nhập thì add-on tự mở bước này.
+
+**api_key**: chỉ dùng nếu không muốn đăng nhập bằng trình duyệt; nhập qua nút "Dùng API key…" cho tiện.
+Key tạo ở https://platform.claude.com/settings/keys, lưu dạng chữ thường trong meta.json: đừng chia sẻ file đó.
+
+**model**: mặc định `claude-opus-5-5`. Rẻ hơn: `claude-sonnet-5-5` hoặc `claude-haiku-5-5`. Đổi được ngay trong cửa sổ.
+
+**effort**: `low` / `medium` / `high` / `xhigh` / `max`. Cao hơn = phân tích kỹ hơn, chậm và tốn token hơn.
+
+**so_luong_song_song**: số thẻ gửi Claude cùng lúc (1–20). Chọn 20 thẻ và đặt 20 thì cả 20 chạy một lượt. Gặp lỗi 429 (vượt giới hạn tốc độ của tài khoản) thì giảm xuống.
+
+**chi_dien_truong_trong**: `true` = chỉ điền trường đang trống, không ghi đè nội dung đã có.
+
+**phim_tat**: phím tắt mở cửa sổ trong Browser, vd `Ctrl+Alt+L`. Để trống = không dùng phím tắt.
+
+**truong**: các cặp [tên trường, cột tương ứng trong prompt]. Thứ tự ở đây là thứ tự hiện trong cửa sổ.
+
+**truong_chon**: các trường được tích sẵn (add-on tự lưu lựa chọn lần trước). Để trống = tích hết.
+
+Prompt sửa trong tab "Prompt" của cửa sổ; bấm "Lưu prompt" là ghi thẳng vào `prompt.md` (bấm Chạy cũng tự lưu).
+
+Đổi phim_tat thì mở lại Browser để có hiệu lực.
+
+## `kanji`: Thẻ kanji JP_KJ (thêm note, điền Expression)
+
+Cửa sổ **Thẻ kanji** cho kiểu note `Japanese_JP-KJ`: thêm note cho kanji còn thiếu, điền trường `Expression` dạng
+furigana `漢[かん]`. Mở: menu **Admin_GenZ** > Tạo thẻ > **Thẻ kanji: thêm note, điền Expression**.
+**Không tự chạy** khi mở Anki: chỉ ghi khi bấm **Ghi**.
+
+**Bảng**: mỗi chữ kanji một dòng: ✓ | Chữ | Note | Expression hiện tại | Expression mới | Trạng thái.
+- Chữ lấy từ tên file trong collection.media (file tên đúng một chữ Hán, vd `漢.gif`, `漢.svg` của phần GIF tiếng Nhật;
+  bỏ `漢_zh.gif`, `漢_tw.gif`, `漢字.gif`, kana, `々`, bộ thủ `⺉`…) và từ note đã có (chữ kanji đầu tiên của `Japan`).
+- Note: `JP_KJ ✓` có note, `✓×2` hai note, `＋` chưa có (Ghi thêm note: `Japan` = chữ, `Expression`, tag, bộ thẻ),
+  `＋tag` note thiếu tag (Ghi gắn), `–` chữ trong `bo_qua`.
+- **Hiện**: Cần làm / Mọi chữ | ＋ Thiếu note / tag, Sẽ điền, Sẽ sửa, Không có cách đọc, ✓ Đã đúng | ✎ Chọn tay,
+  Đang tích. **Tìm**: lọc theo chữ, Expression, cách đọc, âm On / Kun.
+- Bấm tiêu đề ✓: tích / bỏ tích mọi dòng đang hiện. Dòng có việc được tích sẵn.
+- Phím trong bảng: `1`–`9` chọn cách đọc thứ n, `Space` tích / bỏ tích các dòng đang chọn, `Delete` về đề xuất.
+  Nhấp đúp: gõ tay.
+- Khung phải: furigana xem trước, GIF nét (nếu có), âm On / Kun (KANJIDIC2, chỉ để chọn cách đọc), các cách đọc
+  (★ = đề xuất), ô gõ tay, ↺ Đề xuất.
+- **Ghi N dòng → M note**: thêm note / tag còn thiếu, ghi Expression mới của các dòng đã tích, một bước hoàn tác
+  (Edit > Undo).
+
+**Expression mới**:
+- **Thẻ kanji** (`Japan` một chữ): cách đọc khi chữ **đứng một mình**, nối bằng `・`, theo âm On / Kun của KANJIDIC2:
+  - **âm Kun đứng một mình** = âm Kun không có `.` (cần okurigana: `お.りる` = 降りる) và không có `-` (tiền / hậu
+    tố): `海[うみ]`, `人[ひと]`, `上[うえ・かみ]`, `生[き・なま]`;
+  - âm chỉ là âm có `.` viết liền bị bỏ (`生`: `うまれ` = `う.まれ`);
+  - chữ không có âm Kun đứng một mình: **mọi âm On**, hiragana: `降[こう・ご]`, `書[しょ]`, `漢[かん]`,
+    `行[こう・ぎょう・あん]`;
+  - ngoại lệ: chữ đứng một mình đọc âm On mà KANJIDIC2 có âm Kun, vd `本` → `本[もと]` (hay dùng `ほん`): bấm nút
+    cách đọc ở khung phải hoặc gõ tay;
+  - quy tắc `giu`: Expression đã có `[ ]` thì giữ (vd âm phần Tìm tương ứng (`tuong_ung`) điền theo từ khi tạo bộ thẻ lọc:
+    `随[ずい]`, `生[せい・う]`); chỉ Expression trống, hoặc quy tắc `lai`, mới theo dạng này;
+  - khung phải: nút 1 ★ = đề xuất, rồi đủ âm On, từng âm Kun đứng một mình, cách của pykakasi;
+  - chữ KANJIDIC2 không có (bộ thủ, chữ mở rộng): như dưới (pykakasi).
+- `theo_tu.py`: tách âm từng chữ trong từ theo KANJIDIC2 (`独学[どくがく]` → `独[どく] 学[がく]`), dùng bởi phần Tìm
+  tương ứng (ô `✎ KJ`) để điền Expression / Note_ của thẻ kanji theo các từ trong bộ thẻ lọc.
+- Còn lại (từ nhiều chữ, chữ không có âm): furigana.py, như **Python Fill > Furigana** của TextToImageWebAPI
+  (`language_tools.py`):
+- Chưa có `[ ]`: furigana pykakasi từ `Japan` → `漢[かん]`; câu dài: `高[たか]いビルが 多[おお]くなって 木[き]が 少[すく]なくなりました`.
+- Đã có `[ ]` (ô **quy_tac**): `giu` (mặc định, như code cũ) = giữ, chỉ sửa dấu cách; `lai` = điền lại từ `Japan`.
+- **Dấu cách** (như code cũ, cả ô gõ tay):
+  - một dấu cách trước mỗi cụm `kanji[…]` đứng sau chữ khác (kana, `]`, chữ Latinh, dấu câu);
+  - không thêm ở đầu chuỗi, không chen giữa hai kanji;
+  - thiếu dấu cách thì Anki đặt furigana lên cả `お茶`;
+  - vd `お茶[ちゃ]` → `お 茶[ちゃ]`, `前[まえ]の日[ひ]` → `前[まえ]の 日[ひ]`, `日本[にほん]語[ご]` → `日本[にほん] 語[ご]`, `漢[かん]` giữ nguyên;
+  - thẻ kanji (`Japan` một chữ) → `漢[かん]` / `降[こう・ご]`, không có dấu cách;
+  - dòng chỉ khác dấu cách: "Sẽ sửa dấu cách".
+- pykakasi (như code cũ) lấy cách đầu trong từ điển của nó, có khi không phải cách hay dùng. Đổi: chọn dòng, bấm nút
+  cách đọc ở khung phải hoặc phím 1–9.
+- Không có cách đọc mà dòng vẫn được tích (thêm note / tag): Ghi không đổi `Expression` của note đã có.
+- Khác code cũ: chữ kanji một mình (không có kana) code cũ coi là tiếng Trung → pinyin; ở đây luôn là furigana.
+- pykakasi không biết chữ mở rộng (`𠂊`, `㐬`…) → "Không có cách đọc", gõ tay.
+
+| Khoá | Ý nghĩa |
+|---|---|
+| `quy_tac` | `giu` / `lai`, chọn ở cửa sổ (tự lưu). |
+| `truong_expression` | Trường nhận furigana (mặc định `Expression`). |
+| `bo_qua` | Chữ không thêm note, vd `"𠂊𠆢"` (xoá note của chữ đó mà không muốn nó được thêm lại). |
+| `loai` | Mỗi dòng một kiểu note: `kieu_note`, `truong` (trường chứa chữ, `Japan`), `tag` (gắn vào note mới / note thiếu tag; phần Tìm tương ứng (`tuong_ung`) tìm thẻ kanji theo tag này), `bo` (bộ của note mới, chưa có thì tạo). |
+
+Bản cũ: thẻ VN_KJ, điền âm On / Kun (`Onyomi` / `Kunyomi`), thẻ Cloze âm Kun, điền bộ thủ (`Radical`) và ô **Ghi**
+đã bỏ. Config cũ còn dòng `loai` của `Japanese_VN-KJ`, các khoá `truong_on`, `truong_kun`, `truong_nghia`, `kun_…`,
+`truong_bo`, `dang_bo`, `ghi` thì tự bỏ.
+
+Dữ liệu `am_on_kun.tsv`: KANJIDIC2 bản 2026-12-08, (c) Electronic Dictionary Research and Development Group, giấy phép
+CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html); chỉ giữ âm On / Kun (`ja_on`, `ja_kun`). Tạo lại từ bản mới:
+`python -I tools/tao_am_on_kun.py kanjidic2.xml.gz`.
+Thư viện kèm trong `vendor/`: pykakasi 2.3.0 (GPLv3+), jaconv, deprecated, wrapt.
+
+## `audio`: Tạo audio (Google TTS)
+
+**khoa_google**: đường dẫn file khoá service account (JSON) của Google Cloud. Để trống = dùng hồ sơ Google đang chọn
+của TextToImageWebAPI (`%APPDATA%\TextToImageWebAPI\settings.json`). Chọn file ngay trong cửa sổ bằng nút
+"Chọn file khoá…". Đừng chia sẻ file khoá.
+
+**giong**: giọng đọc theo ngôn ngữ (`english`, `japanese`, `vietnamese`, `chinese`). Đổi được trong cửa sổ; bấm
+"Tải danh sách giọng" để lấy đủ giọng của Google. Giọng Standard rẻ nhất (4 triệu kí tự miễn phí mỗi tháng).
+
+**khoang_lang**: số giây im lặng cuối mỗi file (như web app, mặc định 1.0). **toc_do**: tốc độ đọc 0.5–2.0.
+
+**song_song**: số file gọi Google cùng lúc. **request_moi_phut**: trần số lần gọi mỗi phút (hạn mức của Google);
+gặp lỗi 429 thì giảm.
+
+**phim_tat**: phím tắt mở cửa sổ trong Browser, vd `Ctrl+Alt+A`. Để trống = không dùng. Đổi thì mở lại Browser.
+
+**kieu_note**: trường audio của từng kiểu note.
+- `ten`: tên kiểu note (một hoặc danh sách); `tien_to`: tiền tố tên file mới (`JP`, `EN`…).
+- `truong`: mỗi dòng `audio` = trường ghi `[sound:]`, `nguon` = trường lấy chữ để đọc, `ngon_ngu` = giọng nào đọc,
+  `so` = phần số trong tên file:
+  - `le`: số lẻ của note, vd `JP-13-12-2026_001.mp3`
+  - `chan`: số chẵn (= lẻ + 1), vd `JP-13-12-2026_002.mp3`
+  - `le-1`, `le-2`…: bám số lẻ, vd `JP-13-12-2026_001-1.mp3`; `chan-1`… bám số chẵn.
+
+Tên file: `{tiền tố}-{dd-MM-yyyy}_{số}.mp3`, mỗi note một cặp số. Note đã có `[sound:]` đúng mẫu ở một trường audio
+thì trường còn trống dùng lại cặp số đó; note chưa có thì lấy cặp số mới theo ngày chọn trong cửa sổ (bỏ qua số đã có
+trong media, trong note khác hoặc trong Output Folder của web app — `audioOutputFolder` ở settings.json). File cùng
+tên đã có trong media thì không gọi Google, chỉ ghi vào trường. Chỉ ghi vào trường đang trống: trường đã có nội dung
+(kể cả ảnh) giữ nguyên.
+
+**bo_chon**: các trường audio đang bỏ tích (`kiểu note::trường`), add-on tự lưu.
+
+Nút loa trên thanh công cụ trình sửa note (Add / Browser / Edit): tạo ngay cho note đang mở, dùng giọng, khoảng lặng,
+tốc độ và các trường đang tích đã lưu; note chưa có số thì lấy cặp số mới của hôm nay. Cửa sổ Add: chỉ điền vào
+trường, bấm Add mới lưu note.
+
+Kí tự đã gửi Google trong tháng: `Admin_GenZ/user_files/audio/su_dung.json` (con số của web app tính riêng).
+
+## `gif_nhat`: GIF nét chữ: tiếng Nhật
+
+**Tạo GIF nét kanji**: tạo GIF thứ tự nét cho kanji rồi điền vào `Image_JP-1`, giống dự án
+TextToImageWebAPI.
+
+**Mở cửa sổ "GIF kanji"**
+
+- Một note: bấm nút **GIF kanji** bên phải nút *Preview* của trình sửa thẻ trong Browser. Cửa sổ
+  Add / Edit cũng có nút này, nằm sau *Cards...*. Nút chỉ hiện khi note có trường `Image_JP-1`.
+- Nhiều note: chọn các note trong Browser rồi bấm **Admin_GenZ > GIF nét chữ...**, hoặc chuột
+  phải, hoặc phím tắt (mặc định `Ctrl+Alt+G`). Khi chọn từ 2 note trở lên, Browser ẩn trình sửa
+  thẻ nên nút trong trình sửa thẻ không hiện.
+
+**Trong cửa sổ**
+
+- Bảng bên trái liệt kê các note: câu nguồn, kanji và trạng thái (*Sẽ điền*, *Sẽ ghi đè*, *Đã đúng*,
+  *cần làm N kanji*…). Note có việc cần làm được tích sẵn. Bỏ tích note nào thì note đó không bị đụng.
+- Khung bên phải hiện GIF động của từng kanji trong note đang chọn, cùng nội dung trường đích hiện
+  tại và sau khi chạy.
+- **Chạy** (hoặc Enter) làm hai bước:
+  1. Tạo `漢.gif` còn thiếu trong `collection.media`, tải `漢.svg` còn thiếu từ KanjiVG. Bảng tự nhảy
+     theo kanji đang làm (bỏ tích *Theo dõi kanji đang tạo* để tắt), GIF hiện ra ngay khi tạo xong.
+  2. Điền trường đích của các note đã tích, tất cả trong một lần, hoàn tác được bằng Edit > Undo.
+- **Dừng**: làm xong kanji đang dở rồi dừng. Note đã đủ ảnh vẫn được điền; note còn thiếu thì giữ
+  nguyên và vẫn được tích để chạy lại.
+- Kanji tải lỗi (mất mạng): note chứa kanji đó không được điền. Kanji KanjiVG không có: bỏ qua kanji
+  đó, các kanji khác vẫn được điền.
+- Việc tạo GIF chạy nền: trong lúc chờ vẫn ôn thẻ, sửa thẻ bình thường. Đóng cửa sổ khi đang chạy thì
+  được hỏi lại; note chưa điền giữ nguyên.
+
+**Cách lấy chữ**
+
+- Lấy ở trường nguồn đầu tiên có nội dung: mặc định `Japan`, trống thì `Expression`.
+- Thẻ HTML, furigana `漢字[かんじ]` và `[sound:…]` bị bỏ.
+- Mỗi kanji lấy một lần, theo thứ tự. Kana và dấu câu bị bỏ, `々` vẫn giữ.
+- Trường đích được ghi thành `<img src="漢.svg"><img src="漢.gif">…`.
+
+| Khoá | Ý nghĩa |
+|---|---|
+| `truong_nguon` | Danh sách trường nguồn; lấy trường đầu tiên có chữ. |
+| `truong_dich` | Trường được điền thẻ ảnh; có thể ghi danh sách, lấy trường đầu tiên mà note có. |
+| `bo_qua` | Các kanji không làm ảnh (mặc định `一`, như dự án C#). |
+| `kich_thuoc` | Cạnh GIF tính bằng pixel, 100–600 (mặc định 300). |
+| `ms_moi_net` | Thời gian vẽ một nét, 100–5000 ms (mặc định 600). Mỗi khung dài 40 ms, nên mặc định một nét có 15 khung. |
+| `ms_giu_cuoi` | Thời gian giữ khung cuối (đủ nét), 500–10000 ms (mặc định 2000). |
+| `ghi_de_gif` | Ô *Tạo lại GIF đã có*: `true` thì tạo lại và ghi đè GIF đã có, ví dụ để đổi GIF cũ 150×150 sang kiểu mới. |
+| `chi_dien_trong` | Ô *Chỉ điền khi … đang trống*: `true` thì giữ nguyên trường đích đã có nội dung khác. |
+| `phim_tat` | Phím tắt mở cửa sổ trong Browser; `""` là không dùng phím tắt. Tránh `Ctrl+Shift+G`: Browser đã dùng cho *Grade Now*. |
+
+Hai ô tích trong cửa sổ tự lưu vào đây.
+
+Cùng bộ: `gif_trung` (tiếng Trung, `Image_ZH-1`, `Ctrl+Alt+H`) và `gif_dai_loan` (tiếng Đài Loan,
+`Image_TW-1`, `Ctrl+Alt+W`). Ba phím tắt như nhau: các note chọn chia theo kiểu (trường đích), mỗi kiểu một
+cửa sổ. Nút trong trình sửa thẻ là một nút, nhãn theo kiểu của note.
+
+## `gif_trung`: GIF nét chữ: tiếng Trung
+
+**Tạo GIF nét chữ Hán tiếng Trung**: tạo GIF thứ tự nét cho chữ Hán rồi điền vào `Image_ZH-1`
+(note type không có trường đó thì điền `Image_ZH`). Cùng cách làm với tiếng Nhật (`gif_nhat`).
+
+**Mở cửa sổ "GIF Trung"**
+
+- Một note: bấm nút **GIF Trung** bên phải nút *Preview* của trình sửa thẻ (Browser, Add, Edit). Nút
+  chỉ hiện khi note có trường `Image_ZH-1` hoặc `Image_ZH`.
+- Nhiều note: chọn các note trong Browser rồi bấm **Admin_GenZ > GIF nét chữ...**, hoặc chuột phải, hoặc
+  phím tắt (mặc định `Ctrl+Alt+H`).
+
+**Trong cửa sổ**: giống tiếng Nhật. Bảng note bên trái (trạng thái *Sẽ điền*, *Sẽ ghi đè*,
+*Đã đúng*…), GIF động từng chữ bên phải, **Chạy** để tạo file còn thiếu rồi điền tất cả note đã tích
+trong một lần (hoàn tác bằng Edit > Undo), **Dừng** để dừng sau chữ đang làm.
+
+**Nét chữ**
+
+- Lấy từ Make Me a Hanzi (gói hanzi-writer-data trên jsDelivr): thứ tự nét chuẩn Trung Quốc đại lục,
+  có cả giản thể lẫn phồn thể. Chữ không có trong dữ liệu thì bỏ qua, các chữ khác vẫn được điền.
+- Nét được tô theo hình viền thật của chữ (kiểu bút lông): nét đang viết màu cam hiện dần dọc theo
+  đường giữa nét, nét đã xong màu xám đậm, khung cuối đủ chữ.
+- Mỗi chữ có hai file trong `collection.media`, đuôi `_zh` để không trùng file tiếng Nhật cùng chữ:
+  - `这_zh.svg`: chữ tô đen với số thứ tự nét (như SVG KanjiVG), kèm dữ liệu nét để tạo lại GIF
+    không cần mạng;
+  - `这_zh.gif`: GIF thứ tự nét.
+- Trường đích được ghi thành `<img src="这_zh.svg"><img src="这_zh.gif">…`.
+
+**Cách lấy chữ**
+
+- Lấy ở trường nguồn đầu tiên có nội dung (mặc định `Chinese`).
+- Thẻ HTML, phần trong ngoặc vuông (`汉字[hàn zì]`, `[sound:…]`) bị bỏ.
+- Mỗi chữ Hán lấy một lần, theo thứ tự. Chữ Latin, số, dấu câu bị bỏ.
+
+| Khoá | Ý nghĩa |
+|---|---|
+| `truong_nguon` | Danh sách trường nguồn; lấy trường đầu tiên có chữ. |
+| `truong_dich` | Danh sách trường đích; điền trường đầu tiên mà note có. |
+| `bo_qua` | Các chữ không làm ảnh, ví dụ `"一二三"`. |
+| `kich_thuoc` | Cạnh GIF tính bằng pixel, 100–600 (mặc định 300). |
+| `ms_moi_net` | Thời gian vẽ một nét, 100–5000 ms (mặc định 600). Mỗi khung dài 40 ms. |
+| `ms_giu_cuoi` | Thời gian giữ khung cuối (đủ nét), 500–10000 ms (mặc định 2000). |
+| `ghi_de_gif` | Ô *Tạo lại GIF đã có*: `true` thì tạo lại và ghi đè GIF đã có. |
+| `chi_dien_trong` | Ô *Chỉ điền khi … đang trống*: `true` thì giữ nguyên trường đích đã có nội dung khác (ví dụ ảnh dán tay từ web). |
+| `phim_tat` | Phím tắt mở cửa sổ trong Browser; `""` là không dùng phím tắt. |
+
+Hai ô tích trong cửa sổ tự lưu vào đây.
+
+Dữ liệu nét: Make Me a Hanzi (https://github.com/skishore/makemeahanzi), giấy phép Arphic Public
+License.
+
+## `gif_dai_loan`: GIF nét chữ: tiếng Đài Loan
+
+**Tạo GIF nét chữ Hán tiếng Đài Loan**: tạo GIF thứ tự nét cho chữ phồn thể theo chuẩn của Bộ Giáo
+dục Đài Loan rồi điền vào `Image_TW-1` (note type không có trường đó thì điền `Image_TW`). Cùng cách
+làm với tiếng Nhật (`gif_nhat`) và tiếng Trung (`gif_trung`).
+
+**Mở cửa sổ "GIF Đài Loan"**
+
+- Một note: bấm nút **GIF Đài Loan** bên phải nút *Preview* của trình sửa thẻ (Browser, Add, Edit).
+  Nút chỉ hiện khi note có trường `Image_TW-1` hoặc `Image_TW`.
+- Nhiều note: chọn các note trong Browser rồi bấm **Admin_GenZ > GIF nét chữ...**, hoặc chuột phải,
+  hoặc phím tắt (mặc định `Ctrl+Alt+W`).
+
+**Trong cửa sổ**: giống tiếng Nhật. Bảng note bên trái (trạng thái *Sẽ điền*, *Sẽ ghi đè*,
+*Đã đúng*…), GIF động từng chữ bên phải, **Chạy** để tạo file còn thiếu rồi điền tất cả note đã tích
+trong một lần (hoàn tác bằng Edit > Undo), **Dừng** để dừng sau chữ đang làm.
+
+**Nét chữ**
+
+- Lấy từ dữ liệu nét của Bộ Giáo dục Đài Loan (教育部「常用國字標準字體筆順學習網」), qua bản chép
+  g0v/zh-stroke-data trên GitHub. Tự dạng và thứ tự nét theo chuẩn Đài Loan, có chữ khác chuẩn Trung
+  Quốc đại lục (ví dụ 這: đại lục 10 nét, Đài Loan 11 nét). Chữ không có trong dữ liệu thì bỏ qua, các
+  chữ khác vẫn được điền.
+- Nét được tô theo hình viền thật của chữ (kiểu bút lông): nét đang viết màu cam hiện dần dọc theo
+  đường giữa nét, nét đã xong màu xám đậm, khung cuối đủ chữ.
+- Mỗi chữ có hai file trong `collection.media`, đuôi `_tw` để không trùng file tiếng Nhật / Trung
+  cùng chữ:
+  - `說_tw.svg`: chữ tô đen với số thứ tự nét (như SVG KanjiVG), kèm dữ liệu nét để tạo lại GIF
+    không cần mạng;
+  - `說_tw.gif`: GIF thứ tự nét.
+- Trường đích được ghi thành `<img src="說_tw.svg"><img src="說_tw.gif">…`.
+
+**Cách lấy chữ**
+
+- Lấy ở trường nguồn đầu tiên có nội dung: mặc định `Taiwan`, rồi `Taiwanese`, `Traditional`. Đặt
+  tên trường khác thì sửa `truong_nguon` / `truong_dich` bên dưới.
+- Thẻ HTML, phần trong ngoặc vuông (`臺灣[tái wān]`, `[sound:…]`) bị bỏ.
+- Mỗi chữ Hán lấy một lần, theo thứ tự. Chữ Latin, số, dấu câu, chú âm (ㄅㄆㄇ) bị bỏ.
+
+| Khoá | Ý nghĩa |
+|---|---|
+| `truong_nguon` | Danh sách trường nguồn; lấy trường đầu tiên có chữ. |
+| `truong_dich` | Danh sách trường đích; điền trường đầu tiên mà note có. |
+| `bo_qua` | Các chữ không làm ảnh, ví dụ `"一二三"`. |
+| `kich_thuoc` | Cạnh GIF tính bằng pixel, 100–600 (mặc định 300). |
+| `ms_moi_net` | Thời gian vẽ một nét, 100–5000 ms (mặc định 600). Mỗi khung dài 40 ms. |
+| `ms_giu_cuoi` | Thời gian giữ khung cuối (đủ nét), 500–10000 ms (mặc định 2000). |
+| `ghi_de_gif` | Ô *Tạo lại GIF đã có*: `true` thì tạo lại và ghi đè GIF đã có. |
+| `chi_dien_trong` | Ô *Chỉ điền khi … đang trống*: `true` thì giữ nguyên trường đích đã có nội dung khác. |
+| `phim_tat` | Phím tắt mở cửa sổ trong Browser; `""` là không dùng phím tắt. |
+
+Hai ô tích trong cửa sổ tự lưu vào đây.
+
+Dữ liệu nét © Bộ Giáo dục Đài Loan (https://stroke-order.learningweb.moe.edu.tw), dùng cho việc học
+cá nhân.
+
+## `thieu_trung`: Kiểm tra thiếu / trùng
+
+**tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tag của 3 loại thẻ cần đối chiếu với nhau (mặc định `JP_VN`,
+`VN_JP`, `JP_LS`). Để trống `tag_jp_ls` thì chỉ đối chiếu JP_VN với VN_JP.
+
+Mỗi tag có một tab "thiếu": thẻ không có thẻ tương ứng ở ít nhất một tag khác, cột **Thiếu** ghi tag đó;
+và một tab "trùng": các nhóm thẻ trùng nhau trong tag.
+
+**truong_ghep**: tên các trường dùng để ghép cặp. Hai thẻ là một cặp (hoặc là bản trùng,
+nếu cùng tag) khi có ít nhất một trường trùng nhau, và không trường nào cả hai cùng có
+dữ liệu mà lại khác nhau. Trường có `[sound:...]` được so theo tên file.
+
+**truong_hien_thi**: các trường hiện thành cột trong cửa sổ.
+
+Dùng: menu **Admin_GenZ** > Kiểm tra > "Kiểm tra thiếu / trùng...".
+
+## `dong_bo`: Đồng bộ thẻ tương ứng
+
+**Đồng bộ thẻ tương ứng**: các note trong một nhóm có nội dung giống nhau, chỉ khác kiểu note.
+Sửa một note thì trường vừa sửa (và tag) được chép sang các note cùng nhóm.
+
+- Sửa ở đâu cũng được: editor (Browser, Add, Edit khi ôn), Find and Replace, import CSV, add-on khác.
+- Chép xong gộp vào cùng bước hoàn tác với lần sửa: Ctrl+Z hoàn tác cả nhóm.
+- Chỉ chép trường vừa đổi. Trường lệch từ trước để nguyên; sửa ở menu Admin_GenZ > Kiểm tra > Đồng bộ thẻ tương ứng.
+- Nhiều note cùng sửa một trường thành nội dung khác nhau (vd import CSV sửa cả JP_VN lẫn VN_JP):
+  lấy note sửa sau cùng, có báo.
+
+**Import CSV đã sửa**
+
+- Xuất: File > Export > Notes in Plain Text, tích "Include unique identifier" (GUID).
+- Nhập: File > Import, chọn **Existing notes: Update**.
+  - Để "Duplicate": Anki tạo note mới, note cũ không đổi. Add-on báo "note mới trùng" và không ghép.
+  - Để "Preserve": Anki không sửa gì.
+- Sau khi import, các note tương ứng của note vừa sửa tự cập nhật.
+
+**Các khoá**
+
+- `tu_dong`: `true` = tự đồng bộ khi sửa. Bật tắt nhanh ở menu Admin_GenZ > Kiểm tra > Tự đồng bộ khi sửa.
+  Bật lại thì những sửa lúc tắt không lan; chúng hiện là chỗ lệch trong hộp thoại.
+- `nhom`: mỗi dòng một nhóm.
+  - `tags`: các tag loại; mỗi nhóm một note mỗi tag. Thứ tự tag = thứ tự ưu tiên khi hai note sửa cùng giây.
+  - `truong_ghep`: trường để ghép các note thành nhóm, giống phần Tìm tương ứng (`tuong_ung`).
+    Hai note ghép được khi chung ít nhất một trường ghép và không trường ghép nào lệch.
+    Media so theo tên file.
+  - Nhóm đã ghép thì nhớ theo id note: sửa cả trường ghép (vd Audio_JP) vẫn lan đúng.
+  - Note mới (thêm, import) tự ghép vào nhóm còn thiếu tag của nó.
+  - Note mới trùng note đã có cùng tag thì đứng riêng, có báo.
+- `dong_bo_tag`: `true` = đồng bộ cả tag. Không bao giờ chép các tag trong `tags` của các nhóm (và tag con).
+- `tag_rieng`: tag không chép (mặc định `leech`, `marked`: của riêng từng note).
+- `truong_bo_qua`: tên các trường không chép, vd `["Note_"]`.
+
+**Hộp thoại** (menu Admin_GenZ > Kiểm tra > Đồng bộ thẻ tương ứng)
+
+- Mỗi dòng: một trường đang khác nhau giữa các note cùng nhóm.
+- Bấm ô để lấy bản đó (xanh), hoặc chọn ở ô "Lấy bản" rồi Áp:
+  - JP_VN / VN_JP / ...: lấy bản của note đó.
+  - Không rỗng: chỉ một bản có nội dung, các bản kia trống.
+  - Sửa sau cùng: note sửa gần nhất.
+  - Đa số: bản nhiều note giống nhất.
+- Mở hộp thoại thì các dòng "Không rỗng" được chọn sẵn.
+- Ghi: chép bản đã chọn sang các note còn lại, một bước hoàn tác.
+
+Ảnh chụp nội dung lần đồng bộ gần nhất lưu ở `Admin_GenZ/user_files/dong_bo/<tên hồ sơ>.json`.
+Xoá file này thì lần mở sau add-on chụp lại từ đầu, không chép gì.
+
+## `xoa_audio`: Xoá audio không dùng
+
+**duoi_audio**: các đuôi file tính là audio. Mặc định `mp3, m4a, wav, ogg, oga, opus, flac, aac, amr, spx, wma, aif, aiff`.
+Video (`mp4`, `webm`…) không có trong danh sách nên không bao giờ bị xoá; muốn xoá cả video thừa thì thêm đuôi vào đây.
+
+Dùng: menu **Admin_GenZ** > Dọn dẹp > "Xoá audio không dùng...". Cửa sổ quét thư mục `collection.media`, liệt kê các file audio mà:
+- không trường nào của note nào nhắc tới tên file: `[sound:tên file]`, `src=` / `data=` / `href=` của thẻ HTML (cả
+  `<audio>`, giải mã `&amp;`, `%20`), `url(…)`, hay tên file audio đứng trơn (bắt rộng hơn Tools › Check Media của Anki),
+- mẫu thẻ / CSS của các kiểu note cũng không nhắc tới,
+- tên không bắt đầu bằng `_` (Anki coi file `_…` là của mẫu thẻ, luôn giữ).
+So tên không phân biệt hoa thường, dạng NFC: thà sót còn hơn xoá nhầm.
+
+Mọi file tích sẵn; bỏ tích file muốn giữ, bấm đúp / "Nghe thử" để nghe trước. Bấm tiêu đề cột để sắp xếp.
+Nên đồng bộ mọi máy trước (note mới trên điện thoại chưa đồng bộ thì máy tính chưa thấy).
+"Xoá … vào thùng rác…" hỏi lại rồi quét lại lần nữa (file vừa được note dùng thì bỏ qua), chuyển file vào thùng rác
+media của Anki. Khôi phục: Tools › Check Media › Restore Deleted; Empty Trash mới xoá hẳn. Lần đồng bộ sau xoá các file
+đó cả trên AnkiWeb và điện thoại.
+
+## `mp4`: Không tự phát video (MP4)
+
+**Không tự phát video**: Anki máy tính tự phát mọi âm thanh trên mặt thẻ, kể cả video (MP4). Add-on bỏ video khỏi
+lần tự phát ở các mặt thẻ chọn. Bấm nút phát hoặc phím R vẫn xem được.
+
+- `kieu_note`: tên các kiểu note áp dụng.
+- `mat`: mặt thẻ không tự phát video: `"truoc"` (mặt trước), `"sau"` (mặt sau), hoặc cả hai.
+- `duoi_video`: đuôi file tính là video.
+
+Mặc định: cả hai mặt. Mặt sau JP-VN / VN-JP đặt video đứng đầu thứ tự phát (để điện thoại phát video ngay),
+nên máy tính cần bỏ video khỏi tự phát mặt sau, chỉ phát Audio_JP như cũ.
+
+Chỉ tác dụng trên Anki máy tính. Điện thoại (AnkiDroid) do template của thẻ xử lý.

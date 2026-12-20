@@ -1,18 +1,7 @@
 # Chỉ theo dõi các add-on tự viết; add-on tải từ AnkiWeb (thư mục số) bỏ qua
 /*
 !/.gitignore
-!/claude_dien_the/
-!/loc_trung_jp_vn/
-!/tim_vn_jp_tuong_ung/
-!/tao_gif_kanji/
-!/tao_gif_hanzi/
-!/tao_gif_hanzi_tw/
-!/them_the_kanji/
-!/dong_bo_tuong_ung/
-!/khong_tu_phat_mp4/
-!/tim_note_trung/
-!/xoa_audio_thua/
-!/tao_audio/
+!/Admin_GenZ/
 
 # Dữ liệu riêng của Anki: config đã lưu (có thể chứa API key), file người dùng, cache
 meta.json
