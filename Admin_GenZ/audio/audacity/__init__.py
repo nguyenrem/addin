@@ -143,6 +143,7 @@ def _thoi_gian(giay):
 
 
 def _mo(exe, kq, cha, truong=None):
+    cha = chung.song(cha)  # Preview / Browser có thể đã đóng trong lúc gom
     co, thieu, khac = kq
     bo = []
     if khac:

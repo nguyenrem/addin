@@ -21,7 +21,6 @@ from aqt.qt import (
     QTableWidget,
     Qt,
     qconnect,
-    sip,
 )
 from aqt.utils import tooltip
 
@@ -379,11 +378,6 @@ def deck_cha():
     return cha.strip().strip('"').strip().strip(":").strip()
 
 
-def _con_song(w):
-    """w nếu widget còn sống, không thì mw: giữa các bước tạo bộ lọc, cửa sổ add-on có thể đã đóng."""
-    return w if w is not None and not sip.isdeleted(w) else mw
-
-
 def _hop_loc_dang_mo():
     """Hộp tạo / sửa bộ thẻ lọc của Anki đang mở. Anki chỉ cho một hộp: mở nữa thì nó ghi câu tìm mới
     vào hộp đang mở (có thể là hộp đang sửa một bộ có sẵn)."""
@@ -405,7 +399,7 @@ def tao_nhieu_bo_loc(cac_bo, parent=None):
             tao_nhieu_bo_loc(con_lai, parent)
         else:
             ds = ", ".join(f"<b>{html.escape(b[1])}</b>" for b in con_lai)
-            tooltip(f"Đã huỷ, chưa tạo: {ds}", period=6000, parent=_con_song(parent))
+            tooltip(f"Đã huỷ, chưa tạo: {ds}", period=6000, parent=chung.song(parent))
 
     mo_tao_bo_loc(tim, ten, parent=parent, tiep=tiep if con_lai else None, khi_tao=(khi_tao or [None])[0])
 
@@ -419,7 +413,7 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
     tiep(da_tao): gọi khi hộp đóng, True nếu đã bấm Build (bộ đã tạo), False nếu huỷ.
     khi_tao(): gọi khi đã bấm Build (trước tiep), vd điền thẻ kanji theo từ.
     """
-    parent = _con_song(parent)
+    parent = chung.song(parent)
     if _hop_loc_dang_mo():
         tooltip("Hộp tạo bộ thẻ lọc của Anki đang mở: bấm Build hoặc đóng nó trước.", parent=parent)
         return
@@ -457,7 +451,7 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
         tooltip(
             f"Đã đưa <b>{len(bi_giu)} thẻ</b> từ bộ thẻ lọc khác về deck gốc:<br>{ds}{ghi_chu_khoa}",
             period=8000,
-            parent=_con_song(parent),
+            parent=chung.song(parent),
         )
         _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao)
 

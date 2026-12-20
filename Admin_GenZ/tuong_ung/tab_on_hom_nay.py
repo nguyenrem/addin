@@ -38,6 +38,7 @@ from aqt.qt import (
 )
 from aqt.utils import showWarning, tooltip
 
+from .. import chung
 from .hop_thoai_chung import (
     CONG_THUC,
     ChonDieuKien,
@@ -592,7 +593,9 @@ class TabOnHomNay(QWidget):
             msg = "Đã xuất: " + ", ".join(f"{f} ({n} note)" for f, n in kq)
             if bo_trong:
                 msg += "<br>Không có note, không ghi: " + ", ".join(bo_trong)
-            tooltip(msg, period=6000, parent=self.window())
-            self.tom_tat.setText(msg + f"<br><small>Thư mục: {html.escape(thu_muc)}</small>")
+            tooltip(msg, period=6000, parent=chung.song(cha))
+            if chung.con_song(self):
+                self.tom_tat.setText(msg + f"<br><small>Thư mục: {html.escape(thu_muc)}</small>")
 
-        QueryOp(parent=self.window(), op=chay, success=xong).with_progress("Đang xuất…").run_in_background()
+        cha = self.window()
+        QueryOp(parent=cha, op=chay, success=xong).with_progress("Đang xuất…").run_in_background()

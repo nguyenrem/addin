@@ -30,6 +30,7 @@ from aqt.qt import (
 from aqt.theme import theme_manager
 from aqt.utils import restoreGeom, saveGeom, tooltip
 
+from .. import chung
 from .hop_thoai_chung import cot_keo_duoc, deck_cha, doc_ten_bo_loc, du_ba_nut, luu_cot
 from .nhom_cau import DON, GHEP, KANJI, NhomCau, cap_nhat
 
@@ -119,7 +120,7 @@ class HopThoaiXoaBoLoc(QDialog):
         hang_nut = QHBoxLayout()
         nc = NhomCau()
         # gắn tag sau khi tạo bộ, bộ tên kiểu cũ: đưa về đúng quy tắc hiện tại, không phải xoá rồi tạo lại
-        nut_nhom = _nut("Cập nhật nhóm câu…", lambda: cap_nhat(self, xong=self._nap))
+        nut_nhom = _nut("Cập nhật nhóm câu…", lambda: cap_nhat(self, xong=lambda: chung.con_song(self) and self._nap()))
         nut_nhom.setToolTip(
             "Đưa các bộ đã tạo về đúng quy tắc hiện tại, không phải xoá rồi tạo lại bộ:\n"
             + (f"• sau khi gắn tag {', '.join(nc.tag_ghep) or '-'} (câu ghép) hoặc {', '.join(nc.tag_don) or '-'} "
@@ -216,9 +217,10 @@ class HopThoaiXoaBoLoc(QDialog):
             tooltip(
                 f"Đã xoá {len(dids)} bộ thẻ lọc, thẻ về lại deck gốc.<br>Hoàn tác: Edit > Undo.",
                 period=5000,
-                parent=self,
+                parent=chung.song(self),
             )
-            self._nap()
+            if chung.con_song(self):
+                self._nap()
 
         # bộ thẻ lọc: Anki trả thẻ về deck gốc rồi xoá bộ (không xoá thẻ)
         CollectionOp(self, lambda col: col.decks.remove(dids)).success(xong).run_in_background()

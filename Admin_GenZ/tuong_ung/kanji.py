@@ -51,6 +51,7 @@ from aqt import mw
 from aqt.operations import CollectionOp
 from aqt.utils import tooltip
 
+from .. import chung
 from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import cac_loai, loai_cua_note, ten_loai
 
@@ -874,31 +875,23 @@ def ham_dien(cac_k, tu, cids_kj, kieu, parent=None, theo_the=True):
     def chay():
         if mw.col is None:
             return
-        cha = parent if parent is not None and not _da_huy(parent) else mw
         viec, so_expr, so_note, so_am = [], 0, 0, 0
         for k in cac_k:
             k.lam_moi()
             kh = ke_hoach(k, k.nids_tu(tu) if theo_the else list(tu), cids_kj, kieu)
             if kh is None:
-                tooltip("✎ KJ: phần Thẻ kanji (Admin_GenZ/kanji) không nạp được: không tách âm được.", parent=cha)
+                tooltip("✎ KJ: phần Thẻ kanji (Admin_GenZ/kanji) không nạp được: không tách âm được.",
+                        parent=chung.song(parent))
                 return
             viec += kh.viec
             so_expr, so_note, so_am = so_expr + len(kh.expr), so_note + kh.so_note, so_am + kh.so_am
         if not viec:
-            tooltip("✎ KJ: thẻ kanji đã đúng, không đổi gì.", parent=cha)
+            tooltip("✎ KJ: thẻ kanji đã đúng, không đổi gì.", parent=chung.song(parent))
             return
         bao = (f"✎ Thẻ kanji: Expression {so_expr} note, Note_ {so_note} note"
                + (f", âm thanh {so_am} note" if so_am else "") + ". Hoàn tác: Edit > Undo.")
-        CollectionOp(cha, lambda col: _ghi(col, viec)).success(lambda _r: tooltip(bao, period=6000, parent=cha)
-                                                              ).run_in_background()
+        # ghi nền: hộp gọi (parent) có thể đóng trước khi xong, nên không làm cha của việc ghi
+        CollectionOp(mw, lambda col: _ghi(col, viec)).success(
+            lambda _r: tooltip(bao, period=6000, parent=chung.song(parent))).run_in_background()
 
     return chay
-
-
-def _da_huy(w):
-    try:
-        from aqt import sip
-
-        return sip.isdeleted(w)
-    except Exception:
-        return False

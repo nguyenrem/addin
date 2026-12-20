@@ -513,7 +513,7 @@ def cap_nhat(parent=None, c=None, xong=None):
     def da_xong(_):
         chu = ", ".join(([f"chuyển {so} thẻ"] if so else []) + ([f"đổi tên / chỗ {doi} bộ"] if doi else []))
         tooltip(f"Đã cập nhật bộ thẻ lọc{': ' + chu if chu else ''}.<br>Hoàn tác: Edit > Undo.", period=5000,
-                parent=parent)
+                parent=chung.song(parent))
         if xong:
             xong()
 

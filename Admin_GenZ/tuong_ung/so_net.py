@@ -19,6 +19,8 @@ from aqt import mw
 from aqt.operations import CollectionOp
 from aqt.utils import tooltip
 
+from .. import chung
+
 XEP_TAY = "Xếp theo số nét (nhiều nét trước)"
 XEP_NUT = "Xếp theo số nét"  # nút ở hàng nút dưới màn hình của bộ thẻ lọc
 LENH_NUT = "kjnet"  # pycmd của nút đó
@@ -140,11 +142,11 @@ def xep_bo(did, c, parent=None, xong=None, bao="tat_ca"):
 
     def xong_ghi(_r):
         if bao != "khong":
-            tooltip(chu_bao, period=6000, parent=cha)
+            tooltip(chu_bao, period=6000, parent=chung.song(cha))
         tiep()
 
     def loi(e):
-        tooltip(f"Xếp theo số nét: lỗi {e}", period=6000, parent=cha)
+        tooltip(f"Xếp theo số nét: lỗi {e}", period=6000, parent=chung.song(cha))
         tiep()
 
     CollectionOp(cha, lambda col: _ghi(col, doi)).success(xong_ghi).failure(loi).run_in_background()

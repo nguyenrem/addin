@@ -28,6 +28,7 @@ from aqt.qt import (
 )
 from aqt.utils import askUser, restoreGeom, saveGeom, tooltip
 
+from ... import chung
 from . import core
 
 _NID = Qt.ItemDataRole.UserRole
@@ -170,7 +171,7 @@ class HopThoaiTrung(QDialog):
             return
         self.nut_xoa.setEnabled(False)
         self.tong_ket.setText("Đang tìm…")
-        QueryOp(parent=self, op=core.tim, success=self._da_quet).run_in_background()
+        QueryOp(parent=self, op=core.tim, success=lambda nhom: chung.con_song(self) and self._da_quet(nhom)).run_in_background()
 
     def _da_quet(self, nhom):
         self.nhom = nhom
@@ -305,8 +306,9 @@ class HopThoaiTrung(QDialog):
                 chu += f" · sửa dòng Note_ ở {kq['kj']} thẻ kanji"
             if kq["bo"]:
                 chu += f" · bỏ qua {kq['bo']} note vừa sửa (không còn trùng hệt)"
-            tooltip(chu + " (Ctrl+Z: hoàn tác)", parent=self)
-            self.lam_moi()
+            tooltip(chu + " (Ctrl+Z: hoàn tác)", parent=chung.song(self))
+            if chung.con_song(self):
+                self.lam_moi()
 
         self.nut_xoa.setEnabled(False)
         CollectionOp(parent=self, op=op).success(xong).run_in_background(initiator=self)

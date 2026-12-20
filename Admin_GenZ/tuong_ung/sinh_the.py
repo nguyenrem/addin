@@ -47,6 +47,7 @@ from aqt.qt import (
 from aqt.theme import theme_manager
 from aqt.utils import restoreGeom, saveGeom, tooltip
 
+from .. import chung
 from .core import chia_cau
 from .hop_thoai_chung import cac_loai, chu_thuan, cot_keo_duoc, du_ba_nut, luu_cot, mo_browser
 from .kanji import KanjiKem, addon_the_kanji
@@ -312,7 +313,7 @@ def mo(c, parent=None, chon=None):
 def _hien(c, kh, parent=None):
     if mw.col is None:
         return
-    parent = parent or mw
+    parent = chung.song(parent)  # Browser có thể đã đóng trong lúc tìm
     if not kh.co_viec():
         if kh.chon and not kh.so_cau:  # note mang tag loại nào cũng thuộc một câu hoặc một cảnh báo (có việc)
             tooltip(f"{kh.chon} note đã chọn không có note nào mang tag {', '.join(kh.loai)}.", period=4000,

@@ -27,6 +27,7 @@ from aqt.qt import (
 from aqt.sound import av_player
 from aqt.utils import askUser, openFolder, restoreGeom, saveGeom, tooltip
 
+from ... import chung
 from . import core
 
 _KHOA = Qt.ItemDataRole.UserRole  # khoá sắp xếp của ô
@@ -163,7 +164,8 @@ class HopThoaiAudio(QDialog):
             return
         self.nut_xoa.setEnabled(False)
         self.tong_ket.setText("Đang quét thư mục media…")
-        QueryOp(parent=self, op=lambda col: core.quet(col, self.duoi), success=self._da_quet).run_in_background()
+        QueryOp(parent=self, op=lambda col: core.quet(col, self.duoi),
+                success=lambda kq: chung.con_song(self) and self._da_quet(kq)).run_in_background()
 
     def _da_quet(self, kq):
         self.so_audio, self.ds = kq
@@ -259,8 +261,9 @@ class HopThoaiAudio(QDialog):
             chu = f"Đã chuyển {da} file vào thùng rác media"
             if bo:
                 chu += f" · bỏ qua {bo} file (vừa được dùng / không còn)"
-            tooltip(chu + ". Khôi phục: Tools › Check Media › Restore Deleted.", period=6000, parent=self)
-            self.lam_moi()
+            tooltip(chu + ". Khôi phục: Tools › Check Media › Restore Deleted.", period=6000, parent=chung.song(self))
+            if chung.con_song(self):
+                self.lam_moi()
 
         self.nut_xoa.setEnabled(False)
         QueryOp(parent=self, op=lambda col: core.xoa(col, ten, self.duoi), success=xong).run_in_background()
