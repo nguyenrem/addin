@@ -442,6 +442,15 @@ def cac_kanji(c):
     return [KanjiKem(c, kj) for kj in LOAI_KANJI]
 
 
+def loc_dieu_kien(cids, dieu_kien):
+    """Các thẻ trong `cids` thoả câu tìm `dieu_kien` (vd "(is:new or is:due)"), giữ thứ tự; "" = mọi thẻ. Câu tìm lỗi:
+    SearchError."""
+    if not dieu_kien or not cids:
+        return list(cids)
+    thoa = set(mw.col.find_cards(f"cid:{ids2str(cids)[1:-1]} ({dieu_kien})"))
+    return [c for c in cids if c in thoa]
+
+
 def kem(cac, ds, theo_the=True, dieu_kien=""):
     """Thẻ kanji kèm các thẻ (theo_the) / note từ `ds`: [(KanjiKem, các chữ kanji, [cid thẻ kanji], các chữ chưa có
     note kanji)], mỗi loại kanji trong `cac` (thứ tự LOAI_KANJI) có chữ kanji, bất kể loại từ của `ds`. Thẻ đã có ở
@@ -452,9 +461,7 @@ def kem(cac, ds, theo_the=True, dieu_kien=""):
         if not k.co():
             continue
         chu, the, thieu = k.kem_the(ds) if theo_the else k.kem_note(ds)
-        if dieu_kien and the:
-            thoa = set(mw.col.find_cards(f"cid:{ids2str(the)[1:-1]} ({dieu_kien})"))
-            the = [c for c in the if c in thoa]
+        the = loc_dieu_kien(the, dieu_kien)
         the = [c for c in the if c not in da_co]
         da_co.update(the)
         if chu:

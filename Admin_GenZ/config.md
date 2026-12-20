@@ -30,8 +30,8 @@ thẻ mới, Tìm tương ứng (`moi_tach`, `tim_tach`): mỗi cách chia các 
 chọn, không kèm hoặc kèm `| JP_KJ` (một bộ nữa), vd `JP_VN | VN_JP + JP_LS`, `JP_VN | VN_JP + JP_LS | JP_KJ`; gộp:
 `JP_VN + VN_JP + JP_LS`, `JP_VN + VN_JP + JP_LS | JP_KJ`.
 Kèm = lấy mọi chữ kanji (không trùng) trong các thẻ từ đã chọn, mọi loại (JP_VN, VN_JP, JP_LS; không cần có thẻ
-JP_VN), rồi thẻ JP_KJ của các chữ đó thành bộ riêng. Tab Tạo thẻ mới: thẻ kanji cũng phải thoả ô Điều kiện (như thẻ
-từ, vd Mới hoặc đến hạn `(is:new or is:due)`: bỏ thẻ kanji đã học mà chưa đến hạn); tab Tìm tương ứng: mọi thẻ kanji,
+JP_VN), rồi thẻ JP_KJ của các chữ đó thành bộ riêng. Tab Tạo thẻ mới (cả Bộ JP_KJ từ danh sách): thẻ kanji cũng phải
+thoả ô Điều kiện (như thẻ từ, vd Mới hoặc đến hạn `(is:new or is:due)`: bỏ thẻ kanji đã học mà chưa đến hạn); tab Tìm tương ứng: mọi thẻ kanji,
 mới hay đã học. Cả hai: trừ thẻ suspend/bury. Rê
 chuột lên một lựa chọn: các bộ sẽ tạo. Ô ✎ KJ ghi khi bấm Build bộ thẻ kanji.
 Dòng tổng ghi vd `Sẽ lấy 266 thẻ + 110 thẻ JP_KJ (120 chữ kanji, chưa có thẻ: 10 JP_KJ) … vào 2 bộ: JP+VN+LS 266,
@@ -151,7 +151,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
   - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
 - **Bộ JP_KJ từ danh sách** (tab Tạo thẻ mới, dưới bảng): dán từ vựng / câu (mỗi dòng một từ) hoặc chữ kanji vào ô,
   hoặc trong Browser > Admin_GenZ > `Tạo bộ JP_KJ từ note đã chọn` (mở tab này, thêm các note đó) -> nút `Tạo bộ
-  JP_KJ…` tạo một bộ thẻ lọc riêng gồm thẻ kanji của mọi chữ kanji trong đó (`JP_KJ::KJ_Mới_08:30`), rồi ✎ KJ như
+  JP_KJ…` tạo một bộ thẻ lọc riêng gồm thẻ kanji của mọi chữ kanji trong đó, chỉ thẻ thoả ô Điều kiện của tab (lần
+  Đếm lại gần nhất, như bảng; chữ có thẻ mà không thẻ nào thoả: ghi xám ở dòng tóm tắt) (`JP_KJ::KJ_Mới_08:30`), rồi ✎ KJ như
   trên (theo ô ✎ KJ của tab, kể cả khi ô tắt vì ô tách không kèm thẻ kanji). Nhóm đang ôn của mỗi thẻ kanji = note
   từ khớp một dòng dán (so trường `truong_tu` / `truong_doc_tu`, bỏ furigana `[..]`, thẻ HTML, dấu cách; cả dòng
   không khớp thì thử từng đoạn có chữ kanji, ngăn bởi `、・,;/` và dấu cách) + note từ chọn trong Browser; note

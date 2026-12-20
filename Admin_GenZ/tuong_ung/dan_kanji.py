@@ -6,6 +6,7 @@ chuột phải > "Tạo bộ JP_KJ từ note đã chọn") -> một bộ thẻ l
   VN_JP / JP_LS) khớp một dòng dán: so trường truong_tu / truong_doc_tu với dòng, bỏ thẻ HTML, furigana [..], dấu cách;
   cả dòng không khớp thì thử từng đoạn có chữ kanji (ngăn bởi 、・, ; / và dấu cách). Chữ không có từ đang ôn: Note_
   chỉ có nhóm liên quan, âm thanh lấy của nhóm đó (kanji.ke_hoach).
+- Thẻ kanji: chỉ thẻ thoả ô Điều kiện của tab (lần Đếm lại gần nhất, như bảng; vd Mới hoặc đến hạn), trừ suspend/bury.
 - Tạo bộ: như bộ thẻ kanji của các tab khác (deck chứa kanji của nhom_cau, tên "KJ_Mới_08:30"); thẻ đang ở bộ thẻ lọc
   khác được đưa về deck gốc trước (mo_tao_bo_loc). ✎ KJ: theo ô ✎ KJ của tab (kể cả khi ô đó tắt vì ô tách không kèm
   thẻ kanji); nhóm liên quan: theo nút ★ của tab."""
@@ -15,12 +16,13 @@ import re
 import unicodedata
 
 import aqt
+from anki.errors import SearchError
 from anki.utils import ids2str
 from aqt import mw
 from aqt.qt import QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QTimer, QVBoxLayout, QWidget, qconnect
 
 from .hop_thoai_chung import cac_loai, tao_nhieu_bo_loc, ten_bo_loc
-from .kanji import _RE_KANJI, _vi_tri, chu_kanji, ham_dien, ke_hoach, xem_truoc
+from .kanji import _RE_KANJI, _vi_tri, chu_kanji, ham_dien, ke_hoach, loc_dieu_kien, xem_truoc
 from .nhom_cau import KANJI
 
 _RE_THE = re.compile(r"<[^>]*>")
@@ -72,11 +74,13 @@ def doc_dan(van_ban, muc):
 
 
 class DanKanji(QWidget):
-    """Ô dán + nút tạo bộ JP_KJ (xem đầu module). kanji: các KanjiKem của tab; kieu(): khoá ✎ KJ; nhom_cau: NhomCau."""
+    """Ô dán + nút tạo bộ JP_KJ (xem đầu module). kanji: các KanjiKem của tab; kieu(): khoá ✎ KJ; nhom_cau: NhomCau;
+    dieu_kien() -> câu tìm thẻ kanji phải thoả ("" = mọi thẻ)."""
 
-    def __init__(self, c, kanji, kieu, nhom_cau):
+    def __init__(self, c, kanji, kieu, nhom_cau, dieu_kien=None):
         super().__init__()
         self.c, self.kanji, self.kieu, self.nhom_cau = c, kanji, kieu, nhom_cau
+        self.dieu_kien = dieu_kien or (lambda: "")
         self.muc = None  # chi_muc, đọc khi cần; lam_moi() đọc lại
         self.tu_browser, self.chu_browser = [], []  # note chọn trong Browser: nid note từ, chữ của note kanji
         self.o = QPlainTextEdit()
@@ -115,7 +119,8 @@ class DanKanji(QWidget):
         hang.addLayout(cot_nut)
         bo_cuc = QVBoxLayout(self)
         bo_cuc.setContentsMargins(0, 6, 0, 0)
-        bo_cuc.addWidget(QLabel("<b>Bộ JP_KJ từ danh sách</b> (thẻ kanji của mọi chữ kanji dưới đây, một bộ riêng):"))
+        bo_cuc.addWidget(QLabel("<b>Bộ JP_KJ từ danh sách</b> (thẻ kanji của mọi chữ kanji dưới đây, thoả ô Điều kiện, "
+                                "một bộ riêng):"))
         bo_cuc.addLayout(hang_browser)
         bo_cuc.addLayout(hang)
         bo_cuc.addWidget(self.tom)
@@ -145,8 +150,8 @@ class DanKanji(QWidget):
         self.cap_nhat()
 
     def tinh(self):
-        """(các chữ, [nid từ đang ôn], [(dòng, [nid])] khớp, [dòng không khớp], [(KanjiKem, [cid thẻ kanji], [chữ chưa
-        có note kanji])])."""
+        """(các chữ, [nid từ đang ôn], [(dòng, [nid])] khớp, [dòng không khớp], [(KanjiKem, [cid thẻ kanji thoả điều
+        kiện], [chữ chưa có note kanji], [chữ có thẻ mà không thẻ nào thoả điều kiện])]). Điều kiện lỗi: SearchError."""
         if self.muc is None:
             self.muc = chi_muc(self.c) if mw.col is not None else {}
         van_ban = self.o.toPlainText()
@@ -155,10 +160,13 @@ class DanKanji(QWidget):
         cac = self._cac_k()
         chu_tu = [ch for n in self.tu_browser for ch in (cac[0].chu_cua(n) if cac else ())]
         chu = list(dict.fromkeys([*self.chu_browser, *chu_tu, *chu_kanji(van_ban)]))
-        the = []
+        the, dk = [], self.dieu_kien()
         for k in cac:
             _, cids, thieu = k.kem_chu(chu)
-            the.append((k, cids, thieu))
+            thoa = loc_dieu_kien(cids, dk)
+            co = set(thoa)
+            bo = [ch for ch in chu if (t := k.kem_chu([ch])[1]) and not co.intersection(t)]
+            the.append((k, thoa, thieu, bo))
         return chu, tu, khop, khong, the
 
     def cap_nhat(self):
@@ -175,8 +183,15 @@ class DanKanji(QWidget):
             self.nut_tao.setEnabled(False)
             self.nut_xem.setEnabled(False)
             return
-        chu, tu, khop, khong, the = self.tinh()
-        so_the = sum(len(t) for _, t, _ in the)
+        try:
+            chu, tu, khop, khong, the = self.tinh()
+        except SearchError as e:
+            self.tom.setText(f"<span style='color:#e53935'>Điều kiện bị lỗi: {html.escape(str(e))}</span>")
+            self.tom.setToolTip("")
+            self.nut_tao.setEnabled(False)
+            self.nut_xem.setEnabled(False)
+            return
+        so_the = sum(len(t) for _, t, _, _ in the)
         self.nut_tao.setEnabled(so_the > 0)
         self.nut_xem.setEnabled(so_the > 0)
         if not chu:
@@ -184,8 +199,12 @@ class DanKanji(QWidget):
             self.tom.setToolTip("")
             return
         phan = [f"<b>{len(chu)}</b> chữ kanji → " + ", ".join(f"<b>{len(t)} thẻ {html.escape(k.kj)}</b>"
-                                                              for k, t, _ in the)]
-        thieu = list(dict.fromkeys(ch for _, _, th in the for ch in th))
+                                                              for k, t, _, _ in the)]
+        thieu = list(dict.fromkeys(ch for _, _, th, _ in the for ch in th))
+        bo = list(dict.fromkeys(ch for _, _, _, b in the for ch in b))
+        if bo:
+            phan.append(f"<span style='color:#888'>không thoả điều kiện: {html.escape(' '.join(bo[:20]))}"
+                        f"{' …' if len(bo) > 20 else ''}</span>")
         if thieu:
             phan.append(f"<span style='color:red'>chưa có thẻ: {html.escape(' '.join(thieu[:20]))}"
                         f"{' …' if len(thieu) > 20 else ''}</span>")
@@ -193,7 +212,7 @@ class DanKanji(QWidget):
         phan.append(f"Đang ôn: <b>{len(tu)}</b> note từ" + (f" (khớp {len(khop)}/{so_dong} dòng)" if so_dong else ""))
         dong_goi = []
         kieu = self.kieu()
-        for k, t, _ in the:
+        for k, t, _, _ in the:
             chu_kh, dong = xem_truoc(ke_hoach(k, tu, t, kieu) if t else None)
             if chu_kh:
                 phan[-1] += chu_kh
@@ -201,13 +220,16 @@ class DanKanji(QWidget):
         if khong:
             dong_goi = [f"Dòng không khớp note từ nào ({len(khong)}): chỉ lấy chữ kanji", *khong[:30],
                         *(["…"] if len(khong) > 30 else []), *dong_goi]
+        if bo:
+            dong_goi = [f"Chữ có thẻ kanji mà không thẻ nào thoả ô Điều kiện ({len(bo)}; không vào bộ): {' '.join(bo)}",
+                        *dong_goi]
         if thieu:
             dong_goi = [f"Chữ chưa có thẻ kanji ({len(thieu)}): {' '.join(thieu)}", *dong_goi]
         self.tom.setText(" · ".join(phan))
         self.tom.setToolTip("\n".join(dong_goi))
 
     def _xem(self):
-        cids = [c for _, t, _ in self.tinh()[4] for c in t]
+        cids = [c for _, t, _, _ in self.tinh()[4] for c in t]
         if cids:
             aqt.dialogs.open("Browser", mw).search_for(f"cid:{','.join(map(str, cids))}")
 
@@ -219,7 +241,7 @@ class DanKanji(QWidget):
         self.lam_moi()
         _, tu, _, _, the = self.tinh()
         kieu, cac_bo = self.kieu(), []
-        for k, t, _ in the:
+        for k, t, _, _ in the:
             if t:
                 ten = self.nhom_cau.trong_nhom(KANJI, ten_bo_loc(k.ngan, "Mới"))
                 cac_bo.append((f"cid:{','.join(map(str, t))}", ten, ham_dien([k], tu, t, kieu, self.window(),

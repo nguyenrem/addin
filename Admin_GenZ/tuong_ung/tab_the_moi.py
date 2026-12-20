@@ -1202,7 +1202,7 @@ class TabTheMoi(QWidget):
         self.bang_thuong.dat_loai(self.chon_goc.hien())
         # bộ JP_KJ từ danh sách dán vào: ✎ KJ theo ô của tab (kể cả khi ô đó tắt vì ô tách không kèm thẻ kanji)
         self.dan = DanKanji(c, self.kanji, lambda: self.chon_dien.currentData() if self.chon_dien.co_tach else "khong",
-                            self.nhom_cau)
+                            self.nhom_cau, dieu_kien=lambda: self._dk_dem)
         for ham in (self.bang_thuong._cap_nhat_tong, self.dan.cap_nhat):
             self.chon_dien.hoc_nhieu.khi_doi(ham)
 
