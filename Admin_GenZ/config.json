@@ -16,6 +16,7 @@
         "kj_hoc_nhieu": 5,
         "kj_lien_quan": "on_nhieu",
         "kj_phu_am": false,
+        "kj_uu_tien_jp_vn": true,
         "kj_uu_tien_co": [],
         "kj_xep_net": true,
         "kj_tieng_ngat": "im",

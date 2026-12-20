@@ -133,12 +133,16 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note của mục menu), kh�
     Note_), hết thì quay lại đầu: lọc nhiều lần lần lượt thấy mọi từ; `quen_nhieu` = bấm Again nhiều nhất (bằng nhau:
     ôn nhiều). Bằng nhau thì từ có trước;
   - `kj_phu_am` (mặc định `false`): phủ âm, mỗi âm của chữ chưa có ở các từ đang ôn lấy một từ đọc âm đó trước
-    (theo cách chọn trên), rồi mới lấy thêm cho đủ số;
+    (theo cách chọn trên), rồi mới lấy thêm cho đủ số. Có ưu tiên (hai khoá dưới) thì phủ âm trong từng hạng;
+  - `kj_uu_tien_jp_vn` (mặc định `true`; ô "Ưu tiên từ có thẻ JP_VN đã học" của nút `★`): điều kiện phụ như cờ. Hạng
+    ưu tiên của từ (xét mọi note của từ): **thẻ JP_VN mang cờ đã chọn** > **thẻ JP_VN đã học** (note tag `tag_jp_vn`
+    ôn ít nhất một lần) > thẻ mang cờ đã chọn > từ khác. Lấy hết hạng trước rồi mới tới hạng sau; trong mỗi hạng:
+    phủ âm (nếu bật), rồi theo cách chọn;
   - `kj_uu_tien_co` (mặc định `[]` = tắt; vd `[7]` = cờ tím, `flag:7`; chọn ở menu con "Ưu tiên từ có cờ" của nút
     `★`, được nhiều cờ): điều kiện phụ. Vẫn lọc từ như cũ (các dòng dưới), rồi trong các từ lọc được, từ có thẻ (không
-    suspend) mang một trong các cờ đó lấy trước, theo cách chọn; sau đó mới phủ âm (âm của các từ có cờ đã lấy tính là
-    đã có), rồi lấy thêm cho đủ. Không thêm từ nào ngoài các từ lọc được (vd từ chưa học có cờ vẫn không lấy). Tên cờ
-    trên nút: tên riêng đặt trong Anki (Browser > Flag > Rename), không có thì đỏ / cam / xanh lá / xanh dương / hồng /
+    suspend) mang một trong các cờ đó lấy trước, theo cách chọn (đứng sau từ có thẻ JP_VN khi bật `kj_uu_tien_jp_vn`);
+    sau đó mới tới từ khác (âm của các từ đã lấy tính là đã có khi phủ âm), cho đủ. Không thêm từ nào ngoài các từ
+    lọc được (vd từ chưa học có cờ vẫn không lấy). Tên cờ trên nút: tên riêng đặt trong Anki (Browser > Flag > Rename), không có thì đỏ / cam / xanh lá / xanh dương / hồng /
     ngọc / tím;
   - từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ), số lần ôn / Again cộng lại (mọi lần bấm trả
     lời, kể cả lúc học mới; đổi lịch tay không tính);
