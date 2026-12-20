@@ -381,8 +381,8 @@ class LienQuan(QPushButton):
             "nhiều nhất (bấm Again nhiều nhất)\n"
             "• Phủ âm: mỗi âm của chữ (âm trong từ đang ôn đã có thì thôi) lấy một từ trước\n"
             "• Ưu tiên (điều kiện phụ: trong các từ lọc được như trên): từ có thẻ JP_VN mang cờ đã chọn > từ có thẻ "
-            "JP_VN đã học > từ có thẻ mang cờ đã chọn (vd flag:7) > từ khác. Lấy hết hạng trước rồi mới tới hạng sau; "
-            "trong mỗi hạng: phủ âm, rồi theo cách chọn\n"
+            "JP_VN (note tag JP_VN: đủ bộ VN_JP / JP_LS) > từ có thẻ mang cờ đã chọn (vd flag:7) > từ khác. Lấy hết "
+            "hạng trước rồi mới tới hạng sau; trong mỗi hạng: phủ âm, rồi theo cách chọn\n"
             "Không lấy từ chưa học lần nào, trừ chữ không có từ đang ôn (bộ JP_KJ từ danh sách): thiếu thì thêm, và "
             "nhóm này luôn có (tắt: 5 từ). Câu dài chỉ lấy vế có chữ. Chung cho cả 2 tab."
         )
@@ -404,10 +404,11 @@ class LienQuan(QPushButton):
         self.o_phu_am.setChecked(bool(self.c.get("kj_phu_am")))
         tag = (self.c.get("tag_jp_vn") or "").strip()
         loai = loai_uu_tien(self.c)
-        self.o_loai.setText(f"Ưu tiên từ có thẻ {tag or 'JP_VN'} đã học (trước từ có cờ; thẻ {tag or 'JP_VN'} có cờ: "
+        self.o_loai.setText(f"Ưu tiên từ có thẻ {tag or 'JP_VN'} (trước từ có cờ; thẻ {tag or 'JP_VN'} có cờ: "
                             "trước nhất)")
-        self.o_loai.setToolTip(f"Thứ tự: thẻ {tag} có cờ > thẻ {tag} đã học > thẻ có cờ > từ khác; trong mỗi hạng: "
-                               "phủ âm, rồi theo cách chọn" if tag else "Chưa có tag loại JP_VN (tag_jp_vn)")
+        self.o_loai.setToolTip(f"Từ có note tag {tag} (học hay chưa). Thứ tự: thẻ {tag} có cờ > có thẻ {tag} > có thẻ "
+                               "mang cờ > từ khác; trong mỗi hạng: phủ âm, rồi theo cách chọn. Từ chưa học (chỉ lấy "
+                               "thêm cho đủ) vẫn sau mọi từ đã học" if tag else "Chưa có tag loại JP_VN (tag_jp_vn)")
         self.o_loai.setEnabled(bool(tag))
         self.o_loai.setChecked(bool(loai))
         cac_co = co_uu_tien(self.c)
