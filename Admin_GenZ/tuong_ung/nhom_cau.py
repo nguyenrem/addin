@@ -3,7 +3,8 @@
 Thẻ từ chia 2 nhóm câu, mỗi nhóm một deck chứa (config nhom_cau_deck): "漢字_語彙" = từ đơn lẻ, câu đơn; "長文" = câu
 ghép, câu dài. Trong mỗi deck chứa, các bộ thẻ lọc vẫn chia như cũ theo ô tách (vd JP | VN+LS). Thẻ kanji (tag_jp_kj)
 nằm trong deck chứa kanji_deck (mặc định "JP_KJ"); thẻ khác (không phải thẻ từ, không phải kanji) nằm thẳng trong
-deck_bo_loc. Vd Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30, …::長文::VN+LS_Mới_08:30, …::JP_KJ::KJ_Mới_08:30.
+deck_bo_loc. Vd Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30, …::長文::VN+LS_Mới_08:30, …::JP_KJ::JP-KJ_1_Mới_08:30
+(và bộ đôi …::JP_KJ::JP-KJ_2_Mới_08:30, hop_thoai_chung.tao_bo_doi).
 
 Nhóm câu của một note, xét lần lượt:
 1. có tag câu ghép (tag_cau_ghep, mặc định 長文) -> ghép;
@@ -32,7 +33,7 @@ from aqt.utils import askUser, tooltip
 
 from .. import chung
 
-from .hop_thoai_chung import cac_loai, deck_cha, doc_ten_bo_loc, ten_chuan, ten_loai
+from .hop_thoai_chung import KJ_1, LOAI_KJ, cac_loai, deck_cha, doc_ten_bo_loc, ten_chuan
 
 DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), thẻ kanji; None = thẻ khác
 TEN_NGAN = {DON: "đơn", GHEP: "ghép"}
@@ -163,7 +164,7 @@ class NhomCau:
             self.ten[KANJI] = kj_deck
         self.loai = cac_loai(c)
         self.kj = (c.get("tag_jp_kj") or "").strip()
-        self.kj_ngan = ten_loai([self.kj], [*self.loai, self.kj]) if self.kj else ""  # vd KJ
+        self.kj_ngan = KJ_1 if self.kj else ""  # tên loại của bộ thẻ kanji (bộ đôi: KJ_2)
         self.truong = (c.get("truong_tu") or "").strip()
         self.tag_don = _ds_tag(c.get("tag_cau_don", ["漢字", "語彙"]))
         self.tag_ghep = _ds_tag(c.get("tag_cau_ghep", ["長文"]))
@@ -279,7 +280,7 @@ class _Bo(NamedTuple):
     ten: str  # tên đầy đủ
     nhom: object  # nhóm của deck chứa đang ở (DON / GHEP / KANJI); None = thẳng trong deck_bo_loc
     la: str  # tên lá theo quy tắc hiện tại (ten_chuan), vd "JP_Mới_08:30": khoá của họ bộ
-    loai: str  # phần loại trong tên, vd "JP", "KJ"
+    loai: str  # phần loại trong tên, vd "JP", "JP-KJ_1"
 
 
 class _Viec(NamedTuple):
@@ -347,9 +348,9 @@ def _chua_cu_trong(col, tien_to, nc, bo_di=()):
 
 
 def _nha(nc, b):
-    """Nhóm của chỗ bộ `b` đang nằm: nhóm của deck chứa; bộ ngoài cùng tên loại kanji (vd KJ_Mới_08:30, bộ kanji của
+    """Nhóm của chỗ bộ `b` đang nằm: nhóm của deck chứa; bộ ngoài cùng tên loại kanji (LOAI_KJ, vd KJ_Mới_08:30 của
     bản trước) thuộc nhóm kanji khi có deck chứa kanji."""
-    if b.nhom is None and b.loai and b.loai == nc.kj_ngan and KANJI in nc.ten:
+    if b.nhom is None and nc.kj and b.loai in LOAI_KJ and KANJI in nc.ten:
         return KANJI
     return b.nhom
 

@@ -43,6 +43,7 @@ from .hop_thoai_chung import (
     CONG_THUC,
     ChonDieuKien,
     Diem,
+    bo_the_phu,
     cac_loai,
     chu_ngay,
     chu_thuan,
@@ -373,8 +374,8 @@ class TabOnHomNay(QWidget):
         if mw.col is None:
             return
         dk = self.o_dk.text().strip()  # trống = tất cả thẻ
-        try:
-            cids = mw.col.find_cards(dk)
+        try:  # thẻ kanji: chỉ thẻ JP-KJ_1 (bo_the_phu), như trước khi tách hai loại thẻ
+            cids = mw.col.find_cards(bo_the_phu(dk, (self.c.get("tag_jp_kj") or "").strip()))
         except SearchError as err:
             self.ds, self.jp_vn, self.ten_jv = [], {}, {}
             self._hien_bang()
@@ -526,7 +527,8 @@ class TabOnHomNay(QWidget):
 
     def _tao_bo_loc(self):
         """Bộ thẻ lọc của các thẻ khớp điều kiện, tên <các loại thẻ từ>_Nghe_<giờ>, vd "JP+VN+LS_Nghe_22:00"; thẻ kanji
-        (tag_jp_kj) khớp điều kiện thành một bộ riêng trong deck chứa kanji ("JP_KJ::KJ_Nghe_22:00"), như các tab khác.
+        (tag_jp_kj) khớp điều kiện thành một bộ riêng trong deck chứa kanji ("JP_KJ::JP-KJ_1_Nghe_22:00", chỉ thẻ JP-KJ_1;
+        Build xong tự thêm bộ đôi "JP_KJ::JP-KJ_2_Nghe_22:00"), như các tab khác.
         Chia nhóm câu (nhom_cau): thẻ từ mỗi nhóm câu một bộ trong deck chứa của nhóm (cùng tên lá), thẻ khác (không
         phải thẻ từ, không phải kanji) một bộ thẳng trong deck chứa bộ thẻ lọc ("Khác_Nghe_22:00"); câu tìm là danh
         sách thẻ. Điều kiện trống (Tất cả thẻ): bộ thẻ lọc cần câu tìm, deck:* = mọi thẻ."""

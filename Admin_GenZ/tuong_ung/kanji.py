@@ -55,7 +55,7 @@ from aqt.utils import tooltip
 
 from .. import chung
 from .core import tim_ghi_chu_doi
-from .hop_thoai_chung import cac_loai, loai_cua_note, ten_loai
+from .hop_thoai_chung import KJ_1, cac_loai, loai_cua_note
 from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
 from .tieng_ngat import khoa as tieng_ngat
 
@@ -263,9 +263,8 @@ class KanjiKem:
             self.kj_note_ngan = max(0, int(c.get("kj_note_ngan", NGAN)))
         except (TypeError, ValueError):
             self.kj_note_ngan = NGAN
-        # tên ngắn trong tên bộ thẻ lọc, như ten_loai: JP_KJ -> KJ (JP đã là của JP_VN)
-        moi = [*cac_loai(c), *((c.get(k) or "").strip() for k in LOAI_KANJI)]
-        self.ngan = ten_loai([self.kj], list(dict.fromkeys(t for t in moi if t))) if self.kj else ""
+        # tên loại trong tên bộ thẻ lọc: JP-KJ_1 (bộ đôi JP-KJ_2 tự tạo sau khi Build, hop_thoai_chung.tao_bo_doi)
+        self.ngan = KJ_1 if self.kj else ""
         self.lam_moi()
 
     def co(self):
@@ -288,7 +287,7 @@ class KanjiKem:
         self._loai = {}  # tag loại -> {nid note mang tag đó} (nids_loai)
 
     def _doc_kanji(self):
-        """Đọc mọi note kanji: chữ của từng note, rồi các thẻ không suspend/bury của chúng."""
+        """Đọc mọi note kanji: chữ của từng note, rồi thẻ chính (JP-KJ_1, ord 0) không suspend/bury của chúng."""
         self._the, self._co_note, self.khong_ro = {}, set(), 0
         if not self.co():
             return
@@ -316,7 +315,7 @@ class KanjiKem:
         self._chu_note = chu_note
         if chu_note:
             for cid, nid in mw.col.db.all(
-                f"select id, nid from cards where nid in {ids2str(chu_note)} and queue >= 0 order by nid, ord"
+                f"select id, nid from cards where nid in {ids2str(chu_note)} and ord = 0 and queue >= 0 order by nid"
             ):
                 self._the.setdefault(chu_note[nid], []).append(cid)
 

@@ -7,7 +7,8 @@ chuột phải > "Tạo bộ JP_KJ từ note đã chọn") -> một bộ thẻ l
   cả dòng không khớp thì thử từng đoạn có chữ kanji (ngăn bởi 、・, ; / và dấu cách). Chữ không có từ đang ôn: Note_
   chỉ có nhóm liên quan, âm thanh lấy của nhóm đó (kanji.ke_hoach).
 - Thẻ kanji: chỉ thẻ thoả ô Điều kiện của tab (lần Đếm lại gần nhất, như bảng; vd Mới hoặc đến hạn), trừ suspend/bury.
-- Tạo bộ: như bộ thẻ kanji của các tab khác (deck chứa kanji của nhom_cau, tên "KJ_Mới_08:30"); thẻ đang ở bộ thẻ lọc
+- Tạo bộ: như bộ thẻ kanji của các tab khác (deck chứa kanji của nhom_cau, tên "JP-KJ_1_Mới_08:30", Build xong tự
+  thêm bộ đôi "JP-KJ_2_Mới_08:30"); thẻ đang ở bộ thẻ lọc
   khác được đưa về deck gốc trước (mo_tao_bo_loc). ✎ KJ: theo ô ✎ KJ của tab (kể cả khi ô đó tắt vì ô tách không kèm
   thẻ kanji); nhóm liên quan: theo nút ★ của tab."""
 
@@ -21,7 +22,7 @@ from anki.utils import ids2str
 from aqt import mw
 from aqt.qt import QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QTimer, QVBoxLayout, QWidget, qconnect
 
-from .hop_thoai_chung import cac_loai, tao_nhieu_bo_loc, ten_bo_loc
+from .hop_thoai_chung import KJ_1, KJ_2, cac_loai, so_the_doi, tao_nhieu_bo_loc, ten_bo_loc
 from .kanji import _RE_KANJI, _vi_tri, chu_kanji, ham_dien, ke_hoach, loc_dieu_kien, xem_truoc
 from .nhom_cau import KANJI
 
@@ -198,8 +199,8 @@ class DanKanji(QWidget):
             self.tom.setText("<small>Chưa có chữ kanji nào.</small>")
             self.tom.setToolTip("")
             return
-        phan = [f"<b>{len(chu)}</b> chữ kanji → " + ", ".join(f"<b>{len(t)} thẻ {html.escape(k.kj)}</b>"
-                                                              for k, t, _, _ in the)]
+        phan = [f"<b>{len(chu)}</b> chữ kanji → " + ", ".join(
+            f"<b>{len(t)} thẻ {KJ_1}</b> + <b>{so_the_doi(t)} thẻ {KJ_2}</b>" for _, t, _, _ in the)]
         thieu = list(dict.fromkeys(ch for _, _, th, _ in the for ch in th))
         bo = list(dict.fromkeys(ch for _, _, _, b in the for ch in b))
         if bo:

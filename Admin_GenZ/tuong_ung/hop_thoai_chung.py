@@ -183,10 +183,10 @@ class Diem(NamedTuple):
 
 def tinh_diem(khoang, cids=None, nids=None, theo_the=False):
     """{nid: Diem} từ các lần bấm (revlog) trong khoảng ngày `khoang` (khoang_ngay; None = mọi lúc),
-    của các thẻ `cids` hoặc mọi thẻ của các note `nids`. Note có nhiều thẻ thì cộng các thẻ.
+    của các thẻ `cids` hoặc thẻ chính (loại thẻ đầu, vd JP-KJ_1) của các note `nids`. Note có nhiều thẻ thì cộng các thẻ.
     "Chưa nhớ ra" xét lần bấm cuối trong khoảng (vd hôm qua: cuối hôm qua vẫn Again).
     theo_the=True: trả {cid: Diem}, điểm riêng từng thẻ."""
-    loc = f"r.cid in {ids2str(cids)}" if cids is not None else f"c.nid in {ids2str(nids)}"
+    loc = f"r.cid in {ids2str(cids)}" if cids is not None else f"c.nid in {ids2str(nids)} and c.ord = 0"
     tu, den = _moc(khoang)
     gioi_han = [tu] if den is None else [tu, den]
     the = {}  # cid -> [nid, again, hard, nút bấm cuối]
@@ -289,7 +289,13 @@ def vua_tieu_de(bang, *cot):
 
 
 VIEC = ("Mới", "Tìm", "Điểm", "Nghe")  # nhiệm vụ trong tên bộ thẻ lọc = tab tạo ra nó
-_RE_TEN = re.compile(r"^(?:(?P<loai>[^_\s]+)_)?(?P<viec>Mới|Tìm|Điểm|Nghe)_(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
+_RE_TEN = re.compile(r"^(?:(?P<loai>\S+?)_)?(?P<viec>Mới|Tìm|Điểm|Nghe)_(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
+
+# Note kanji có hai loại thẻ: JP-KJ_1 (chế độ 1; thẻ chính, ord 0: chọn, đếm, tính điểm như thẻ kanji trước khi tách)
+# và JP-KJ_2 (chế độ 2, ord 1). Bộ thẻ lọc thẻ kanji tên "JP-KJ_1_<nhiệm vụ>_<giờ>" chỉ lấy thẻ JP-KJ_1; bấm Build
+# xong thì add-on tự tạo bộ đôi "JP-KJ_2_<nhiệm vụ>_<giờ>" (tao_bo_doi). "KJ": tên loại của bộ thẻ kanji tạo trước đó.
+KJ_1, KJ_2 = "JP-KJ_1", "JP-KJ_2"
+LOAI_KJ = (KJ_1, KJ_2, "KJ")
 # tên kiểu cũ: "<nhiệm vụ> <loại, cấp, khoảng điểm, ngày…> HH:MM", vd "Mới JP N2-5 08:30", "Nghe hôm qua 22:00"
 _RE_TEN_CU = re.compile(r"^(?P<viec>Mới|Tìm|Điểm|Nghe) (?:.* )?(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
 _RE_LOAI = re.compile(r"^[A-Z]{2,}(?:\+[A-Z]{2,})*$")  # tên ngắn các loại trong tên cũ, vd JP, VN+LS, KJ
@@ -315,7 +321,7 @@ def du_ba_nut(hop):
 
 
 def ten_bo_loc(loai, viec):
-    """Tên bộ thẻ lọc: <các loại>_<nhiệm vụ>_<giờ tạo>, vd "JP_Mới_08:30", "VN+LS_Tìm_08:30", "KJ_Nghe_22:00";
+    """Tên bộ thẻ lọc: <các loại>_<nhiệm vụ>_<giờ tạo>, vd "JP_Mới_08:30", "VN+LS_Tìm_08:30", "JP-KJ_1_Nghe_22:00";
     loai: tên ngắn các loại trong bộ (ten_loai), "" = bỏ; viec: một trong VIEC."""
     return f"{loai}_{viec}{time.strftime('_%H:%M')}" if loai else f"{viec}{time.strftime('_%H:%M')}"
 
@@ -404,6 +410,31 @@ def tao_nhieu_bo_loc(cac_bo, parent=None):
     mo_tao_bo_loc(tim, ten, parent=parent, tiep=tiep if con_lai else None, khi_tao=(khi_tao or [None])[0])
 
 
+def la_bo_kj_1(ten):
+    """Tên (gợi ý, có thể kèm deck chứa) là của bộ thẻ JP-KJ_1: loại trong tên lá là KJ_1."""
+    doc = doc_ten_bo_loc(ten.rsplit("::", 1)[-1])
+    return bool(doc) and doc[0] == KJ_1
+
+
+def so_the_doi(cids):
+    """Số thẻ JP-KJ_2 (ord 1) sẽ vào bộ đôi của các thẻ `cids`: thẻ cùng note, không suspend / bury."""
+    if not cids:
+        return 0
+    return mw.col.db.scalar(
+        "select count() from cards where ord = 1 and queue >= 0 and nid in "
+        f"(select nid from cards where id in {ids2str(cids)} and ord = 0)"
+    )
+
+
+def bo_the_phu(tim, kj):
+    """Câu tìm `tim` bỏ các thẻ phụ của note kanji (tag `kj`; mọi loại thẻ trừ loại đầu, vd JP-KJ_2): chọn, đếm, tính
+    điểm thẻ kanji chỉ theo thẻ JP-KJ_1. tim trống = mọi thẻ."""
+    if not kj:
+        return tim
+    bo = f'-("tag:{kj}" -card:1)'
+    return f"({tim}) {bo}" if tim.strip() else bo
+
+
 def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
     """Tạo bộ thẻ lọc từ câu tìm kiếm `tim`, đặt trong deck_cha().
 
@@ -412,8 +443,12 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
     tìm kiếm, tên gợi ý (sau tên deck cha) và giới hạn đủ lấy hết thẻ.
     tiep(da_tao): gọi khi hộp đóng, True nếu đã bấm Build (bộ đã tạo), False nếu huỷ.
     khi_tao(): gọi khi đã bấm Build (trước tiep), vd điền thẻ kanji theo từ.
+    Bộ JP-KJ_1 (la_bo_kj_1): chỉ lấy thẻ loại đầu (card:1); Build xong thì tạo bộ đôi JP-KJ_2 (tao_bo_doi).
     """
     parent = chung.song(parent)
+    doi = la_bo_kj_1(ten_goi_y)
+    if doi:
+        tim = f"({tim}) card:1"
     if _hop_loc_dang_mo():
         tooltip("Hộp tạo bộ thẻ lọc của Anki đang mở: bấm Build hoặc đóng nó trước.", parent=parent)
         return
@@ -429,7 +464,7 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
     if not bi_giu:
         if ghi_chu_khoa:
             tooltip(ghi_chu_khoa[4:], period=5000, parent=parent)
-        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao)
+        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao, doi)
         return
 
     theo_bo_loc = Counter(did for _, did, _ in bi_giu)
@@ -453,12 +488,12 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
             period=8000,
             parent=chung.song(parent),
         )
-        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao)
+        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao, doi)
 
     CollectionOp(parent, dua_ve).success(xong).run_in_background()
 
 
-def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None):
+def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi=False):
     from aqt import gui_hooks
 
     def da_nap(hop, deck):
@@ -498,15 +533,17 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None):
 
         # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X:
         # reject. Làm tiếp sau khi hộp đóng hẳn, để hộp kế tiếp mở được: bộ có thẻ kanji thì xếp theo số nét
-        # (config kj_xep_net), rồi khi_tao, tiep.
+        # (config kj_xep_net), bộ JP-KJ_1 thì tạo bộ đôi theo thứ tự đã xếp, rồi khi_tao, tiep.
         def da_tao():
             c = chung.cau_hinh("tuong_ung")
-            if moi.get("did") and c.get("kj_xep_net", True) and mw.col is not None:
+            did = moi.get("did") if mw.col is not None else None
+            sau = (lambda: tao_bo_doi(did, xong=sau_xep)) if doi and did else sau_xep
+            if did and c.get("kj_xep_net", True):
                 from .so_net import xep_bo
 
-                xep_bo(moi["did"], c, xong=sau_xep, bao="khong" if khi_tao else "da_xep")
+                xep_bo(did, c, xong=sau, bao="khong" if khi_tao else "da_xep")
             else:
-                sau_xep()
+                sau()
 
         qconnect(hop.accepted, lambda: mw.progress.single_shot(0, da_tao))
         if tiep:
@@ -521,3 +558,102 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None):
         except ValueError:
             pass
         raise
+
+
+def ten_bo_doi(ten):
+    """Tên đầy đủ của bộ đôi JP-KJ_2 theo tên đầy đủ của bộ JP-KJ_1: KJ_1 trong tên lá đổi thành KJ_2, cùng deck chứa;
+    tên lá đã sửa tay, không còn KJ_1: thêm " (JP-KJ_2)"."""
+    dau, _, la = ten.rpartition("::")
+    la = la.replace(KJ_1, KJ_2, 1) if KJ_1 in la else f"{la} ({KJ_2})"
+    return f"{dau}::{la}" if dau else la
+
+
+def thu_tu_doi(the1, the2):
+    """[(cid, due mới)] để các thẻ the2 [(cid, nid, type, queue, due)] (bộ đôi) theo thứ tự của note ở the1 [(nid, type,
+    queue, due)] (bộ JP-KJ_1 như Anki cho ra: thẻ học dở trước, theo giờ hẹn, rồi theo vị trí): chia lại các vị trí đang
+    có của the2 (so_net.co_vi_tri; thẻ học dở không có vị trí: để yên). Note không có ở the1: sau cùng."""
+    from .so_net import co_vi_tri
+
+    hang = {}
+    for nid, *_ in sorted(the1, key=lambda t: (co_vi_tri(t[1], t[2]), t[3])):
+        hang.setdefault(nid, len(hang))
+    co = [t for t in the2 if co_vi_tri(t[2], t[3])]
+    vi_tri = sorted(t[4] for t in co)
+    xep = sorted(co, key=lambda t: (hang.get(t[1], len(hang)), t[0]))
+    return [(t[0], v) for t, v in zip(xep, vi_tri) if t[4] != v]
+
+
+def _tao_doi(col, did1, kq):
+    """Tạo bộ đôi của bộ JP-KJ_1 `did1` (tao_bo_doi), một bước hoàn tác; ghi số thẻ, tên vào kq để báo."""
+    pos = col.add_custom_undo_entry(f"Tạo bộ {KJ_2}")
+    phu = col.db.all(
+        "select c2.id, c2.odid from cards c1 join cards c2 on c2.nid = c1.nid and c2.ord = 1"
+        " where c1.did = ? and c1.ord = 0", did1,
+    )
+    kq["so_1"] = col.db.scalar("select count() from cards where did = ?", did1)
+    kq["phu"] = len(phu)
+    ve = defaultdict(list)
+    for cid, odid in phu:
+        if odid:
+            ve[odid].append(cid)
+    for odid, ids in ve.items():
+        col.set_deck(ids, DeckId(odid))  # thẻ JP-KJ_2 đang ở bộ thẻ lọc khác: về deck gốc trước
+    kq["ve"] = sum(map(len, ve.values()))
+    lay = col.find_cards(f"cid:{','.join(str(c) for c, _ in phu)} -is:suspended -is:buried") if phu else []
+    if lay:
+        bo1 = col.sched.get_or_create_filtered_deck(DeckId(did1))
+        bo = col.sched.get_or_create_filtered_deck(DeckId(0))
+        bo.config.CopyFrom(bo1.config)  # tuỳ chọn như bộ JP-KJ_1: dời lịch, thứ tự, xem trước…
+        bo.name = ten_bo_doi(bo1.name)
+        tim = bo.config.search_terms
+        if not tim:
+            tim.add()
+        del tim[1:]
+        tim[0].search = "cid:" + ",".join(map(str, lay))
+        tim[0].limit = max(tim[0].limit, len(lay))
+        did2 = col.sched.add_or_update_filtered_deck(bo).id
+        doi = thu_tu_doi(col.db.all("select nid, type, queue, due from cards where did = ?", did1),
+                         col.db.all("select id, nid, type, queue, due from cards where did = ?", did2))
+        cac = []
+        for cid, due in doi:
+            the = col.get_card(cid)
+            the.due = due
+            cac.append(the)
+        if cac:
+            col.update_cards(cac)
+        kq["ten"] = col.decks.name(DeckId(did2))
+        kq["so_2"] = col.db.scalar("select count() from cards where did = ?", did2)
+    return col.merge_undo_entries(pos)
+
+
+def tao_bo_doi(did1, xong=None, parent=None):
+    """Bộ đôi JP-KJ_2 của bộ JP-KJ_1 `did1` vừa Build: thẻ JP-KJ_2 (ord 1) của đúng các note trong bộ đó (thẻ đang ở bộ
+    thẻ lọc khác về deck gốc trước; suspend / bury thì không vào), tuỳ chọn chép từ bộ đó, cùng thứ tự (thu_tu_doi),
+    tên ten_bo_doi. Một bước hoàn tác. xong(): gọi sau cùng, kể cả khi không tạo được hay lỗi."""
+    kq = {}
+    cha = parent or mw
+
+    def bao(_):
+        if not kq.get("phu"):
+            chu = f"Chưa tạo bộ {KJ_2}: note kanji chưa có loại thẻ {KJ_2} (nạp mẫu thẻ JP-KJ trước)."
+        elif not kq.get("ten"):
+            chu = f"Chưa tạo bộ {KJ_2}: mọi thẻ {KJ_2} của các note này đang suspend / bury."
+        else:
+            la = kq["ten"].rsplit("::", 1)[-1]
+            chu = (f"Đã tạo bộ <b>{html.escape(la)}</b>: {kq['so_2']} thẻ, cùng note, cùng thứ tự với "
+                   f"{kq['so_1']} thẻ {KJ_1}.")
+            if kq["so_2"] < kq["phu"]:
+                chu += f"<br>{kq['phu'] - kq['so_2']} thẻ {KJ_2} đang suspend / bury: không vào bộ."
+            if kq["ve"]:
+                chu += f"<br>Đã đưa {kq['ve']} thẻ {KJ_2} từ bộ thẻ lọc khác về deck gốc."
+            chu += "<br>Hoàn tác: Edit > Undo."
+        tooltip(chu, period=7000, parent=chung.song(cha))
+        if xong:
+            xong()
+
+    def loi(e):
+        tooltip(f"Tạo bộ {KJ_2}: lỗi {html.escape(str(e))}", period=7000, parent=chung.song(cha))
+        if xong:
+            xong()
+
+    CollectionOp(cha, lambda col: _tao_doi(col, did1, kq)).success(bao).failure(loi).run_in_background()
