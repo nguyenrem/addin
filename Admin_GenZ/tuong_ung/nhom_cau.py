@@ -4,7 +4,9 @@ Thẻ từ chia 2 nhóm câu, mỗi nhóm một deck chứa (config nhom_cau_dec
 ghép, câu dài. Trong mỗi deck chứa, các bộ thẻ lọc vẫn chia như cũ theo ô tách (vd JP | VN+LS). Thẻ kanji (tag_jp_kj)
 nằm trong deck chứa kanji_deck (mặc định "JP_KJ"); thẻ khác (không phải thẻ từ, không phải kanji) nằm thẳng trong
 deck_bo_loc. Vd Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30, …::長文::VN+LS_Mới_08:30, …::JP_KJ::JP-KJ_1_Mới_08:30
-(và bộ đôi …::JP_KJ::JP-KJ_2_Mới_08:30, hop_thoai_chung.tao_bo_doi).
+(và bộ đôi …::JP_KJ::JP-KJ_2_Mới_08:30, hop_thoai_chung.tao_bo_doi). Bộ thẻ kanji tạo từ danh sách dán / note chọn
+trong Browser (dan_kanji) nằm riêng trong kanji_pick_deck (mặc định "JP_KJ-Pick", vd …::JP_KJ-Pick::JP-KJ_1_Mới_08:30);
+Cập nhật nhóm câu để yên các bộ đó.
 
 Nhóm câu của một note, xét lần lượt:
 1. có tag câu ghép (tag_cau_ghep, mặc định 長文) -> ghép;
@@ -39,6 +41,7 @@ DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), t
 TEN_NGAN = {DON: "đơn", GHEP: "ghép"}
 DECK_MAC_DINH = ["漢字_語彙", "長文"]  # nhom_cau_deck mặc định
 KANJI_MAC_DINH = "JP_KJ"  # kanji_deck mặc định
+PICK_MAC_DINH = "JP_KJ-Pick"  # kanji_pick_deck mặc định
 # nhom_cau_deck mặc định của các bản trước: config đã lưu còn giá trị đó thì dùng mặc định mới
 MAC_DINH_CU = (["1 Từ, câu đơn", "2 Câu ghép"], ["漢字,語彙", "長文"])
 # deck chứa nhóm câu của các bản trước: cap_nhat chuyển bộ sang deck chứa hiện tại, deck chứa trống thì xoá
@@ -162,6 +165,10 @@ class NhomCau:
         kj_deck = _ten_chua(c.get("kanji_deck", KANJI_MAC_DINH))
         if kj_deck and kj_deck.casefold() not in {t.casefold() for t in self.ten.values()}:
             self.ten[KANJI] = kj_deck
+        # deck chứa bộ thẻ kanji tạo từ danh sách / note chọn (trong_pick); không phải nhóm (không có trong self.ten):
+        # cap_nhat không nhận các bộ trong đó. Trùng deck chứa khác: bỏ
+        pick = _ten_chua(c.get("kanji_pick_deck", PICK_MAC_DINH))
+        self.pick = "" if pick.casefold() in {t.casefold() for t in self.ten.values()} else pick
         self.loai = cac_loai(c)
         self.kj = (c.get("tag_jp_kj") or "").strip()
         self.kj_ngan = KJ_1 if self.kj else ""  # tên loại của bộ thẻ kanji (bộ đôi: KJ_2)
@@ -186,6 +193,11 @@ class NhomCau:
         """Tên bộ thẻ lọc (sau deck_bo_loc) đặt trong deck chứa của nhóm, vd "漢字_語彙::JP_Tìm_08:30"."""
         d = self.ten_deck(nhom)
         return f"{d}::{ten}" if d else ten
+
+    def trong_pick(self, ten):
+        """Tên bộ thẻ kanji tạo từ danh sách dán / note chọn trong Browser (sau deck_bo_loc): trong kanji_pick_deck, vd
+        "JP_KJ-Pick::JP-KJ_1_Mới_08:30"; kanji_pick_deck trống: như bộ thẻ kanji khác (trong_nhom KANJI)."""
+        return f"{self.pick}::{ten}" if self.pick else self.trong_nhom(KANJI, ten)
 
     def goi_y(self):
         """Một dòng giải thích cho chú thích các ô / nút tạo bộ thẻ lọc; "" khi tắt."""

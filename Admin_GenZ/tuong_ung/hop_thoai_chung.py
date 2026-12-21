@@ -510,7 +510,7 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
     if not bi_giu:
         if ghi_chu_khoa:
             tooltip(ghi_chu_khoa[4:], period=5000, parent=parent)
-        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao, doi)
+        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao, doi, parent)
         return
 
     theo_bo_loc = Counter(did for _, did, _ in bi_giu)
@@ -534,12 +534,25 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
             period=8000,
             parent=chung.song(parent),
         )
-        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao, doi)
+        _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao, doi, parent)
 
     CollectionOp(parent, dua_ve).success(xong).run_in_background()
 
 
-def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi=False):
+def _ve_cua_so(w):
+    """Đưa cửa sổ chứa `w` (vd hộp Tạo bộ thẻ lọc) lên trước, nhận bàn phím: hộp Build của Anki thuộc cửa sổ chính,
+    đóng hộp đó thì Windows chuyển sang cửa sổ chính."""
+    if not chung.con_song(w):
+        return
+    w = w.window()
+    if w.isVisible() and w is not mw:
+        w.raise_()
+        w.activateWindow()
+
+
+def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi=False, noi_mo=None):
+    """Mở hộp Build của Anki (mo_tao_bo_loc). noi_mo: widget đã mở hộp: hộp đóng (Build / huỷ) thì cửa sổ của nó nhận
+    lại bàn phím (_ve_cua_so)."""
     from aqt import gui_hooks
 
     def da_nap(hop, deck):
@@ -570,6 +583,7 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi=False):
 
         gui_hooks.filtered_deck_dialog_did_add_or_update_deck.append(da_luu)
         qconnect(hop.finished, bo_hook)
+        qconnect(hop.finished, lambda *_: mw.progress.single_shot(0, lambda: _ve_cua_so(noi_mo)))
 
         def sau_xep():
             if khi_tao:

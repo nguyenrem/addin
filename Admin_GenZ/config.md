@@ -344,6 +344,10 @@ nhóm một deck chứa trong **deck_bo_loc**: `漢字_語彙` = từ, câu đơ
 Config còn mặc định của bản trước (`["1 Từ, câu đơn", "2 Câu ghép"]`, `["漢字,語彙", "長文"]`) thì tự dùng mặc định mới.
 
 **kanji_deck** (mặc định `JP_KJ`): deck chứa các bộ thẻ kanji trong **deck_bo_loc**, vd `…::JP_KJ::JP-KJ_1_Mới_08:30`.
+
+**kanji_pick_deck** (mặc định `JP_KJ-Pick`): deck chứa riêng các bộ thẻ kanji tạo từ "Bộ JP_KJ từ danh sách" (dán từ
+vựng, hoặc chọn note trong Browser > "Tạo bộ JP_KJ từ note đã chọn"), vd `…::JP_KJ-Pick::JP-KJ_1_Mới_22:37` và bộ đôi
+`…::JP_KJ-Pick::JP-KJ_2_Mới_22:37`. Cập nhật nhóm câu để yên các bộ trong đó. `""` = như bộ thẻ kanji khác (**kanji_deck**).
 `""` = thẳng trong deck_bo_loc. Trùng tên một deck chứa nhóm câu thì bỏ (bộ thẻ kanji ra ngoài cùng).
 Nhóm của một note, xét lần lượt:
 1. có tag **tag_cau_ghep** (mặc định `["長文"]`) → câu ghép;
