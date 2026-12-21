@@ -31,8 +31,12 @@
         "tim_goc": "",
         "tim_tach": [
             [
-                "JP_VN",
-                "VN_JP",
+                "JP_VN"
+            ],
+            [
+                "VN_JP"
+            ],
+            [
                 "JP_LS"
             ],
             [
@@ -57,6 +61,17 @@
         ],
         "cau_ghep_chu": 20,
         "on_dieu_kien": "rated:1",
+        "on_tach": [
+            [
+                "JP_VN"
+            ],
+            [
+                "VN_JP"
+            ],
+            [
+                "JP_LS"
+            ]
+        ],
         "thu_muc_xuat": "",
         "nhom_xuat": [
             [
@@ -125,8 +140,12 @@
         "moi_lay_het": [],
         "moi_tach": [
             [
-                "JP_VN",
-                "VN_JP",
+                "JP_VN"
+            ],
+            [
+                "VN_JP"
+            ],
+            [
                 "JP_LS"
             ],
             [

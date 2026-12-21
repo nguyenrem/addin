@@ -5,7 +5,8 @@ khoảng điểm một file. Điểm tính các lần bấm trong khoảng ngày
 Thẻ kanji (tag_jp_kj) không có audio: không xuất note kanji mà xuất các note JP_VN của từ nhóm "Đang ôn" trong Note_
 (✎ KJ ghi; từ là note VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo truong_ghep), vào file theo điểm thẻ kanji. Một
 note xuất từ nhiều dòng (dòng của nó, các thẻ kanji) vào file của điểm cao nhất.
-Bộ thẻ lọc: thẻ từ chia theo nhóm câu (nhom_cau), thẻ kanji một bộ riêng."""
+Bộ thẻ lọc: thẻ từ chia theo nhóm câu (nhom_cau), trong mỗi nhóm tách theo loại như ô tách cạnh nút tạo (on_tach, mặc
+định mỗi loại một bộ: JP_VN | VN_JP | JP_LS); thẻ kanji một bộ riêng."""
 
 import html
 import os
@@ -45,20 +46,23 @@ from .hop_thoai_chung import (
     Diem,
     bo_the_phu,
     cac_loai,
+    chia_theo_tach,
     chu_ngay,
     chu_thuan,
     cot_keo_duoc,
     khoang_ngay,
+    loai_cua_note,
     luu_cot,
     mo_browser,
     tao_nhieu_bo_loc,
     ten_bo_loc,
-    ten_loai_the,
+    ten_loai,
     tinh_diem,
     vua_tieu_de,
 )
 from .kanji import tu_cua_kanji
 from .nhom_cau import KANJI, NhomCau
+from .tab_the_moi import ChonTach
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (khoá config, chữ hiện, mặc định) — giống hộp Export của Anki
@@ -191,9 +195,16 @@ class TabOnHomNay(QWidget):
         ):
             nut.setAutoDefault(False)
             qconnect(nut.clicked, ham)
+        # tách thẻ từ theo loại thành nhiều bộ thẻ lọc, như 2 tab kia; thẻ kanji luôn một bộ riêng
+        self.chon_tach = ChonTach(cac_loai(c), c.get("on_tach"), nguon="các thẻ khớp điều kiện", nhom_cau=NhomCau(c))
+        if (c.get("tag_jp_kj") or "").strip():
+            self.chon_tach.setToolTip(self.chon_tach.toolTip() + f"\n{c['tag_jp_kj']} khớp điều kiện: luôn một bộ riêng "
+                                      "(JP-KJ_1, Build xong tự thêm bộ đôi JP-KJ_2).")
+        qconnect(self.chon_tach.activated, lambda _i: self._luu())
         hang_nut = QHBoxLayout()
         hang_nut.addWidget(self.nut_browser)
         hang_nut.addWidget(self.nut_bo_loc)
+        hang_nut.addWidget(self.chon_tach)
         hang_nut.addWidget(nut_xoa_bo_loc)
         hang_nut.addStretch()
 
@@ -358,6 +369,7 @@ class TabOnHomNay(QWidget):
     def _luu(self):
         c = self.c
         c["on_dieu_kien"] = self.o_dk.text().strip()
+        c["on_tach"] = self.chon_tach.luu()
         c["thu_muc_xuat"] = self.o_thu_muc.text().strip()
         c["nhom_xuat"] = self._nhom_luu()
         c["tuy_chon_xuat"] = {k: o.isChecked() for k, o in self.tuy_chon.items()}
@@ -526,7 +538,8 @@ class TabOnHomNay(QWidget):
             mo_browser([o.data(_VAI_TRO_NID)])
 
     def _tao_bo_loc(self):
-        """Bộ thẻ lọc của các thẻ khớp điều kiện, tên <các loại thẻ từ>_Nghe_<giờ>, vd "JP+VN+LS_Nghe_22:00"; thẻ kanji
+        """Bộ thẻ lọc của các thẻ khớp điều kiện, tên <các loại thẻ từ>_Nghe_<giờ>, vd "JP_Nghe_22:00", "LS_Nghe_22:00"
+        (tách theo ô tách: mỗi phần một bộ, tên = các loại của phần có thẻ khớp; gộp: "JP+VN+LS_Nghe_22:00"); thẻ kanji
         (tag_jp_kj) khớp điều kiện thành một bộ riêng trong deck chứa kanji ("JP_KJ::JP-KJ_1_Nghe_22:00", chỉ thẻ JP-KJ_1;
         Build xong tự thêm bộ đôi "JP_KJ::JP-KJ_2_Nghe_22:00"), như các tab khác.
         Chia nhóm câu (nhom_cau): thẻ từ mỗi nhóm câu một bộ trong deck chứa của nhóm (cùng tên lá), thẻ khác (không
@@ -539,15 +552,22 @@ class TabOnHomNay(QWidget):
         khong_kj = f'({dk}) -"tag:{kj}"' if kj else dk
         cids = mw.col.find_cards(khong_kj)
         nhom = nc.cua_the(cids)  # {} khi nhóm câu tắt
-        ten = ten_bo_loc(ten_loai_the([c for c in cids if c in nhom] or cids, nc.loai) or "Khác", "Nghe")
-        cac_bo = [(khong_kj, ten)]
-        if nc.bat:
-            cac_bo = []
-            for g in nc.cac_nhom():
-                ds = [c for c in cids if nhom.get(c) == g]
-                if ds:
-                    cac_bo.append((f"cid:{','.join(map(str, ds))}", nc.trong_nhom(g, ten) if g else
-                                   ten_bo_loc("Khác", "Nghe")))
+        note_cua = dict(mw.col.db.all(f"select id, nid from cards where id in {ids2str(cids)}")) if cids else {}
+        loai_note = loai_cua_note(set(note_cua.values()), nc.loai)
+        loai_cua = {c: loai_note.get(n) for c, n in note_cua.items()}
+        # tên mỗi phần: các loại của phần có thẻ khớp (thẻ từ ở mọi nhóm câu), các nhóm câu cùng tên (cap_nhat ghép họ)
+        co = {loai_cua.get(c) for c in cids if c in nhom or not nc.bat}
+        cac_bo = []
+        for g in nc.cac_nhom():
+            ds = [c for c in cids if nhom.get(c) == g]
+            if not ds:
+                continue
+            if g is None and nc.bat:  # thẻ không phải thẻ từ (vd ngữ pháp): một bộ thẳng trong deck chứa bộ lọc
+                cac_bo.append((f"cid:{','.join(map(str, ds))}", ten_bo_loc("Khác", "Nghe")))
+                continue
+            for p, phan in chia_theo_tach(ds, loai_cua, self.chon_tach.tach() or [nc.loai]):
+                ten = ten_bo_loc(ten_loai([l for l in p if l in co], nc.loai) or "Khác", "Nghe")
+                cac_bo.append((f"cid:{','.join(map(str, phan))}", nc.trong_nhom(g, ten) if g else ten))
         if kj:
             cac_bo.append((f'({dk}) "tag:{kj}"', nc.trong_nhom(KANJI, ten_bo_loc(nc.kj_ngan, "Nghe"))))
         cac_bo = [b for b in cac_bo if mw.col.find_cards(b[0])]  # bỏ bộ không có thẻ

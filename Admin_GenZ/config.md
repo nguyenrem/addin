@@ -225,8 +225,8 @@ không "…"; rê chuột vào một mục: tên và số thẻ từng loại c�
 `漢字_語彙::JP+VN+LS_Tìm: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ` rồi `JP_KJ::JP-KJ_1_Tìm: JP_KJ 540 thẻ`,
 `JP_KJ::JP-KJ_2_Tìm: JP_KJ 540 thẻ`.
 
-**tim_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach**: tách thẻ từ theo loại
-(tag) thành nhiều bộ, kèm thẻ kanji thành bộ riêng. Thẻ từ đang tách (có `|` giữa các loại từ) thì menu chỉ còn một
+**tim_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm tương ứng", như **moi_tach** (cùng mặc định: mỗi loại
+từ một bộ): tách thẻ từ theo loại (tag) thành nhiều bộ, kèm thẻ kanji thành bộ riêng. Thẻ từ đang tách (có `|` giữa các loại từ) thì menu chỉ còn một
 mục: thẻ gốc + thẻ tương ứng của mọi loại đã tìm, chia theo loại, ghi các bộ sẽ tạo là `các loại (số thẻ)` ngăn bởi
 `|`, vd JP_VN gốc (hoặc Mọi loại), chọn `JP_VN | VN_JP + JP_LS | JP_KJ`: `JP_VN (7) | VN_JP + JP_LS (14) | JP-KJ_1 (20) | JP-KJ_2 (20)`
 = bộ thẻ gốc `JP_Tìm_22:07`, bộ thẻ tương ứng `VN+LS_Tìm_22:07`, bộ thẻ kanji `JP-KJ_1_Tìm_22:07` và bộ đôi
@@ -269,8 +269,10 @@ add-on tự lưu. Ô tích trên tiêu đề cột đó = tích / bỏ mọi dò
 
 **moi_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tạo thẻ mới": mỗi phần một bộ, gồm các loại từ; thẻ
 kanji kèm theo là một phần riêng, vd `[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]` (ô tách ghi
-`JP_VN | VN_JP + JP_LS | JP_KJ`); một phần loại từ = gộp mọi thẻ từ đã chọn vào một bộ (mặc định
-`[["JP_VN", "VN_JP", "JP_LS"], ["JP_KJ"]]`: thẻ từ một bộ, thẻ kanji một bộ); `[]` = gộp, không kèm kanji.
+`JP_VN | VN_JP + JP_LS | JP_KJ`); một phần loại từ = gộp mọi thẻ từ đã chọn vào một bộ, vd
+`[["JP_VN", "VN_JP", "JP_LS"], ["JP_KJ"]]`: thẻ từ một bộ, thẻ kanji một bộ (mặc định
+`[["JP_VN"], ["VN_JP"], ["JP_LS"], ["JP_KJ"]]`: mỗi loại từ một bộ, vd `JP_Mới_08:30`, `VN_Mới_08:30`,
+`LS_Mới_08:30`); `[]` = gộp, không kèm kanji.
 Thẻ vẫn chọn như khi gộp (số Lấy tính chung các loại bảng đang chọn), rồi chia theo loại (cả thẻ kèm tương ứng): thẻ JP_VN vào bộ thứ nhất,
 thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lần chọn (dòng tổng ghi rõ, vd `vào 2 bộ: JP 89, VN+LS 177`).
 Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
@@ -280,6 +282,11 @@ bộ thứ hai không tạo. Add-on tự lưu.
 Đã từng ôn, Tất cả thẻ, Tự gõ điều kiện): chọn là
 lọc luôn. Để trống = tất cả thẻ. Cột Again / Hard / Điểm đếm các lần bấm trong khoảng ngày của rated trong điều kiện;
 không có rated (vd Tất cả thẻ) = mọi lúc.
+
+**on_tach**: ô tách cạnh nút "Tạo bộ thẻ lọc…" của tab "Tìm + Tạo (Nghe)", như **moi_tach** nhưng chỉ chia loại từ
+(thẻ kanji khớp điều kiện luôn một bộ riêng): mặc định `[["JP_VN"], ["VN_JP"], ["JP_LS"]]` = mỗi loại một bộ
+(`JP_Nghe_22:00`, `VN_Nghe_22:00`, `LS_Nghe_22:00`, trong deck chứa nhóm câu của thẻ); `[]` = gộp một bộ
+(`JP+VN+LS_Nghe_22:00`). Add-on tự lưu khi đổi ô.
 
 **thu_muc_xuat**: thư mục ghi file xuất (trống = Desktop).
 
@@ -307,8 +314,9 @@ thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ 
 Tên bộ thẻ lọc tạo ra = `<loại>_<nhiệm vụ>_<giờ tạo>`: loại = tên ngắn các loại trong bộ (JP = JP_VN, VN = VN_JP,
 LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `JP-KJ_1`, bộ đôi của nó `JP-KJ_2`); nhiệm vụ = tab tạo ra nó: `Mới` (Tạo thẻ mới), `Tìm` (Tìm tương ứng),
 `Nghe` (Tìm + Tạo (Nghe)); bộ cũ của tab Tìm theo điểm (đã gộp vào Tìm tương ứng): `Điểm`. Vd `JP+VN+LS_Mới_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
-`JP_Mới_08:30`, `VN+LS_Mới_08:30`, `JP-KJ_1_Mới_08:30` + `JP-KJ_2_Mới_08:30`; `VN_Tìm_22:05`, `JP+VN_Tìm_22:05` (JP_VN gốc + VN_JP tương ứng),
-`JP+VN+LS_Nghe_22:00`. Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
+`JP_Mới_08:30`, `VN+LS_Mới_08:30`, `JP-KJ_1_Mới_08:30` + `JP-KJ_2_Mới_08:30`; mỗi loại một bộ (mặc định): `JP_Mới_08:30`,
+`VN_Mới_08:30`, `LS_Mới_08:30`; `VN_Tìm_22:05`, `JP+VN_Tìm_22:05` (JP_VN gốc + VN_JP tương ứng, ô tách gộp),
+`LS_Nghe_22:00`, `JP+VN+LS_Nghe_22:00` (tab Nghe, ô tách gộp). Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
 thẻ VN_JP), nên các nhóm câu của một lần tạo cùng tên. Tab Nghe: thẻ không phải thẻ từ (vd ngữ pháp) thành bộ
 `Khác_Nghe_22:00`. Tạo 2 lần trong cùng một phút thì Anki thêm `+` vào tên trùng.
 
