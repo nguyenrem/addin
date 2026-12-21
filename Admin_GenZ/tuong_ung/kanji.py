@@ -34,8 +34,8 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
   trên thẻ (theo_tu.o_tren_the: ô đặc biệt đứng đầu); ô gộp nhiều note: note đầu tiên có âm thanh; không lặp lại.
   Âm của mỗi ô bọc trong <span data-nid> như dòng Note_ (mẫu thẻ tô nút phát theo màu ô). Giữa hai âm liền nhau: tiếng
   ngắt tieng_ngat.NGAT (1 giây: im lặng hoặc tiếng "tinh", config kj_tieng_ngat; <span class="kj-im">; mẫu thẻ ẩn nút
-  phát của nó) để Anki tự phát ngắt từng từ. Mẫu thẻ:
-  mặt trước phát Audio_JP, mặt sau Audio_VN.
+  phát của nó) để Anki tự phát ngắt từng từ. Mẫu thẻ: JP-KJ_1 mặt trước phát Audio_JP, mặt sau Audio_VN;
+  JP-KJ_2 ngược lại.
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
 import html
@@ -533,8 +533,8 @@ DIEN_KJ = (
      "• Audio_JP / Audio_VN = âm thanh tiếng Nhật / tiếng Việt của các từ đang ôn (chữ không có từ đang ôn: nhóm liên "
      "quan), "
      "đúng thứ tự ô trên thẻ: trái sang phải, trên xuống dưới, giữa các âm có tiếng ngắt 1 giây (im lặng hoặc tiếng "
-     "tinh: Admin_GenZ › Ôn tập › Tiếng ngắt giữa các từ). Mặt trước phát "
-     "Audio_JP, mặt sau Audio_VN\n"
+     "tinh: Admin_GenZ › Ôn tập › Tiếng ngắt giữa các từ). JP-KJ_1: mặt trước phát Audio_JP, mặt sau Audio_VN; "
+     "JP-KJ_2 ngược lại\n"
      "Giữ đến lần tạo bộ thẻ lọc sau. Huỷ hộp Build thì không ghi gì"),
     ("expr", "✎ KJ: chỉ Expression",
      "Chỉ ghi Expression của thẻ kanji (âm trong các từ đã chọn); Note_, Audio_JP, Audio_VN để nguyên"),

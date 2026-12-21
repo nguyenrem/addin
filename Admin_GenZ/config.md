@@ -85,7 +85,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
   (khối đầu của Note_; chữ không có từ đang ôn: của nhóm liên quan), lấy ở trường cùng tên của note từ, **đúng thứ tự ô trên
   thẻ**: trái sang phải, trên xuống dưới, kể cả cách xếp ô đặc biệt (đọc theo cụm, rồi biến âm, đứng đầu khối);
   ô gộp nhiều note (JP_VN + VN_JP của cùng một từ): note đầu tiên có âm thanh; tệp đã có thì không lặp lại. Mẫu thẻ
-  JP_KJ: mặt trước phát Audio_JP, mặt sau Audio_VN (mỗi từ một nút tròn như JP-VN, bấm nghe lại). Âm của mỗi ô bọc
+  JP_KJ: thẻ JP-KJ_1 mặt trước phát Audio_JP, mặt sau Audio_VN; thẻ JP-KJ_2 ngược lại, mặt trước Audio_VN, mặt sau
+  Audio_JP (mỗi từ một nút tròn như JP-VN, bấm nghe lại). Âm của mỗi ô bọc
   trong `<span data-nid>` như dòng Note_: mẫu thẻ tô nút phát theo màu ô (màu âm, đỏ nhạt / cam của ô đặc biệt).
   Giữa hai âm liền nhau: **tiếng ngắt** `_kj_ngat.wav` (1 giây; add-on tự ghi vào media; mẫu thẻ ẩn nút của nó) để
   Anki tự phát ngắt từng từ.
