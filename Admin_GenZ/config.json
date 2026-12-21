@@ -52,6 +52,12 @@
             "長文"
         ],
         "kanji_deck": "JP_KJ",
+        "gom_deck": [
+            [
+                "VN_JP",
+                "JP_LS"
+            ]
+        ],
         "tag_cau_don": [
             "漢字",
             "語彙"

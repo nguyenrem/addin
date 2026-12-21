@@ -31,7 +31,7 @@ from aqt.theme import theme_manager
 from aqt.utils import restoreGeom, saveGeom, tooltip
 
 from .. import chung
-from .hop_thoai_chung import cot_keo_duoc, deck_cha, doc_ten_bo_loc, du_ba_nut, luu_cot
+from .hop_thoai_chung import cot_keo_duoc, deck_cha, doc_ten_bo_loc, du_ba_nut, gom_trong, luu_cot
 from .nhom_cau import DON, GHEP, KANJI, NhomCau, cap_nhat
 
 # nhiệm vụ trong tên bộ thẻ lọc (ten_bo_loc) -> tab tạo ra nó
@@ -222,8 +222,8 @@ class HopThoaiXoaBoLoc(QDialog):
             if chung.con_song(self):
                 self._nap()
 
-        # bộ thẻ lọc: Anki trả thẻ về deck gốc rồi xoá bộ (không xoá thẻ)
-        CollectionOp(self, lambda col: col.decks.remove(dids)).success(xong).run_in_background()
+        # bộ thẻ lọc: Anki trả thẻ về deck gốc rồi xoá bộ (không xoá thẻ); deck gom (VN+LS) không còn bộ nào: xoá luôn
+        CollectionOp(self, lambda col: col.decks.remove(dids + gom_trong(col, dids))).success(xong).run_in_background()
 
     def done(self, r):
         luu_cot(self.bang, "xoa_bo_loc")

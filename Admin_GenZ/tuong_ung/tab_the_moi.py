@@ -60,10 +60,12 @@ from .hop_thoai_chung import (
     MOI_LOAI,
     cac_loai,
     cot_keo_duoc,
+    deck_gom,
     luu_cot,
     so_the_doi,
     tao_nhieu_bo_loc,
     ten_bo_loc,
+    ten_gom,
     ten_loai,
 )
 from .dan_kanji import DanKanji
@@ -1011,10 +1013,13 @@ class BangChon(QWidget):
         nhóm câu một bộ gồm mọi thẻ từ. Thẻ kanji (kj, như _kanji): mỗi loại kanji một bộ riêng, sau các bộ thẻ từ (nhóm
         nhom_cau.KANJI, phần nhóm rỗng). Tên loại (đầu tên bộ thẻ lọc): các loại sẽ lấy (đang hiện + loại kèm) của ô
         tách, vd "VN+LS" cả khi bộ chỉ có thẻ VN_JP, để các nhóm câu của một lần tạo cùng tên (nhom_cau.cap_nhat ghép
-        thành một họ); bộ thẻ kanji: JP-KJ_1 (KanjiKem.ngan; Build xong tự thêm bộ đôi JP-KJ_2)."""
+        thành một họ), kèm deck gom ở đầu (deck_gom, vd "VN+LS::VN"); bộ thẻ kanji: JP-KJ_1 (KanjiKem.ngan; Build xong
+        tự thêm bộ đôi JP-KJ_2)."""
         bo, lay = [], set(self.hien) | set(self._dich_kem())
+        tach = self.tach() if self.tach else None
+        gom = deck_gom(tach, self.loai)
         for nc in self.nhom_cau.cac_nhom() if self.nhom_cau is not None else [None]:
-            for cac in (self.tach() if self.tach else None) or [self.loai]:
+            for cac in tach or [self.loai]:
                 phan = [
                     (tag, [cid for cid in ds if loai_cua.get(cid) in cac and self.nc_cua.get(cid) == nc])
                     for tag, ds in chon
@@ -1022,15 +1027,15 @@ class BangChon(QWidget):
                 phan = [(tag, ds) for tag, ds in phan if ds]
                 if phan:
                     ten = ten_loai(set(cac) & lay, self.loai) or self._ten_loai_bo(phan, loai_cua)
-                    bo.append((nc, phan, [], ten))
+                    bo.append((nc, phan, [], ten_gom(gom, cac, ten)))
         return bo + [(KANJI, [], [(k, t)], k.ngan) for k, _, t, _ in kj if t]
 
     def _chu_bo(self, bo):
         """Số thẻ từng bộ (_bo), gom theo nhóm câu: "đơn: <b>JP 50</b>, <b>VN+LS 80</b> · ghép: <b>JP 20</b> ·
-        <b>JP-KJ_1 75</b>, <b>JP-KJ_2 75</b>" (bộ thẻ kanji: phần nhóm rỗng, rồi bộ đôi của nó)."""
+        <b>JP-KJ_1 75</b>, <b>JP-KJ_2 75</b>" (bộ thẻ kanji: phần nhóm rỗng, rồi bộ đôi của nó; bỏ deck gom ở đầu)."""
         gom = []  # [(nhóm câu, [chữ từng bộ])], các bộ liền nhau cùng nhóm câu
         for nc, p, kj_bo, ten in bo:
-            chu = f"{ten} {sum(len(ds) for _, ds in p) + sum(len(t) for _, t in kj_bo)}"
+            chu = f"{ten.rsplit('::', 1)[-1]} {sum(len(ds) for _, ds in p) + sum(len(t) for _, t in kj_bo)}"
             if kj_bo:
                 chu = [chu, f"{KJ_2} {so_the_doi([c for _, t in kj_bo for c in t])}"]
             chu = chu if isinstance(chu, list) else [chu]
@@ -1113,7 +1118,8 @@ class BangChon(QWidget):
         self.luu()
         kj = self._kanji(lay)
         # mỗi bộ một tên: <loại của bộ (_bo)>_<nhiệm vụ>_<giờ>, vd JP_VN | VN_JP + JP_LS | JP_KJ: "JP_Mới_08:30",
-        # "VN+LS_Mới_08:30", "JP-KJ_1_Mới_08:30" (Build xong tự thêm bộ đôi "JP-KJ_2_Mới_08:30"); bộ thẻ từ nằm trong
+        # "VN+LS_Mới_08:30", "JP-KJ_1_Mới_08:30" (Build xong tự thêm bộ đôi "JP-KJ_2_Mới_08:30"); JP_VN | VN_JP | JP_LS:
+        # "JP_Mới_08:30", "VN+LS::VN_Mới_08:30", "VN+LS::LS_Mới_08:30" (deck_gom); bộ thẻ từ nằm trong
         # deck chứa nhóm câu của nó, bộ thẻ kanji trong deck chứa kanji, vd "漢字_語彙::JP_Mới_08:30",
         # "長文::JP_Mới_08:30", "JP_KJ::JP-KJ_1_Mới_08:30"
         kieu = self.dien_kj() if self.dien_kj else "khong"

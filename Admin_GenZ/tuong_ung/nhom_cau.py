@@ -33,7 +33,7 @@ from aqt.utils import askUser, tooltip
 
 from .. import chung
 
-from .hop_thoai_chung import KJ_1, LOAI_KJ, cac_loai, deck_cha, doc_ten_bo_loc, ten_chuan
+from .hop_thoai_chung import KJ_1, LOAI_KJ, cac_loai, deck_cha, doc_ten_bo_loc, gom_trong, ten_cac_gom, ten_chuan
 
 DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), thẻ kanji; None = thẻ khác
 TEN_NGAN = {DON: "đơn", GHEP: "ghép"}
@@ -304,10 +304,12 @@ def _chua(nc):
 
 def _cac_bo_loc(nc):
     """(tiền tố deck_bo_loc, [_Bo]) các bộ thẻ lọc add-on đã tạo: tên kiểu add-on đặt (mới hoặc cũ), nằm thẳng trong
-    deck_bo_loc hoặc trong một deck chứa (hiện tại hoặc kiểu cũ). Bộ tên khác, bộ nằm sâu hơn: để yên."""
+    deck_bo_loc hoặc trong một deck chứa (hiện tại hoặc kiểu cũ), có thể qua một deck gom (hop_thoai_chung.deck_gom,
+    vd "漢字_語彙::VN+LS::VN_Mới_08:30": tên lá kèm deck gom "VN+LS::VN_Mới_08:30", các nhóm câu cùng tên đó một họ).
+    Bộ tên khác, bộ nằm sâu hơn: để yên."""
     cha = deck_cha()
     tien_to = f"{cha}::" if cha else ""
-    chua = _chua(nc)
+    chua, gom = _chua(nc), {t.casefold() for t in ten_cac_gom()}
     kq = []
     for d in mw.col.decks.all_names_and_ids(include_filtered=True):
         if not mw.col.decks.is_filtered(d.id):
@@ -318,15 +320,18 @@ def _cac_bo_loc(nc):
                 continue
             ten = ten[len(tien_to):]
         phan = ten.split("::")
-        if len(phan) == 2 and phan[0].casefold() in chua:
-            nhom = chua[phan[0].casefold()]
-        elif len(phan) == 1:
+        cha_gom = phan[-2] if len(phan) > 1 and phan[-2].casefold() in gom else ""
+        dau = phan[: -2 if cha_gom else -1]
+        if len(dau) == 1 and dau[0].casefold() in chua:
+            nhom = chua[dau[0].casefold()]
+        elif not dau:
             nhom = None
         else:
             continue
         doc = doc_ten_bo_loc(phan[-1])
         if doc is not None:
-            kq.append(_Bo(d.id, d.name, nhom, ten_chuan(phan[-1]), doc[0]))
+            la = ten_chuan(phan[-1])
+            kq.append(_Bo(d.id, d.name, nhom, f"{cha_gom}::{la}" if cha_gom else la, doc[0]))
     return tien_to, kq
 
 
@@ -445,7 +450,8 @@ def lam(col, tien_to, nc, viec, chua_xoa=()):
     3. đổi tên: bộ vào đúng deck chứa (Anki tự tạo deck chứa chưa có), tên theo quy tắc hiện tại;
     4. mỗi bộ có đổi thẻ: câu tìm = đúng các thẻ của nó (cid:…), dựng lại; nhóm chưa có bộ: tạo bộ cùng tên lá trong
        deck chứa của nhóm, tuỳ chọn (dời lịch, thứ tự, xem trước…) chép từ một bộ cùng họ;
-    5. deck chứa kiểu cũ đã trống (chua_xoa, xem lại lúc làm): xoá."""
+    5. deck chứa kiểu cũ đã trống (chua_xoa, xem lại lúc làm): xoá.
+    Bộ xoá ở bước 2 là deck con cuối cùng của một deck gom (VN+LS) không có thẻ: xoá luôn deck gom đó."""
     pos = col.add_custom_undo_entry("Cập nhật nhóm câu")
     mau = {}  # họ -> tuỳ chọn của một bộ trong họ, đọc trước khi xoá bộ
     for v in viec:
@@ -461,7 +467,7 @@ def lam(col, tien_to, nc, viec, chua_xoa=()):
         col.set_deck(ids, DeckId(od))  # set_deck tự gỡ thẻ khỏi bộ lọc, trả lại hạn ôn cũ
     xoa = [DeckId(d) for v in viec for d, _ in v.xoa]
     if xoa:
-        col.decks.remove(xoa)
+        col.decks.remove(xoa + gom_trong(col, xoa))
     for v in viec:
         for did, _, ten in v.doi_ten:
             col.decks.rename(DeckId(did), ten)

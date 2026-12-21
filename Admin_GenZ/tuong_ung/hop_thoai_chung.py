@@ -322,7 +322,8 @@ def du_ba_nut(hop):
 
 def ten_bo_loc(loai, viec):
     """Tên bộ thẻ lọc: <các loại>_<nhiệm vụ>_<giờ tạo>, vd "JP_Mới_08:30", "VN+LS_Tìm_08:30", "JP-KJ_1_Nghe_22:00";
-    loai: tên ngắn các loại trong bộ (ten_loai), "" = bỏ; viec: một trong VIEC."""
+    loai: tên ngắn các loại trong bộ (ten_loai), có thể kèm deck gom ở đầu (ten_gom, vd "VN+LS::VN" ->
+    "VN+LS::VN_Mới_08:30"), "" = bỏ; viec: một trong VIEC."""
     return f"{loai}_{viec}{time.strftime('_%H:%M')}" if loai else f"{viec}{time.strftime('_%H:%M')}"
 
 
@@ -359,6 +360,51 @@ def ten_loai(loai, cac_loai):
         ngan[l] = next((p for p in l.split("_") if p and p not in da_dung), l)
         da_dung.add(ngan[l])
     return "+".join(ngan[l] for l in cac_loai if l in loai)
+
+
+def deck_gom(tach, cac_loai):
+    """Deck gom của các phần tách: {frozenset(phần): tên ngắn nhóm, vd "VN+LS"}. Mỗi nhóm của config gom_deck (mặc
+    định [[VN_JP, JP_LS]]) mà ô tách chia thành ≥ 2 bộ chỉ gồm loại của nhóm (vd JP_VN | VN_JP | JP_LS): các bộ đó nằm
+    chung một deck thường tên nhóm, vd "漢字_語彙::VN+LS::VN_Mới_08:30", "漢字_語彙::VN+LS::LS_Mới_08:30". Nhóm gộp một
+    bộ (VN+LS_Mới_08:30), phần lẫn loại ngoài nhóm (JP_VN + VN_JP | JP_LS): không gom."""
+    kq = {}
+    for nhom in chung.cau_hinh("tuong_ung").get("gom_deck") or []:
+        nhom = {l for l in nhom if l in cac_loai}
+        cham = [frozenset(p) for p in tach or [] if nhom & set(p)]
+        if len(cham) > 1 and all(p <= nhom for p in cham):
+            kq.update(dict.fromkeys(cham, ten_loai(nhom, cac_loai)))
+    return kq
+
+
+def ten_gom(gom, phan, ten):
+    """Tên loại `ten` của bộ phần tách `phan` kèm deck gom (deck_gom) ở đầu, vd "VN+LS::VN"; không gom: giữ nguyên."""
+    cha = gom.get(frozenset(phan))
+    return f"{cha}::{ten}" if cha and ten else ten
+
+
+def ten_cac_gom():
+    """Tên các deck gom có thể có (tên ngắn mỗi nhóm gom_deck), vd {"VN+LS"}."""
+    cac = cac_loai(chung.cau_hinh("tuong_ung"))
+    return {ten_loai(nhom, cac) for nhom in chung.cau_hinh("tuong_ung").get("gom_deck") or []} - {""}
+
+
+def gom_trong(col, xoa):
+    """[DeckId] deck gom (deck thường tên ten_cac_gom, thẳng trong deck_bo_loc hoặc trong một deck chứa) sẽ trống khi
+    xoá các bộ `xoa`: không có thẻ, có deck con và mọi deck con đều trong `xoa`."""
+    cha, ten_gom_ = deck_cha(), {t.casefold() for t in ten_cac_gom()}
+    tien_to, xoa = (f"{cha}::" if cha else "").casefold(), set(xoa)
+    ds = col.decks.all_names_and_ids(include_filtered=True)
+    kq = []
+    for d in ds:
+        ten = d.name.casefold()
+        if not ten.startswith(tien_to) or ten.rsplit("::", 1)[-1] not in ten_gom_:
+            continue
+        if ten[len(tien_to):].count("::") > 1 or col.decks.is_filtered(d.id):
+            continue
+        con = [x.id for x in ds if x.name.casefold().startswith(ten + "::")]
+        if con and all(x in xoa for x in con) and not col.decks.card_count(DeckId(d.id), include_subdecks=False):
+            kq.append(DeckId(d.id))
+    return kq
 
 
 def ten_loai_the(cids, cac_loai):

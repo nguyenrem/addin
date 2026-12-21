@@ -50,12 +50,14 @@ from .hop_thoai_chung import (
     chu_ngay,
     chu_thuan,
     cot_keo_duoc,
+    deck_gom,
     khoang_ngay,
     loai_cua_note,
     luu_cot,
     mo_browser,
     tao_nhieu_bo_loc,
     ten_bo_loc,
+    ten_gom,
     ten_loai,
     tinh_diem,
     vua_tieu_de,
@@ -539,7 +541,8 @@ class TabOnHomNay(QWidget):
 
     def _tao_bo_loc(self):
         """Bộ thẻ lọc của các thẻ khớp điều kiện, tên <các loại thẻ từ>_Nghe_<giờ>, vd "JP_Nghe_22:00", "LS_Nghe_22:00"
-        (tách theo ô tách: mỗi phần một bộ, tên = các loại của phần có thẻ khớp; gộp: "JP+VN+LS_Nghe_22:00"); thẻ kanji
+        (tách theo ô tách: mỗi phần một bộ, tên = các loại của phần có thẻ khớp, VN, LS tách riêng thì chung deck gom
+        "VN+LS::VN_Nghe_22:00", "VN+LS::LS_Nghe_22:00" (deck_gom); gộp: "JP+VN+LS_Nghe_22:00"); thẻ kanji
         (tag_jp_kj) khớp điều kiện thành một bộ riêng trong deck chứa kanji ("JP_KJ::JP-KJ_1_Nghe_22:00", chỉ thẻ JP-KJ_1;
         Build xong tự thêm bộ đôi "JP_KJ::JP-KJ_2_Nghe_22:00"), như các tab khác.
         Chia nhóm câu (nhom_cau): thẻ từ mỗi nhóm câu một bộ trong deck chứa của nhóm (cùng tên lá), thẻ khác (không
@@ -557,6 +560,8 @@ class TabOnHomNay(QWidget):
         loai_cua = {c: loai_note.get(n) for c, n in note_cua.items()}
         # tên mỗi phần: các loại của phần có thẻ khớp (thẻ từ ở mọi nhóm câu), các nhóm câu cùng tên (cap_nhat ghép họ)
         co = {loai_cua.get(c) for c in cids if c in nhom or not nc.bat}
+        tach = self.chon_tach.tach()
+        gom = deck_gom(tach, nc.loai)
         cac_bo = []
         for g in nc.cac_nhom():
             ds = [c for c in cids if nhom.get(c) == g]
@@ -565,8 +570,8 @@ class TabOnHomNay(QWidget):
             if g is None and nc.bat:  # thẻ không phải thẻ từ (vd ngữ pháp): một bộ thẳng trong deck chứa bộ lọc
                 cac_bo.append((f"cid:{','.join(map(str, ds))}", ten_bo_loc("Khác", "Nghe")))
                 continue
-            for p, phan in chia_theo_tach(ds, loai_cua, self.chon_tach.tach() or [nc.loai]):
-                ten = ten_bo_loc(ten_loai([l for l in p if l in co], nc.loai) or "Khác", "Nghe")
+            for p, phan in chia_theo_tach(ds, loai_cua, tach or [nc.loai]):
+                ten = ten_bo_loc(ten_gom(gom, p, ten_loai([l for l in p if l in co], nc.loai) or "Khác"), "Nghe")
                 cac_bo.append((f"cid:{','.join(map(str, phan))}", nc.trong_nhom(g, ten) if g else ten))
         if kj:
             cac_bo.append((f'({dk}) "tag:{kj}"', nc.trong_nhom(KANJI, ten_bo_loc(nc.kj_ngan, "Nghe"))))
