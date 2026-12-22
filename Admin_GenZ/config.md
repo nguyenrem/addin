@@ -151,14 +151,15 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
   - `kj_phu_am` (mặc định `false`): phủ âm, mỗi âm của chữ chưa có ở các từ đang ôn lấy một từ đọc âm đó trước
     (theo cách chọn trên), rồi mới lấy thêm cho đủ số. Có ưu tiên (hai khoá dưới) thì phủ âm trong từng hạng;
   - `kj_uu_tien_he_thong` (mặc định `true`; ô "Ưu tiên từ có VN_JP / JP_LS = 1" của nút `★`; bản trước:
-    `kj_uu_tien_jp_vn`, tự đổi): điều kiện phụ như cờ. Hạng ưu tiên của từ (xét mọi note của từ, học hay chưa):
-    **trong hệ thống và mang cờ đã chọn** (note có trường VN_JP hoặc JP_LS, Sinh thẻ điền `1`; thẻ nào của note đó mang
-    cờ cũng được) > **trong hệ thống** (note mới gắn tag `JP_VN`, chưa bấm Sinh thẻ thì chưa tính) > có thẻ mang cờ đã
-    chọn > từ khác. Lấy hết hạng trước rồi mới tới hạng sau; trong mỗi hạng: phủ âm (nếu bật), rồi theo cách chọn. Từ chưa học
+    `kj_uu_tien_jp_vn`, tự đổi): điều kiện phụ. Nhìn kiểu note từ (`kieu_note_tu`) và trường, không nhìn tag. Hạng ưu
+    tiên của từ (xét mọi note của từ, học hay chưa): **VN_JP hoặc JP_LS = 1 và mang cờ đã chọn** (`kj_uu_tien_co`; thẻ
+    nào của note đó mang cờ cũng được) > **VN_JP hoặc JP_LS = 1** > còn lại (từ có cờ mà không có VN_JP / JP_LS cũng
+    ở đây). Tắt khoá này: chỉ theo cờ, có cờ > còn lại. Lấy hết hạng trước rồi mới tới hạng sau; trong mỗi hạng: phủ âm (nếu bật), rồi theo cách chọn. Từ chưa học
     (chỉ lấy thêm cho đủ) vẫn sau mọi từ đã học, trừ khi có cờ;
   - `kj_uu_tien_co` (mặc định `[]` = tắt; vd `[7]` = cờ tím, `flag:7`; chọn ở menu con "Ưu tiên từ có cờ" của nút
     `★`, được nhiều cờ): điều kiện phụ. Vẫn lọc từ như cũ (các dòng dưới), rồi trong các từ lọc được, từ có thẻ (không
-    suspend) mang một trong các cờ đó lấy trước, theo cách chọn (đứng sau từ trong hệ thống khi bật `kj_uu_tien_he_thong`);
+    suspend) mang một trong các cờ đó lấy trước, theo cách chọn (bật `kj_uu_tien_he_thong`: chỉ tính cờ ở từ có VN_JP /
+    JP_LS = 1);
     sau đó mới tới từ khác (âm của các từ đã lấy tính là đã có khi phủ âm), cho đủ. Không thêm từ nào ngoài các từ
     lọc được (vd từ chưa học có cờ vẫn không lấy). Tên cờ trên nút: tên riêng đặt trong Anki (Browser > Flag > Rename), không có thì đỏ / cam / xanh lá / xanh dương / hồng /
     ngọc / tím;

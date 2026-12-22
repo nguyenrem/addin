@@ -353,12 +353,13 @@ class LienQuan(QPushButton):
         self.o_phu_am.setCheckable(True)
         qconnect(self.o_phu_am.triggered, lambda b: self._dat("kj_phu_am", b))
         menu.addSeparator()
-        self.o_he = menu.addAction("Ưu tiên từ có VN_JP / JP_LS = 1 (trước từ có cờ; có cờ: trước nhất)")
+        self.o_he = menu.addAction("Ưu tiên từ có VN_JP / JP_LS = 1 (có thêm cờ đã chọn: trước nhất)")
         self.o_he.setCheckable(True)
-        self.o_he.setToolTip("Từ trong hệ thống: note có trường VN_JP hoặc JP_LS (Sinh thẻ điền 1), học hay chưa. Thứ "
-                             "tự: trong hệ thống và có cờ (thẻ nào của note mang cờ cũng được) > trong hệ thống > có thẻ "
-                             "mang cờ > từ khác; trong mỗi hạng: phủ âm, rồi theo cách chọn. Từ chưa học (chỉ lấy thêm "
-                             "cho đủ) vẫn sau mọi từ đã học")
+        self.o_he.setToolTip("Note kiểu từ có trường VN_JP hoặc JP_LS = 1 (Sinh thẻ điền), học hay chưa. Thứ tự: có "
+                             "VN_JP / JP_LS và mang cờ đã chọn (thẻ nào của note mang cờ cũng được) > có VN_JP / JP_LS "
+                             "> còn lại (từ có cờ mà không có VN_JP / JP_LS cũng ở đây); trong mỗi hạng: phủ âm, rồi "
+                             "theo cách chọn. Từ chưa học (chỉ lấy thêm cho đủ) vẫn sau mọi từ đã học. Tắt ô này: "
+                             "chỉ theo cờ (có cờ > còn lại)")
         qconnect(self.o_he.triggered, lambda b: self._dat("kj_uu_tien_he_thong", b))
         self.menu_co = menu.addMenu("Ưu tiên từ có cờ")
         self.menu_co.setToolTipsVisible(True)
@@ -366,7 +367,8 @@ class LienQuan(QPushButton):
         for i in range(1, 8):
             a = self.menu_co.addAction("")
             a.setCheckable(True)
-            a.setToolTip(f"Trong các từ lọc được (như cũ), từ có thẻ mang cờ này (flag:{i}) lấy trước")
+            a.setToolTip(f"Từ có VN_JP / JP_LS = 1 mà có thẻ mang cờ này (flag:{i}) lấy trước nhất (tắt ô VN_JP / "
+                         "JP_LS: mọi từ có cờ lấy trước)")
             bieu_tuong = _bieu_tuong_co(i)
             if bieu_tuong is not None:
                 a.setIcon(bieu_tuong)
@@ -386,8 +388,8 @@ class LienQuan(QPushButton):
             "nhiên (đổi mỗi lần điền); xoay vòng (các từ tiếp sau lần trước, theo số lần ôn, hết thì quay lại); quên "
             "nhiều nhất (bấm Again nhiều nhất)\n"
             "• Phủ âm: mỗi âm của chữ (âm trong từ đang ôn đã có thì thôi) lấy một từ trước\n"
-            "• Ưu tiên (điều kiện phụ: trong các từ lọc được như trên): từ có VN_JP / JP_LS = 1 mang cờ đã chọn > từ "
-            "có VN_JP / JP_LS = 1 (note trong hệ thống) > từ có thẻ mang cờ đã chọn (vd flag:7) > từ khác. Lấy hết "
+            "• Ưu tiên (điều kiện phụ: trong các từ lọc được như trên): từ có VN_JP / JP_LS = 1 mang cờ đã chọn (vd "
+            "flag:7) > từ có VN_JP / JP_LS = 1 > còn lại (tắt ô VN_JP / JP_LS: có cờ > còn lại). Lấy hết "
             "hạng trước rồi mới tới hạng sau; trong mỗi hạng: phủ âm, rồi theo cách chọn\n"
             "Không lấy từ chưa học lần nào, trừ chữ không có từ đang ôn (bộ JP_KJ từ danh sách): thiếu thì thêm, và "
             "nhóm này luôn có (tắt: 5 từ). Câu dài chỉ lấy vế có chữ. Chung cho cả 2 tab."

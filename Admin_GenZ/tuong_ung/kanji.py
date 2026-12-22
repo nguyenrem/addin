@@ -590,33 +590,31 @@ def _tu_chua_hoc(k, tt, ch, cat):
     return _nhom_tu(k, tt, ch, cat, k._moi.get(ch, ()))
 
 
-def _hang(tang, uu_tien=(), he=()):
-    """Hạng ưu tiên của các từ trong các tầng ứng viên (như _lien_quan): {khoá từ: hạng}; {} = không ưu tiên. Xét mọi
-    note của từ ở mọi tầng (học hay chưa): 0 = có note trong hệ thống mang cờ ưu tiên (cùng một note: thẻ nào của note
-    mang cờ cũng được); 1 = có note trong hệ thống (`he`: nid note có VN_JP / JP_LS, nids_he_thong); 2 = có note mang
-    cờ ưu tiên (`uu_tien`: nid note có thẻ mang cờ, nids_co); 3 = còn lại. Từ chỉ có ở tầng sau (t >= 1, vd chưa học,
-    lấy thêm cho đủ) mà không có cờ: 2 + 2t nếu có note trong hệ thống, không thì 3 + 2t: vẫn sau mọi từ của tầng
-    trước."""
-    if not uu_tien and not he:
-        return {}
+def _dau(tang, uu_tien=(), he=()):
+    """Dấu ưu tiên của các từ trong các tầng ứng viên (như _lien_quan): {khoá từ: (tầng đầu tiên có từ, có cờ, trong
+    hệ thống)}, xét mọi note của từ ở mọi tầng (học hay chưa). Trong hệ thống: có note trong `he` (nid note từ có
+    VN_JP / JP_LS, nids_he_thong). Có cờ: có note trong hệ thống mang cờ ưu tiên (`uu_tien`: nid note có thẻ mang cờ,
+    nids_co; thẻ nào của note mang cờ cũng được), note ngoài hệ thống có cờ không tính; `he` trống (tắt ưu tiên hệ
+    thống): có note mang cờ."""
     tang_cua, gop = {}, {}
     for t, nhom in enumerate(tang):
         for khoa, g in nhom.items():
             tang_cua.setdefault(khoa, t)
             gop.setdefault(khoa, []).extend(x[1] for x in g[2])
-    hang = {}
+    dau = {}
     for khoa, nids in gop.items():
         trong = [n for n in nids if n in he]
-        t = tang_cua[khoa]
-        if any(n in uu_tien for n in trong):
-            hang[khoa] = 0
-        elif trong and t == 0:
-            hang[khoa] = 1
-        elif any(n in uu_tien for n in nids):
-            hang[khoa] = 2
-        else:
-            hang[khoa] = 2 + 2 * t if trong else 3 + 2 * t
-    return hang
+        dau[khoa] = (tang_cua[khoa], any(n in uu_tien for n in (trong if he else nids)), bool(trong))
+    return dau
+
+
+def _hang(tang, uu_tien=(), he=()):
+    """Hạng ưu tiên của các từ trong các tầng ứng viên (như _lien_quan): {khoá từ: hạng}; {} = không ưu tiên. Theo
+    _dau: 0 = có cờ (trong hệ thống mang cờ); 1 = trong hệ thống; 2 = còn lại. Từ chỉ có ở tầng sau (t >= 1, vd chưa
+    học, lấy thêm cho đủ) mà không có cờ: 1 + 2t nếu trong hệ thống, không thì 2 + 2t: vẫn sau mọi từ của tầng trước."""
+    if not uu_tien and not he:
+        return {}
+    return {khoa: 0 if co else (1 if trong else 2) + 2 * t for khoa, (t, co, trong) in _dau(tang, uu_tien, he).items()}
 
 
 def _lien_quan(tang, bo, so, cach="on_nhieu", am_cua=None, da_co=(), cu=(), uu_tien=(), he=()):
@@ -626,11 +624,12 @@ def _lien_quan(tang, bo, so, cach="on_nhieu", am_cua=None, da_co=(), cu=(), uu_t
     (LIEN_QUAN): on_nhieu = ôn nhiều nhất; quen_nhieu = bấm Again nhiều nhất (rồi ôn nhiều); ngau_nhien = xáo trộn,
     đổi mỗi lần gọi; xoay_vong = như on_nhieu, bắt đầu ngay sau từ cuối cùng (theo thứ tự đó) của lần trước (`cu`: nid
     các note của nhóm liên quan cũ), hết thì quay lại đầu. Bằng nhau thì từ có trước (note tạo trước). Ưu tiên (điều
-    kiện phụ: không thêm từ ngoài các tầng), theo hạng (_hang): trong hệ thống có cờ > trong hệ thống (VN_JP / JP_LS)
-    > có thẻ mang cờ > còn lại (từ chỉ có ở tầng sau vẫn sau mọi từ tầng trước, trừ khi có cờ). uu_tien: nid các note
-    có cờ ưu tiên (kj_uu_tien_co); he: nid các note trong hệ thống (kj_uu_tien_he_thong). Lấy hết hạng trước rồi mới tới hạng sau; trong mỗi hạng theo thứ tự trên. am_cua(nhóm) -> các
-    âm của chữ trong từ: có thì phủ âm trong mỗi hạng: mỗi âm chưa có (tính cả các âm `da_co` của nhóm đang ôn, của
-    các từ đã lấy ở hạng trước) lấy một từ trước, rồi mới lấy thêm từ cùng hạng.
+    kiện phụ: không thêm từ ngoài các tầng), theo hạng (_hang): VN_JP / JP_LS có cờ > VN_JP / JP_LS (note trong hệ
+    thống) > còn lại (từ chỉ có ở tầng sau vẫn sau mọi từ tầng trước, trừ khi có cờ). uu_tien: nid các note có cờ ưu
+    tiên (kj_uu_tien_co); he: nid các note trong hệ thống (kj_uu_tien_he_thong; trống: chỉ cờ: có cờ > còn lại). Lấy
+    hết hạng trước rồi mới tới hạng sau; trong mỗi hạng theo thứ tự trên. am_cua(nhóm) -> các âm của chữ trong từ:
+    có thì phủ âm trong mỗi hạng: mỗi âm chưa có (tính cả các âm `da_co` của nhóm đang ôn, của các từ đã lấy ở hạng
+    trước) lấy một từ trước, rồi mới lấy thêm từ cùng hạng.
     Trả (Expression từng note, nid từng note: một từ nhiều note thì lặp lại, khoi_note gộp một dòng, note ôn nhiều nhất
     đứng đầu; số từ; số câu dài đã cắt)."""
     hang = _hang(tang, uu_tien, he)
@@ -772,8 +771,8 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
         if so and not nids1 and len(da_hoc) < so:
             tang.append(_tu_chua_hoc(k, tt, ch, ve_co_chu))
         elif so and (uu_tien or trong_he):
-            # cờ / note trong hệ thống ở note chưa học của một từ đã học (vd note khác của cùng từ chưa ôn): từ đó vẫn tính. Tầng này
-            # chỉ có từ đã ở tầng đã học, _lien_quan bỏ trùng nên không thêm từ nào (chỉ để xếp hạng)
+            # cờ / note trong hệ thống ở note chưa học của một từ đã học (vd note khác của cùng từ chưa ôn): từ đó vẫn
+            # tính. Tầng này chỉ có từ đã ở tầng đã học, _lien_quan bỏ trùng nên không thêm từ nào (chỉ để xếp hạng)
             co_moi = {khoa: g for khoa, g in _tu_chua_hoc(k, tt, ch, ve_co_chu).items()
                       if khoa in da_hoc and any(x[1] in uu_tien or x[1] in trong_he for x in g[2])}
             if co_moi:
@@ -787,10 +786,10 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
         tu2, nids2, so2, cat2 = (_lien_quan(tang, {tt.khoa_tu(e) for e in tu1}, so, cach, am_cua, da_co, cu, uu_tien,
                                             trong_he) if so else ([], [], 0, 0))
         if (uu_tien or trong_he) and so2:  # từ ưu tiên đã lấy: note nào của từ cũng tính (như _lien_quan)
-            hang = _hang(tang, uu_tien, trong_he)
-            lay = [hang.get(khoa, 3) for khoa in {tt.khoa_tu(e) for e in tu2}]
-            so_co += sum(h in (0, 2) for h in lay)
-            so_he += sum(h in (0, 1) or (h > 3 and h % 2 == 0) for h in lay)
+            dau = _dau(tang, uu_tien, trong_he)
+            lay = [dau[khoa] for khoa in {tt.khoa_tu(e) for e in tu2} if khoa in dau]
+            so_co += sum(co for _, co, _ in lay)
+            so_he += sum(trong for _, _, trong in lay)
         if not nids1:
             rieng += 1
             chua_hoc += sum(1 for khoa in dict.fromkeys(tt.khoa_tu(e) for e in tu2) if khoa not in da_hoc)
@@ -870,7 +869,9 @@ def xem_truoc(kh):
     if kh.so_am:
         dong.append(f"♪ Audio_JP / Audio_VN sẽ đổi: {kh.so_am} note kanji (âm thanh các từ đang ôn, theo thứ tự ô)")
     if kh.so_nhieu or kh.rieng:
-        uu = ["VN_JP / JP_LS trước"] * kh.he + [f"cờ {'+'.join(map(ten_co, kh.co))} trước"] * bool(kh.co)
+        cac_co = "+".join(map(ten_co, kh.co))
+        uu = (["VN_JP / JP_LS trước" + (f" (cờ {cac_co}: trước nhất)" if cac_co else "")] if kh.he
+              else [f"cờ {cac_co} trước"] * bool(cac_co))
         cach = ", ".join([next(n for khoa, n, _ in LIEN_QUAN if khoa == kh.cach), *uu] + ["phủ âm"] * kh.phu_am)
         so = [f"{kh.so_he} từ VN_JP / JP_LS"] * kh.he + [f"{kh.so_co} từ có cờ"] * bool(kh.co)
         co = f" ({', '.join(so)})" if so else ""
