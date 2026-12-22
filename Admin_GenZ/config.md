@@ -393,7 +393,7 @@ hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: import vào **kieu_not
   note đủ loại có thẻ cùng loại, cùng deck (vd JP_VN ở `N2-N3` -> VN_JP vào `N2-N3`, JP_LS vào `Japanese_LS`); không
   có note nào như thế thì deck nhiều thẻ nhất của loại đó. Vài thẻ lạc deck không làm đổi kết quả. Thẻ đang trong bộ
   thẻ lọc tính theo deck gốc. Cột "Sẽ thêm → deck" ghi trước deck của từng thẻ.
-- Không sinh, chỉ báo (bấm để xem trong Browser): note kiểu khác mang tag loại (vd nhập nhầm vào `Japanese_VN-JP`;
+- Không sinh, chỉ báo (bấm để xem trong Browser): note kiểu khác mang tag loại (vd nhập nhầm vào kiểu note khác;
   nhập lại vào **kieu_note_tu** thì sinh được).
 - Chữ kanji trong **truong_tu** của mọi câu chưa có note JP_KJ: thêm bằng phần Thẻ kanji (Japan = chữ, deck, tag
   theo config phần `kanji`; chữ trong `bo_qua` của phần đó không thêm). Expression đề xuất theo âm KANJIDIC2 (âm

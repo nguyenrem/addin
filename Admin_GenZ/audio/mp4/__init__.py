@@ -1,5 +1,5 @@
 """Không tự phát video ở mặt chọn của các kiểu note / loại thẻ chọn (mặc định: hai mặt thẻ JP_VN, VN_JP của
-Japanese_JP-VN, và Japanese_VN-JP). Mục config: "Kiểu note" (mọi loại thẻ) hoặc "Kiểu note::Loại thẻ".
+Japanese_JP-VN). Mục config: "Kiểu note" (mọi loại thẻ) hoặc "Kiểu note::Loại thẻ".
 
 Anki tự phát mọi thẻ [sound:] trên mặt thẻ, kể cả video; template không chặn được. Phần này bỏ video khỏi danh sách
 tự phát qua hook av_player_will_play_tags. Bấm nút phát hoặc phím R vẫn phát được: hook này không chạy khi phát lại.

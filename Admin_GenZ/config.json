@@ -227,8 +227,7 @@
         "kieu_note": [
             {
                 "ten": [
-                    "Japanese_JP-VN",
-                    "Japanese_VN-JP"
+                    "Japanese_JP-VN"
                 ],
                 "tien_to": "JP",
                 "truong": [
@@ -400,8 +399,7 @@
     "mp4": {
         "kieu_note": [
             "Japanese_JP-VN::JP_VN",
-            "Japanese_JP-VN::VN_JP",
-            "Japanese_VN-JP"
+            "Japanese_JP-VN::VN_JP"
         ],
         "mat": [
             "truoc",
