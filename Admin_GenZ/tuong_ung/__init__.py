@@ -71,9 +71,13 @@ def _doi_ten_cu(conf):
     cũ của tab Tạo thẻ mới (moi_loai) nay là ô "Từ thẻ" (moi_goc): đúng một loại thì loại đó, không thì Mọi loại; tab
     Tìm theo điểm đã gộp vào Tìm tương ứng (hàng điểm, khoá tim_diem_…): bỏ các khoá diem_… của nó; ô Đã ôn / Bấm của
     bản trước đổi lại thành điều kiện (_hang_loc_sang_dk); khoá của bản trước khi gộp ba kiểu note từ (truong_ghep: ghép
-    cặp giữa các note; sinh_the_bo_tag: tag không chép sang note mới) đã bỏ."""
+    cặp giữa các note; sinh_the_bo_tag: tag không chép sang note mới) đã bỏ; kj_uu_tien_jp_vn (ưu tiên từ có thẻ JP_VN)
+    nay là kj_uu_tien_he_thong (ưu tiên từ có VN_JP / JP_LS)."""
     for k in ("moi_so_luong_suspend", "truong_ghep", "sinh_the_bo_tag"):
         conf.pop(k, None)
+    cu = conf.pop("kj_uu_tien_jp_vn", None)
+    if cu is not None:
+        conf["kj_uu_tien_he_thong"] = bool(cu)
     for k in [k for k in conf if k.startswith("diem_")]:
         del conf[k]
     _hang_loc_sang_dk(conf)

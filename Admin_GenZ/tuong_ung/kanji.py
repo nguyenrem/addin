@@ -20,7 +20,7 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
 - Note_ = Expression của các từ có chữ đó (câu: đoạn ngắn quanh chữ, theo_tu.ve_co_chu), mỗi từ một dòng, trong khối
   <div class="kj-tu">; sau đó khối thứ hai
   <div class="kj-tu kj-tu-nhieu"> = nhóm liên quan: các từ khác có chữ đó đã học trong cả bộ sưu tập (số từ: config
-  kj_hoc_nhieu; cách chọn: kj_lien_quan, kj_phu_am, kj_uu_tien_jp_vn, kj_uu_tien_co; ô "★" cạnh ô ✎ KJ; xem
+  kj_hoc_nhieu; cách chọn: kj_lien_quan, kj_phu_am, kj_uu_tien_he_thong, kj_uu_tien_co; ô "★" cạnh ô ✎ KJ; xem
   _lien_quan). Mẫu thẻ hiện hai khối thành
   hai nhóm ngăn bằng vạch kẻ. Chữ không có từ đang ôn (bộ JP_KJ dán danh sách / chọn trong Browser): không có khối đầu,
   nhóm liên quan vẫn có (thiếu từ đã học thì thêm từ chưa học), âm của nó là âm chính của Expression. Mỗi dòng
@@ -55,7 +55,7 @@ from aqt.utils import tooltip
 
 from .. import chung
 from .hop_thoai_chung import KJ_1, cac_loai
-from .loai import kieu_tu, loai_cua_the, tim_loai
+from .loai import dk_he_thong, kieu_tu, loai_cua_the
 from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
 from .tieng_ngat import khoa as tieng_ngat
 
@@ -134,9 +134,10 @@ def co_uu_tien(c):
     return sorted(ra)
 
 
-def loai_uu_tien(c):
-    """config kj_uu_tien_jp_vn (mặc định bật) -> loại ưu tiên của nhóm liên quan (tag_jp_vn, vd JP_VN); "" = tắt."""
-    return (c.get("tag_jp_vn") or "").strip() if c.get("kj_uu_tien_jp_vn", True) else ""
+def uu_tien_he_thong(c):
+    """config kj_uu_tien_he_thong (mặc định bật): nhóm liên quan ưu tiên từ trong hệ thống (note từ có VN_JP / JP_LS,
+    vd = 1; loai.dk_he_thong)."""
+    return bool(c.get("kj_uu_tien_he_thong", True))
 
 
 def ten_co(i):
@@ -233,7 +234,7 @@ class KanjiKem:
     thẻ / note từ. Đọc note một lần rồi nhớ; gọi lam_moi trước mỗi lần đếm / tìm để đọc lại."""
 
     def __init__(self, c, khoa_kj="tag_jp_kj"):
-        # đọc kj_hoc_nhieu, kj_lien_quan, kj_phu_am, kj_uu_tien_jp_vn, kj_uu_tien_co lúc dùng (nút "★" sửa thẳng vào
+        # đọc kj_hoc_nhieu, kj_lien_quan, kj_phu_am, kj_uu_tien_he_thong, kj_uu_tien_co lúc dùng (nút "★" sửa thẳng vào
         # dict này)
         self.c = c
         self.kj = (c.get(khoa_kj) or "").strip()  # tag thẻ kanji, vd JP_KJ
@@ -274,8 +275,7 @@ class KanjiKem:
         self._quen = {}  # nid note từ đã học -> số lần bấm Again
         self._moi = None  # {chữ: [nid note từ chưa học lần nào]}; None = chưa đọc (xem _doc_moi)
         self._co = {}  # (các cờ) -> {nid note từ có thẻ mang một trong các cờ đó} (nids_co)
-        self._loai = {}  # loại -> {nid note có thẻ loại đó} (nids_loai)
-        self._loai_co = {}  # (loại, các cờ) -> {nid note có thẻ loại đó mang một trong các cờ} (nids_loai_co)
+        self._he = None  # {nid note từ trong hệ thống} (nids_he_thong); None = chưa đọc
 
     def _doc_kanji(self):
         """Đọc mọi note kanji: chữ của từng note, rồi thẻ chính (JP-KJ_1, ord 0) không suspend/bury của chúng."""
@@ -391,21 +391,11 @@ class KanjiKem:
             ) if n not in self._chu_note} if khoa else set()
         return self._co[khoa]
 
-    def nids_loai(self, loai):
-        """nid các note có thẻ loại `loai` (vd JP_VN: note trong hệ thống, loai.tim_loai); set() nếu loại trống."""
-        if loai not in self._loai:
-            self._loai[loai] = set(mw.col.find_notes(tim_loai(loai, self.c))) if loai else set()
-        return self._loai[loai]
-
-    def nids_loai_co(self, loai, cac_co):
-        """nid các note có thẻ loại `loai` không suspend mang một trong các cờ `cac_co` (1..7); set() nếu loại / cờ
-        trống."""
-        khoa = (loai, tuple(sorted(cac_co)))
-        if khoa not in self._loai_co:
-            co = " OR ".join(f"flag:{i}" for i in khoa[1])
-            self._loai_co[khoa] = set(mw.col.find_notes(f"{tim_loai(loai, self.c)} -is:suspended ({co})")) \
-                if loai and co else set()
-        return self._loai_co[khoa]
+    def nids_he_thong(self):
+        """nid các note từ trong hệ thống (VN_JP hoặc JP_LS có dữ liệu; loai.dk_he_thong)."""
+        if self._he is None:
+            self._he = set(mw.col.find_notes(dk_he_thong(self.c)))
+        return self._he
 
     def nids_tu(self, cids):
         """nid các note từ của các thẻ từ `cids`, theo thứ tự, không trùng."""
@@ -600,14 +590,14 @@ def _tu_chua_hoc(k, tt, ch, cat):
     return _nhom_tu(k, tt, ch, cat, k._moi.get(ch, ()))
 
 
-def _hang(tang, uu_tien=(), loai_uu=(), loai_co=None):
+def _hang(tang, uu_tien=(), he=()):
     """Hạng ưu tiên của các từ trong các tầng ứng viên (như _lien_quan): {khoá từ: hạng}; {} = không ưu tiên. Xét mọi
-    note của từ ở mọi tầng (học hay chưa): 0 = có thẻ loại ưu tiên mang cờ ưu tiên (`loai_co`: nid note có thẻ JP_VN
-    mang cờ; None = note loại ưu tiên có thẻ mang cờ); 1 = có note loại ưu tiên (`loai_uu`: nid note có thẻ JP_VN,
-    note trong hệ thống: đủ bộ JP_VN / VN_JP / JP_LS); 2 = có note mang cờ ưu tiên (`uu_tien`: nid note có thẻ mang
-    cờ); 3 = còn lại. Từ chỉ có ở tầng sau (t >= 1, vd chưa học, lấy thêm cho đủ) mà không có cờ: 2 + 2t nếu có
-    note loại ưu tiên, không thì 3 + 2t: vẫn sau mọi từ của tầng trước."""
-    if not uu_tien and not loai_uu:
+    note của từ ở mọi tầng (học hay chưa): 0 = có note trong hệ thống mang cờ ưu tiên (cùng một note: thẻ nào của note
+    mang cờ cũng được); 1 = có note trong hệ thống (`he`: nid note có VN_JP / JP_LS, nids_he_thong); 2 = có note mang
+    cờ ưu tiên (`uu_tien`: nid note có thẻ mang cờ, nids_co); 3 = còn lại. Từ chỉ có ở tầng sau (t >= 1, vd chưa học,
+    lấy thêm cho đủ) mà không có cờ: 2 + 2t nếu có note trong hệ thống, không thì 3 + 2t: vẫn sau mọi từ của tầng
+    trước."""
+    if not uu_tien and not he:
         return {}
     tang_cua, gop = {}, {}
     for t, nhom in enumerate(tang):
@@ -616,35 +606,34 @@ def _hang(tang, uu_tien=(), loai_uu=(), loai_co=None):
             gop.setdefault(khoa, []).extend(x[1] for x in g[2])
     hang = {}
     for khoa, nids in gop.items():
-        loai = [n for n in nids if n in loai_uu]
+        trong = [n for n in nids if n in he]
         t = tang_cua[khoa]
-        if any(n in loai_co for n in nids) if loai_co is not None else any(n in uu_tien for n in loai):
+        if any(n in uu_tien for n in trong):
             hang[khoa] = 0
-        elif loai and t == 0:
+        elif trong and t == 0:
             hang[khoa] = 1
         elif any(n in uu_tien for n in nids):
             hang[khoa] = 2
         else:
-            hang[khoa] = 2 + 2 * t if loai else 3 + 2 * t
+            hang[khoa] = 2 + 2 * t if trong else 3 + 2 * t
     return hang
 
 
-def _lien_quan(tang, bo, so, cach="on_nhieu", am_cua=None, da_co=(), cu=(), uu_tien=(), loai_uu=(), loai_co=None):
+def _lien_quan(tang, bo, so, cach="on_nhieu", am_cua=None, da_co=(), cu=(), uu_tien=(), he=()):
     """Nhóm liên quan trong Note_ thẻ kanji: tối đa `so` từ, trừ các từ có khoá trong `bo` (nhóm đang ôn). tang: các
     tầng ứng viên ({khoá: nhóm} như _nhom_tu), tầng trước hết rồi mới tới tầng sau (vd đã học, rồi chưa học); một từ có
     ở nhiều tầng (note đã học + note chưa học của cùng từ) chỉ lấy ở tầng trước. Trong mỗi tầng xếp theo cach
     (LIEN_QUAN): on_nhieu = ôn nhiều nhất; quen_nhieu = bấm Again nhiều nhất (rồi ôn nhiều); ngau_nhien = xáo trộn,
     đổi mỗi lần gọi; xoay_vong = như on_nhieu, bắt đầu ngay sau từ cuối cùng (theo thứ tự đó) của lần trước (`cu`: nid
     các note của nhóm liên quan cũ), hết thì quay lại đầu. Bằng nhau thì từ có trước (note tạo trước). Ưu tiên (điều
-    kiện phụ: không thêm từ ngoài các tầng), theo hạng (_hang): thẻ JP_VN có cờ > có thẻ JP_VN > có thẻ mang cờ > còn
-    lại (từ chỉ có ở tầng sau vẫn sau mọi từ tầng trước, trừ khi có cờ). uu_tien: nid các note có cờ ưu tiên
-    (kj_uu_tien_co); loai_uu: nid các note loại ưu tiên (kj_uu_tien_jp_vn); loai_co: nid các note có thẻ loại ưu tiên
-    mang cờ ưu tiên (_hang). Lấy hết hạng trước rồi mới tới hạng sau; trong mỗi hạng theo thứ tự trên. am_cua(nhóm) -> các
+    kiện phụ: không thêm từ ngoài các tầng), theo hạng (_hang): trong hệ thống có cờ > trong hệ thống (VN_JP / JP_LS)
+    > có thẻ mang cờ > còn lại (từ chỉ có ở tầng sau vẫn sau mọi từ tầng trước, trừ khi có cờ). uu_tien: nid các note
+    có cờ ưu tiên (kj_uu_tien_co); he: nid các note trong hệ thống (kj_uu_tien_he_thong). Lấy hết hạng trước rồi mới tới hạng sau; trong mỗi hạng theo thứ tự trên. am_cua(nhóm) -> các
     âm của chữ trong từ: có thì phủ âm trong mỗi hạng: mỗi âm chưa có (tính cả các âm `da_co` của nhóm đang ôn, của
     các từ đã lấy ở hạng trước) lấy một từ trước, rồi mới lấy thêm từ cùng hạng.
     Trả (Expression từng note, nid từng note: một từ nhiều note thì lặp lại, khoi_note gộp một dòng, note ôn nhiều nhất
     đứng đầu; số từ; số câu dài đã cắt)."""
-    hang = _hang(tang, uu_tien, loai_uu, loai_co)
+    hang = _hang(tang, uu_tien, he)
     xep, thay = [], set(bo)
     for nhom in tang:
         ds = [(khoa, g) for khoa, g in nhom.items() if khoa not in thay]
@@ -704,8 +693,8 @@ class KeHoach(NamedTuple):
     phu_am: bool = False  # nhóm liên quan phủ mọi âm
     co: tuple = ()  # cờ ưu tiên của nhóm liên quan (kj_uu_tien_co)
     so_co: int = 0  # số từ có cờ đã lấy vào nhóm liên quan (mọi note kanji)
-    loai: str = ""  # loại ưu tiên của nhóm liên quan (kj_uu_tien_jp_vn), vd JP_VN; "" = tắt
-    so_loai: int = 0  # số từ có thẻ loại đó đã lấy vào nhóm liên quan (mọi note kanji)
+    he: bool = False  # nhóm liên quan ưu tiên từ trong hệ thống (kj_uu_tien_he_thong)
+    so_he: int = 0  # số từ trong hệ thống đã lấy vào nhóm liên quan (mọi note kanji)
 
 
 def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
@@ -740,10 +729,9 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
     cach, phu_am = cach_lien_quan(k.c), bool(k.c.get("kj_phu_am"))
     cac_co = co_uu_tien(k.c) if co_lien_quan else []
     uu_tien = k.nids_co(cac_co)  # note từ có cờ ưu tiên: trong các từ lọc được (như cũ), từ có cờ lấy trước
-    loai = loai_uu_tien(k.c) if co_lien_quan else ""
-    loai_uu = k.nids_loai(loai)  # note có thẻ loại ưu tiên (JP_VN): thẻ JP_VN có cờ > có thẻ JP_VN > có thẻ mang cờ
-    loai_co = k.nids_loai_co(loai, cac_co)  # note có thẻ JP_VN mang cờ ưu tiên
-    so_co = so_loai = 0
+    he = uu_tien_he_thong(k.c) if co_lien_quan else False
+    trong_he = k.nids_he_thong() if he else set()  # note trong hệ thống có cờ > trong hệ thống > có thẻ mang cờ
+    so_co = so_he = 0
     co_on = "so_on" in tham_so
     nhieu = nhieu_note = so_am = rieng = chua_hoc = 0
     # âm thanh các từ đang ôn theo thứ tự ô trên thẻ: add-on Thẻ kanji bản cũ (không có o_tren_the) thì không ghi
@@ -783,11 +771,11 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
         tang = [da_hoc]
         if so and not nids1 and len(da_hoc) < so:
             tang.append(_tu_chua_hoc(k, tt, ch, ve_co_chu))
-        elif so and (uu_tien or loai_uu):
-            # cờ / thẻ JP_VN ở note chưa học của một từ đã học (vd note khác của cùng từ chưa ôn): từ đó vẫn tính. Tầng này
+        elif so and (uu_tien or trong_he):
+            # cờ / note trong hệ thống ở note chưa học của một từ đã học (vd note khác của cùng từ chưa ôn): từ đó vẫn tính. Tầng này
             # chỉ có từ đã ở tầng đã học, _lien_quan bỏ trùng nên không thêm từ nào (chỉ để xếp hạng)
             co_moi = {khoa: g for khoa, g in _tu_chua_hoc(k, tt, ch, ve_co_chu).items()
-                      if khoa in da_hoc and any(x[1] in uu_tien or x[1] in loai_uu for x in g[2])}
+                      if khoa in da_hoc and any(x[1] in uu_tien or x[1] in trong_he for x in g[2])}
             if co_moi:
                 tang.append(co_moi)
         am_cua = (lambda g, ch=ch: am_cua_tu(g[2][0][1], ch)) if so and phu_am else None
@@ -797,12 +785,12 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
             m = _RE_KHOI_LIEN_QUAN.search(cac[i_n])
             cu = {int(x) for g in _RE_DATA_NID.findall(m.group(1)) for x in g.split(",") if x} if m else ()
         tu2, nids2, so2, cat2 = (_lien_quan(tang, {tt.khoa_tu(e) for e in tu1}, so, cach, am_cua, da_co, cu, uu_tien,
-                                            loai_uu, loai_co) if so else ([], [], 0, 0))
-        if (uu_tien or loai_uu) and so2:  # từ ưu tiên đã lấy: note nào của từ cũng tính (như _lien_quan)
-            hang = _hang(tang, uu_tien, loai_uu, loai_co)
+                                            trong_he) if so else ([], [], 0, 0))
+        if (uu_tien or trong_he) and so2:  # từ ưu tiên đã lấy: note nào của từ cũng tính (như _lien_quan)
+            hang = _hang(tang, uu_tien, trong_he)
             lay = [hang.get(khoa, 3) for khoa in {tt.khoa_tu(e) for e in tu2}]
             so_co += sum(h in (0, 2) for h in lay)
-            so_loai += sum(h in (0, 1) or (h > 3 and h % 2 == 0) for h in lay)
+            so_he += sum(h in (0, 1) or (h > 3 and h % 2 == 0) for h in lay)
         if not nids1:
             rieng += 1
             chua_hoc += sum(1 for khoa in dict.fromkeys(tt.khoa_tu(e) for e in tu2) if khoa not in da_hoc)
@@ -864,7 +852,7 @@ def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
             viec.append((nid, moi))
     return KeHoach(viec, expr, so_note, khong_am, nguyen, sua, ghep, cat, so_nhieu, nhieu, nhieu_note, so_am, rieng,
                    chua_hoc, cach, phu_am and bool(so_nhieu or rieng), tuple(cac_co) if so_nhieu or rieng else (),
-                   so_co, loai if so_nhieu or rieng else "", so_loai)
+                   so_co, he and bool(so_nhieu or rieng), so_he)
 
 
 def xem_truoc(kh):
@@ -882,9 +870,9 @@ def xem_truoc(kh):
     if kh.so_am:
         dong.append(f"♪ Audio_JP / Audio_VN sẽ đổi: {kh.so_am} note kanji (âm thanh các từ đang ôn, theo thứ tự ô)")
     if kh.so_nhieu or kh.rieng:
-        uu = [f"{kh.loai} trước"] * bool(kh.loai) + [f"cờ {'+'.join(map(ten_co, kh.co))} trước"] * bool(kh.co)
+        uu = ["VN_JP / JP_LS trước"] * kh.he + [f"cờ {'+'.join(map(ten_co, kh.co))} trước"] * bool(kh.co)
         cach = ", ".join([next(n for khoa, n, _ in LIEN_QUAN if khoa == kh.cach), *uu] + ["phủ âm"] * kh.phu_am)
-        so = [f"{kh.so_loai} từ {kh.loai}"] * bool(kh.loai) + [f"{kh.so_co} từ có cờ"] * bool(kh.co)
+        so = [f"{kh.so_he} từ VN_JP / JP_LS"] * kh.he + [f"{kh.so_co} từ có cờ"] * bool(kh.co)
         co = f" ({', '.join(so)})" if so else ""
         dong.append(f"★ Nhóm liên quan ({cach}, tối đa {kh.so_nhieu or HOC_NHIEU} từ / chữ, ngoài các từ đang ôn): "
                     + (f"{kh.nhieu} từ ở {kh.nhieu_note} note kanji{co}" if kh.nhieu

@@ -69,7 +69,7 @@ from .hop_thoai_chung import (
 )
 from .dan_kanji import DanKanji
 from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
-from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, loai_uu_tien, ten_co, xem_truoc
+from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, uu_tien_he_thong, xem_truoc
 from .loai import the_cung_cau, tim_cac_loai, tim_loai
 from .nhom_cau import KANJI, TEN_NGAN, NhomCau
 from .xoa_bo_loc import mo_xoa_bo_loc
@@ -322,8 +322,8 @@ def _bieu_tuong_co(i):
 
 class LienQuan(QPushButton):
     """Nút "★" cạnh ô ✎ KJ: nhóm liên quan trong Note_ thẻ kanji (kanji._lien_quan). Bấm: menu chỉnh số từ mỗi chữ
-    (config kj_hoc_nhieu; 0 = tắt), cách chọn (kj_lien_quan, kanji.LIEN_QUAN), phủ âm (kj_phu_am), ưu tiên từ có thẻ
-    JP_VN (kj_uu_tien_jp_vn), menu con ưu tiên từ có cờ (kj_uu_tien_co, chọn được nhiều cờ). Chung cho 2 tab: đổi
+    (config kj_hoc_nhieu; 0 = tắt), cách chọn (kj_lien_quan, kanji.LIEN_QUAN), phủ âm (kj_phu_am), ưu tiên từ trong
+    hệ thống: VN_JP / JP_LS = 1 (kj_uu_tien_he_thong), menu con ưu tiên từ có cờ (kj_uu_tien_co, chọn được nhiều cờ). Chung cho 2 tab: đổi
     ở một tab thì nút của tab kia trong cùng cửa sổ theo, rồi lưu config (luu: hàm lưu config của cửa sổ).
     khi_doi(hàm): gọi sau mỗi lần đổi (tab làm mới dòng tổng)."""
 
@@ -353,9 +353,13 @@ class LienQuan(QPushButton):
         self.o_phu_am.setCheckable(True)
         qconnect(self.o_phu_am.triggered, lambda b: self._dat("kj_phu_am", b))
         menu.addSeparator()
-        self.o_loai = menu.addAction("")
-        self.o_loai.setCheckable(True)
-        qconnect(self.o_loai.triggered, lambda b: self._dat("kj_uu_tien_jp_vn", b))
+        self.o_he = menu.addAction("Ưu tiên từ có VN_JP / JP_LS = 1 (trước từ có cờ; có cờ: trước nhất)")
+        self.o_he.setCheckable(True)
+        self.o_he.setToolTip("Từ trong hệ thống: note có trường VN_JP hoặc JP_LS (Sinh thẻ điền 1), học hay chưa. Thứ "
+                             "tự: trong hệ thống và có cờ (thẻ nào của note mang cờ cũng được) > trong hệ thống > có thẻ "
+                             "mang cờ > từ khác; trong mỗi hạng: phủ âm, rồi theo cách chọn. Từ chưa học (chỉ lấy thêm "
+                             "cho đủ) vẫn sau mọi từ đã học")
+        qconnect(self.o_he.triggered, lambda b: self._dat("kj_uu_tien_he_thong", b))
         self.menu_co = menu.addMenu("Ưu tiên từ có cờ")
         self.menu_co.setToolTipsVisible(True)
         self.o_co = {}
@@ -382,8 +386,8 @@ class LienQuan(QPushButton):
             "nhiên (đổi mỗi lần điền); xoay vòng (các từ tiếp sau lần trước, theo số lần ôn, hết thì quay lại); quên "
             "nhiều nhất (bấm Again nhiều nhất)\n"
             "• Phủ âm: mỗi âm của chữ (âm trong từ đang ôn đã có thì thôi) lấy một từ trước\n"
-            "• Ưu tiên (điều kiện phụ: trong các từ lọc được như trên): từ có thẻ JP_VN mang cờ đã chọn > từ có thẻ "
-            "JP_VN (note trong hệ thống: có thẻ VN_JP / JP_LS) > từ có thẻ mang cờ đã chọn (vd flag:7) > từ khác. Lấy hết "
+            "• Ưu tiên (điều kiện phụ: trong các từ lọc được như trên): từ có VN_JP / JP_LS = 1 mang cờ đã chọn > từ "
+            "có VN_JP / JP_LS = 1 (note trong hệ thống) > từ có thẻ mang cờ đã chọn (vd flag:7) > từ khác. Lấy hết "
             "hạng trước rồi mới tới hạng sau; trong mỗi hạng: phủ âm, rồi theo cách chọn\n"
             "Không lấy từ chưa học lần nào, trừ chữ không có từ đang ôn (bộ JP_KJ từ danh sách): thiếu thì thêm, và "
             "nhóm này luôn có (tắt: 5 từ). Câu dài chỉ lấy vế có chữ. Chung cho cả 2 tab."
@@ -404,15 +408,8 @@ class LienQuan(QPushButton):
         cach = cach_lien_quan(self.c)
         self.o_cach[cach].setChecked(True)
         self.o_phu_am.setChecked(bool(self.c.get("kj_phu_am")))
-        tag = (self.c.get("tag_jp_vn") or "").strip()
-        loai = loai_uu_tien(self.c)
-        self.o_loai.setText(f"Ưu tiên từ có thẻ {tag or 'JP_VN'} (trước từ có cờ; thẻ {tag or 'JP_VN'} có cờ: "
-                            "trước nhất)")
-        self.o_loai.setToolTip(f"Từ có thẻ {tag} trong hệ thống (học hay chưa). Thứ tự: thẻ {tag} có cờ > có thẻ {tag} > "
-                               "có thẻ mang cờ > từ khác; trong mỗi hạng: phủ âm, rồi theo cách chọn. Từ chưa học (chỉ "
-                               "lấy thêm cho đủ) vẫn sau mọi từ đã học" if tag else "Chưa có loại JP_VN (tag_jp_vn)")
-        self.o_loai.setEnabled(bool(tag))
-        self.o_loai.setChecked(bool(loai))
+        he = uu_tien_he_thong(self.c)
+        self.o_he.setChecked(he)
         cac_co = co_uu_tien(self.c)
         for i, a in self.o_co.items():
             a.setText(f"{ten_co(i)}  (flag:{i})")
@@ -420,7 +417,7 @@ class LienQuan(QPushButton):
         ten = "+".join(map(ten_co, cac_co))
         self.menu_co.setTitle(f"Ưu tiên từ có cờ: {ten or 'tắt'}")
         so = so_hoc_nhieu(self.c)
-        ngan = ", ".join([next(n for k, n, _ in LIEN_QUAN if k == cach)] + [loai] * bool(loai)
+        ngan = ", ".join([next(n for k, n, _ in LIEN_QUAN if k == cach)] + ["VN_JP/JP_LS"] * he
                          + [f"cờ {ten}"] * bool(ten) + ["phủ âm"] * bool(self.c.get("kj_phu_am")))
         self.setText(f"★ {so} từ: {ngan}" if so else "★ liên quan: tắt")
 
