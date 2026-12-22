@@ -152,8 +152,8 @@ class HopThoaiTrung(QDialog):
         bo_cuc = QVBoxLayout(self)
         bo_cuc.addLayout(hang_tren)
         bo_cuc.addWidget(QLabel(
-            "Trùng hệt = cùng kiểu note, mọi trường giống nhau từng kí tự. Note khác kiểu (JP-VN / VN-JP / JP-LS cùng "
-            "một từ) không tính. Bấm ô đầu dòng để đổi giữ / xoá; bấm tiêu đề cột để sắp xếp."))
+            "Trùng hệt = cùng kiểu note, mọi trường giống nhau từng kí tự. Note khác kiểu "
+            "không tính. Bấm ô đầu dòng để đổi giữ / xoá; bấm tiêu đề cột để sắp xếp."))
         bo_cuc.addWidget(self.cay)
         bo_cuc.addLayout(hang_nut)
         self.resize(1000, 600)

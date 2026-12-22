@@ -2,9 +2,10 @@
 Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua, Đã từng ôn, Tất cả thẻ, hoặc tự gõ), tạo bộ thẻ lọc, xuất ra
 nhiều file .txt theo điểm (xem hop_thoai_chung.Diem: Again + 0.5 × Hard, +1 nếu cuối khoảng vẫn chưa nhớ ra), mỗi
 khoảng điểm một file. Điểm tính các lần bấm trong khoảng ngày của rated trong điều kiện; không có rated: mọi lúc.
-Thẻ kanji (tag_jp_kj) không có audio: không xuất note kanji mà xuất các note JP_VN của từ nhóm "Đang ôn" trong Note_
-(✎ KJ ghi; từ là note VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo truong_ghep), vào file theo điểm thẻ kanji. Một
-note xuất từ nhiều dòng (dòng của nó, các thẻ kanji) vào file của điểm cao nhất.
+Mỗi note một dòng: note từ có ba thẻ (JP_VN, VN_JP, JP_LS) thì điểm cộng các thẻ khớp điều kiện.
+Thẻ kanji (tag_jp_kj) không có audio: không xuất note kanji mà xuất các note từ có thẻ JP_VN (note trong hệ thống,
+loai.py) của từ nhóm "Đang ôn" trong Note_ (✎ KJ ghi), vào file theo điểm thẻ kanji. Một note xuất từ nhiều dòng
+(dòng của nó, các thẻ kanji) vào file của điểm cao nhất.
 Bộ thẻ lọc: thẻ từ chia theo nhóm câu (nhom_cau), trong mỗi nhóm tách theo loại như ô tách cạnh nút tạo (on_tach, mặc
 định mỗi loại một bộ: JP_VN | VN_JP | JP_LS); thẻ kanji một bộ riêng."""
 
@@ -52,7 +53,6 @@ from .hop_thoai_chung import (
     cot_keo_duoc,
     deck_gom,
     khoang_ngay,
-    loai_cua_note,
     luu_cot,
     mo_browser,
     tao_nhieu_bo_loc,
@@ -63,6 +63,7 @@ from .hop_thoai_chung import (
     vua_tieu_de,
 )
 from .kanji import tu_cua_kanji
+from .loai import loai_cua_the
 from .nhom_cau import KANJI, NhomCau
 from .tab_the_moi import ChonTach
 from .xoa_bo_loc import mo_xoa_bo_loc
@@ -429,15 +430,17 @@ class TabOnHomNay(QWidget):
 
     def _tim_jp_vn(self, nids):
         """Thẻ kanji (tag_jp_kj) không có audio, file nghe cần audio: ({nid note kanji trong `nids`: [nid note JP_VN xuất
-        thay]}, {nid các note JP_VN đó: tên}). Note JP_VN = các từ nhóm "Đang ôn" trong Note_ (kanji.tu_cua_kanji): từ là
-        note JP_VN thì lấy luôn, note VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo truong_ghep (như tab Tìm tương
-        ứng); không ghép được thì bỏ."""
+        thay]}, {nid các note JP_VN đó: tên}). Note JP_VN = note có thẻ JP_VN của các từ nhóm "Đang ôn" trong Note_
+        (kanji.tu_cua_kanji); note không có thẻ JP_VN (ngoài hệ thống) thì bỏ."""
         c = self.c
         kj, jv = (c.get("tag_jp_kj") or "").strip(), (c.get("tag_jp_vn") or "").strip()
         if not nids or not kj or not jv or kj in cac_loai(c):
             return {}, {}
         co_kj = set(mw.col.find_notes(f'"tag:{kj}"'))
-        kq = {k: theo[jv] for k, theo in tu_cua_kanji(c, [n for n in nids if n in co_kj], [jv]).items()}
+        tu = tu_cua_kanji(c, [n for n in nids if n in co_kj], [jv])
+        cids = [x for theo in tu.values() for x in theo[jv]]
+        nid_cua = dict(mw.col.db.all(f"select id, nid from cards where id in {ids2str(cids)}")) if cids else {}
+        kq = {k: list(dict.fromkeys(nid_cua[x] for x in theo[jv] if x in nid_cua)) for k, theo in tu.items()}
         tat = {n for ds in kq.values() for n in ds}
         ten = mw.col.db.all(f"select id, sfld from notes where id in {ids2str(tat)}") if tat else []
         return kq, {n: chu_thuan(s) for n, s in ten}
@@ -555,9 +558,7 @@ class TabOnHomNay(QWidget):
         khong_kj = f'({dk}) -"tag:{kj}"' if kj else dk
         cids = mw.col.find_cards(khong_kj)
         nhom = nc.cua_the(cids)  # {} khi nhóm câu tắt
-        note_cua = dict(mw.col.db.all(f"select id, nid from cards where id in {ids2str(cids)}")) if cids else {}
-        loai_note = loai_cua_note(set(note_cua.values()), nc.loai)
-        loai_cua = {c: loai_note.get(n) for c, n in note_cua.items()}
+        loai_cua = loai_cua_the(cids, nc.loai, self.c)
         # tên mỗi phần: các loại của phần có thẻ khớp (thẻ từ ở mọi nhóm câu), các nhóm câu cùng tên (cap_nhat ghép họ)
         co = {loai_cua.get(c) for c in cids if c in nhom or not nc.bat}
         tach = self.chon_tach.tach()

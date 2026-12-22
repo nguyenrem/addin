@@ -1,5 +1,6 @@
 {
     "tuong_ung": {
+        "kieu_note_tu": "Japanese_JP-VN",
         "tag_jp_vn": "JP_VN",
         "tag_vn_jp": "VN_JP",
         "tag_jp_ls": "JP_LS",
@@ -22,12 +23,6 @@
         "kj_tieng_ngat": "im",
         "dieu_kien": "(rated:1:1 or rated:1:2)",
         "dieu_kien_them": [],
-        "truong_ghep": [
-            "Audio_EN",
-            "Audio_JP",
-            "Audio_VN",
-            "MP4"
-        ],
         "tim_goc": "",
         "tim_tach": [
             [
@@ -161,10 +156,6 @@
         ],
         "moi_dien_kj": "ca",
         "sinh_the_deck": {},
-        "sinh_the_bo_tag": [
-            "leech",
-            "marked"
-        ],
         "gm_kieu_note": "Japanese_GM",
         "gm_truong_vd": "Note_"
     },
@@ -237,8 +228,7 @@
             {
                 "ten": [
                     "Japanese_JP-VN",
-                    "Japanese_VN-JP",
-                    "Japanese_JP-LS"
+                    "Japanese_VN-JP"
                 ],
                 "tien_to": "JP",
                 "truong": [
@@ -390,30 +380,6 @@
             "Mean_VI"
         ]
     },
-    "dong_bo": {
-        "tu_dong": true,
-        "nhom": [
-            {
-                "tags": [
-                    "JP_VN",
-                    "VN_JP",
-                    "JP_LS"
-                ],
-                "truong_ghep": [
-                    "Audio_EN",
-                    "Audio_JP",
-                    "Audio_VN",
-                    "MP4"
-                ]
-            }
-        ],
-        "dong_bo_tag": true,
-        "tag_rieng": [
-            "leech",
-            "marked"
-        ],
-        "truong_bo_qua": []
-    },
     "xoa_audio": {
         "duoi_audio": [
             "mp3",
@@ -433,7 +399,8 @@
     },
     "mp4": {
         "kieu_note": [
-            "Japanese_JP-VN",
+            "Japanese_JP-VN::JP_VN",
+            "Japanese_JP-VN::VN_JP",
             "Japanese_VN-JP"
         ],
         "mat": [

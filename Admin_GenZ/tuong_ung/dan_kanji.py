@@ -2,8 +2,8 @@
 chuột phải > "Tạo bộ JP_KJ từ note đã chọn") -> một bộ thẻ lọc riêng gồm thẻ kanji (JP_KJ) của mọi chữ kanji trong đó.
 - Chữ: các chữ của note chọn trong Browser (note kanji: chữ của nó; note khác: chữ kanji trong trường từ), rồi mọi chữ
   kanji trong ô dán; theo thứ tự, không trùng.
-- Từ đang ôn (khối đầu Note_ của thẻ kanji, ✎ KJ): note chọn trong Browser không phải note kanji, và note từ (JP_VN /
-  VN_JP / JP_LS) khớp một dòng dán: so trường truong_tu / truong_doc_tu với dòng, bỏ thẻ HTML, furigana [..], dấu cách;
+- Từ đang ôn (khối đầu Note_ của thẻ kanji, ✎ KJ): note chọn trong Browser không phải note kanji, và note từ (note
+  trong hệ thống: thẻ JP_VN / VN_JP / JP_LS, loai.py) khớp một dòng dán: so trường truong_tu / truong_doc_tu với dòng, bỏ thẻ HTML, furigana [..], dấu cách;
   cả dòng không khớp thì thử từng đoạn có chữ kanji (ngăn bởi 、・, ; / và dấu cách). Chữ không có từ đang ôn: Note_
   chỉ có nhóm liên quan, âm thanh lấy của nhóm đó (kanji.ke_hoach).
 - Thẻ kanji: chỉ thẻ thoả ô Điều kiện của tab (lần Đếm lại gần nhất, như bảng; vd Mới hoặc đến hạn), trừ suspend/bury.
@@ -24,6 +24,7 @@ from aqt.qt import QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QTimer, QVB
 
 from .hop_thoai_chung import KJ_1, KJ_2, cac_loai, so_the_doi, tao_nhieu_bo_loc, ten_bo_loc
 from .kanji import _RE_KANJI, _vi_tri, chu_kanji, ham_dien, ke_hoach, loc_dieu_kien, xem_truoc
+from .loai import dk_tu
 
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_FURI = re.compile(r"\[[^\]]*\]")
@@ -38,10 +39,9 @@ def khoa_dan(chu):
 
 
 def chi_muc(c):
-    """{khoá (khoa_dan): [nid]} của mọi note từ (mang tag loại từ: JP_VN, VN_JP, JP_LS), theo trường truong_tu và
+    """{khoá (khoa_dan): [nid]} của mọi note từ (loai.dk_tu), theo trường truong_tu và
     truong_doc_tu."""
-    tags = cac_loai(c)
-    nids = mw.col.find_notes(" or ".join(f'"tag:{t}"' for t in tags)) if tags else []
+    nids = mw.col.find_notes(dk_tu(c)) if cac_loai(c) else []
     ten = [t for t in (c.get("truong_tu") or "Japan", c.get("truong_doc_tu") or "Expression") if t]
     kq, vi_tri = {}, {}
     if not nids:

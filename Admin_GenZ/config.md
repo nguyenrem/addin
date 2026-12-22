@@ -8,7 +8,7 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 - Tạo thẻ: Sinh thẻ... · Điền thẻ bằng Claude... · Thẻ kanji: thêm note, điền Expression · Tạo audio...
 - Ôn tập: Tạo bộ thẻ lọc... · Cập nhật nhóm câu của bộ thẻ lọc... · Liên kết ngữ pháp... · Tiếng ngắt giữa các từ
   (thẻ kanji) › (Im lặng / Chuông nhẹ / Tinh cao, ngắn / Trầm ấm)
-- Kiểm tra: Kiểm tra thiếu / trùng... · Tìm note trùng hệt... · Đồng bộ thẻ tương ứng · Tự đồng bộ khi sửa ·
+- Kiểm tra: Kiểm tra thiếu / trùng... · Tìm note trùng hệt... ·
   Âm thanh bằng Audacity › (thẻ đang hiện / cả bộ; như Anki phát / theo trường…)
 - Dọn dẹp: Xoá audio không dùng...
 - Cài đặt… (hộp này)
@@ -17,12 +17,18 @@ Ngay sau menu: nút **Ghi âm** (add-on Trình sửa âm thanh nhanh: ghi đè �
 note đã chọn · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
 pháp... | Mở âm thanh thẻ đã chọn bằng Audacity · … theo trường…; nút Sinh thẻ trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
 
-Dữ liệu riêng: `Admin_GenZ/user_files/<phần>/` (ảnh chụp đồng bộ, giọng đã tải, bộ đếm Google TTS).
+Dữ liệu riêng: `Admin_GenZ/user_files/<phần>/` (giọng đã tải, bộ đếm Google TTS, báo cáo gộp kiểu note).
 
 ## `tuong_ung`: Tìm tương ứng, bộ thẻ lọc, Sinh thẻ, thẻ kanji ✎ KJ, liên kết ngữ pháp
 
-**tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tag của 3 loại thẻ (mặc định `JP_VN`, `VN_JP`, `JP_LS`).
-Để trống `tag_jp_ls` thì bỏ loại JP_LS ở mọi tab.
+**kieu_note_tu** (mặc định `Japanese_JP-VN`): kiểu note từ. Một note = một câu, 3 loại thẻ (card type): `JP_VN` (thẻ
+chính, luôn có), `VN_JP`, `JP_LS`; mỗi thẻ lịch ôn riêng. Trường `VN_JP` / `JP_LS` (trường điều khiển) có dữ liệu thì
+note có thẻ loại đó (Sinh thẻ điền `1`). Note **trong hệ thống** = có dữ liệu ở `VN_JP` hoặc `JP_LS`; thẻ tương ứng =
+thẻ cùng note. Note của kiểu đó ngoài hệ thống (vd mới nhập, chỉ có thẻ JP_VN) không thuộc loại nào cho tới khi Sinh
+thẻ.
+
+**tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tên 3 loại thẻ (mặc định `JP_VN`, `VN_JP`, `JP_LS`) = tên loại thẻ của
+**kieu_note_tu**, cũng là tag của note mới nhập chưa Sinh thẻ. Để trống `tag_jp_ls` thì bỏ loại JP_LS ở mọi tab.
 
 **tag_jp_kj** (mặc định `JP_KJ`): tag thẻ kanji, mỗi note một chữ kanji duy nhất. Thẻ kanji **luôn là một bộ thẻ
 lọc riêng**, không chung bộ với loại từ nào. Chọn kèm hay không ở ô tách cạnh nút "Tạo bộ thẻ lọc…" của 2 tab Tạo
@@ -145,8 +151,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
   - `kj_phu_am` (mặc định `false`): phủ âm, mỗi âm của chữ chưa có ở các từ đang ôn lấy một từ đọc âm đó trước
     (theo cách chọn trên), rồi mới lấy thêm cho đủ số. Có ưu tiên (hai khoá dưới) thì phủ âm trong từng hạng;
   - `kj_uu_tien_jp_vn` (mặc định `true`; ô "Ưu tiên từ có thẻ JP_VN" của nút `★`): điều kiện phụ như cờ. Hạng ưu
-    tiên của từ (xét mọi note của từ, học hay chưa): **thẻ JP_VN mang cờ đã chọn** > **có thẻ JP_VN** (note tag
-    `tag_jp_vn`: từ đủ bộ JP_VN / VN_JP / JP_LS; note cùng kiểu mà không tag thì không tính) > có thẻ mang cờ đã chọn >
+    tiên của từ (xét mọi note của từ, học hay chưa): **thẻ JP_VN mang cờ đã chọn** > **có thẻ JP_VN** (note từ trong
+    hệ thống; note ngoài hệ thống thì không tính) > có thẻ mang cờ đã chọn >
     từ khác. Lấy hết hạng trước rồi mới tới hạng sau; trong mỗi hạng: phủ âm (nếu bật), rồi theo cách chọn. Từ chưa học
     (chỉ lấy thêm cho đủ) vẫn sau mọi từ đã học, trừ khi có cờ;
   - `kj_uu_tien_co` (mặc định `[]` = tắt; vd `[7]` = cờ tím, `flag:7`; chọn ở menu con "Ưu tiên từ có cờ" của nút
@@ -155,10 +161,10 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
     sau đó mới tới từ khác (âm của các từ đã lấy tính là đã có khi phủ âm), cho đủ. Không thêm từ nào ngoài các từ
     lọc được (vd từ chưa học có cờ vẫn không lấy). Tên cờ trên nút: tên riêng đặt trong Anki (Browser > Flag > Rename), không có thì đỏ / cam / xanh lá / xanh dương / hồng /
     ngọc / tím;
-  - từ = các note cùng chữ (thẻ JP_VN, VN_JP, JP_LS của cùng một từ), số lần ôn / Again cộng lại (mọi lần bấm trả
-    lời, kể cả lúc học mới; đổi lịch tay không tính);
+  - từ = các note cùng chữ (mỗi note 3 thẻ JP_VN, VN_JP, JP_LS), số lần ôn / Again của mọi thẻ cộng lại (mọi lần
+    bấm trả lời, kể cả lúc học mới; đổi lịch tay không tính);
   - không lấy: từ đã có ở nhóm trên, từ mới hoàn toàn (chưa ôn lần nào), từ mọi thẻ đều suspend, note kanji; note
-    từ = note thuộc kiểu note của các note mang tag JP_VN / VN_JP / JP_LS (kể cả note cùng kiểu thiếu tag);
+    từ = note thuộc **kieu_note_tu** (kể cả note ngoài hệ thống);
   - chữ không có từ đang ôn (bộ JP_KJ từ danh sách): nhóm này luôn có (`kj_hoc_nhieu` = 0 thì vẫn lấy 5 từ), thiếu
     từ đã học thì thêm từ chưa học (note tạo trước trước; ngẫu nhiên / xoay vòng như trên), Audio_JP / Audio_VN lấy
     âm của nhóm này;
@@ -202,18 +208,14 @@ và `Tất cả`, trong ngoặc = số thẻ gốc có điểm trong khoảng đ
 Dòng tóm tắt ghi vd `Lọc điểm 2–∞ (hôm nay): bỏ 12 thẻ gốc.` Config cũ có các khoá `diem_…` (tab Tìm theo
 điểm) được tự xoá.
 Chỉ ôn thẻ kanji (**tag_jp_kj**) vẫn tìm được, như tab Tìm + Tạo (Nghe): thẻ JP_KJ thoả điều kiện thay bằng các từ
-nhóm "Đang ôn" trong Note_ (✎ KJ ghi), làm thẻ gốc thêm: một loại gốc thì từ loại khác lấy note ghép cặp ở loại gốc
-(theo **truong_ghep**), "Mọi loại" thì từ làm gốc ở chính loại của nó. Ô gốc ghi chữ kanji, vd `一月 (JP_KJ: 一)`;
+nhóm "Đang ôn" trong Note_ (✎ KJ ghi), làm thẻ gốc thêm: một loại gốc thì lấy thẻ loại gốc của note từ đó,
+"Mọi loại" thì mọi thẻ của note từ đó. Ô gốc ghi chữ kanji, vd `一月 (JP_KJ: 一)`;
 Again / Hard / Điểm = của thẻ kanji (cao nhất) nếu cao hơn của chính từ đó; dòng tóm tắt ghi `Gồm 4 từ "Đang ôn" của
 3 thẻ JP_KJ`. Để trống điều kiện thì mọi thẻ đã là gốc, không thêm.
 
 **dieu_kien_them**: các ô điều kiện thêm (nút "+ Thêm điều kiện"), mỗi ô `["and" hoặc "or", điều kiện]`, vd
 `[["and", "tag:N2"], ["or", "rated:1:1"]]`. Gộp từ trên xuống, mỗi ô nối với cả phần phía trên nó:
 `((ô đầu) and (tag:N2)) or (rated:1:1)`. Ô trống bị bỏ qua; add-on tự lưu.
-
-**truong_ghep**: tên các trường dùng để ghép cặp. Hai thẻ là một cặp khi có ít nhất
-một trường trùng nhau, và không trường nào cả hai cùng có dữ liệu mà lại khác nhau.
-Trường có `[sound:...]` được so theo tên file.
 
 **tim_goc**: tab "Tìm tương ứng": loại gốc lần trước, vd `"JP_VN"`, hoặc `"*"` = **Mọi loại**; add-on tự lưu
 (thay khoá cũ `chieu`). Các loại cần tìm mặc định là mọi loại còn lại (đổi loại gốc thì tích lại cả).
@@ -244,7 +246,7 @@ suspend / bury; phần không có thẻ thì không tạo bộ). Muốn chỉ th
 **moi_goc**, **moi_kem**: hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" của tab "Tạo thẻ mới", như tab Tìm tương
 ứng; add-on tự lưu. **moi_goc**: loại gốc, bảng chỉ chọn (và chỉ hiện cột) thẻ loại này, vd `"JP_VN"`; `"*"` = Mọi
 loại: bảng chọn chung thẻ của mọi loại; `""` = lấy theo khoá cũ `moi_loai` (đúng một loại thì loại đó, không thì Mọi
-loại). **moi_kem**: các ô tích sau mũi tên: mỗi thẻ chọn trong bảng kèm thẻ cùng câu (ghép theo **truong_ghep**, như
+loại). **moi_kem**: các ô tích sau mũi tên: mỗi thẻ chọn trong bảng kèm thẻ cùng câu (cùng note, như
 tab Tìm tương ứng) của các loại này khác loại của nó, mới hay đã học, trừ suspend/bury; `[]` = không kèm. Đổi loại
 gốc thì tích lại mọi loại còn lại (như tab Tìm tương ứng). Vd từ thẻ `"JP_VN"`, kèm `["VN_JP", "JP_LS"]`, ô tách
 `JP_VN | VN_JP + JP_LS | JP_KJ`: bảng chọn thẻ JP_VN (số Lấy như cũ, chỉ đếm thẻ JP_VN) vào bộ `JP_Mới_08:30`, thẻ
@@ -258,7 +260,7 @@ tag N2..N5). Các cột JP_VN, VN_JP, JP_LS ghi số thẻ có của từng lo�
 Tổng (Mọi loại) cộng các loại.
 Thêm dòng (vd `["N1", "\"tag:N1\""]`) tuỳ ý.
 Thẻ JP_LS nằm chung một deck nên không khớp các dòng theo deck: thẻ JP_LS thuộc một dòng khi chính nó khớp, hoặc
-thẻ JP_VN tương ứng của nó (ghép theo **truong_ghep**) khớp câu tìm của dòng.
+thẻ JP_VN cùng note với nó khớp câu tìm của dòng.
 
 **moi_so_luong**: số thẻ lấy của mỗi dòng (cột Lấy, ngay cạnh cột Nhóm), vd `{"N2": 30}` = lấy 30 thẻ loại gốc của
 nhóm N2 (Mọi loại: chọn chung mọi loại, theo **moi_thu_tu**, vd ngẫu nhiên; dòng tổng ghi số thẻ mỗi loại đã chọn);
@@ -301,7 +303,7 @@ Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, 
 0–1 → `0.txt`, 1.5–2 → `1.txt`, 2.5–4 → `2.txt`, từ 4.5 → `3.txt`.
 
 Thẻ kanji (**tag_jp_kj**) không có audio nên không xuất note kanji mà xuất các note JP_VN của từ nhóm "Đang ôn" trong
-Note_ (✎ KJ ghi; từ là thẻ VN_JP / JP_LS thì lấy note JP_VN ghép cặp theo **truong_ghep**; nhóm "Đã học nhiều" không
+Note_ (✎ KJ ghi; note từ, mọi loại thẻ của nó; nhóm "Đã học nhiều" không
 lấy), vào file theo điểm thẻ kanji. Một note xuất từ nhiều dòng (dòng của nó, các thẻ kanji) vào file của điểm cao
 nhất. Cột File của thẻ kanji: `2.txt ← 3 JP_VN` (rê chuột: các từ).
 
@@ -376,29 +378,26 @@ bộ thẻ lọc ở nơi khác có tên kiểu trên, vd tạo trước khi có
 hết), Tạo lúc; các bộ của tab đang mở được tích sẵn. Xoá bộ thẻ lọc không mất thẻ: thẻ về lại deck gốc với hạn ôn cũ;
 hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không bao giờ bị liệt kê.
 
-**Sinh thẻ** (Admin_GenZ > Tạo thẻ): thêm note JP_VN / VN_JP / JP_LS còn
-thiếu của mỗi câu và note JP_KJ cho chữ kanji chưa có thẻ. Đủ cả thì chỉ báo; có việc thì mở hộp xem trước, tích chọn
-rồi bấm "Sinh …"; một bước hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: chỉ cần import một loại (vd JP_VN) rồi
-bấm Sinh thẻ.
+**Sinh thẻ** (Admin_GenZ > Tạo thẻ): thêm thẻ VN_JP / JP_LS còn thiếu của mỗi note từ (**kieu_note_tu**) và note
+JP_KJ cho chữ kanji chưa có thẻ. Đủ cả thì chỉ báo; có việc thì mở hộp xem trước, tích chọn rồi bấm "Sinh …"; một bước
+hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: import vào **kieu_note_tu**, gắn tag `JP_VN`, rồi bấm Sinh thẻ.
 - Browser: chọn thẻ rồi bấm nút **Sinh thẻ** trên thanh menu của Browser (sau menu Admin_GenZ), hoặc Admin_GenZ > "Sinh thẻ cho
-  note đã chọn": chỉ các câu có note đang chọn và chữ kanji của các câu đó (chưa chọn gì: cả bộ sưu tập).
-- Câu = các note ghép cặp được với nhau theo **truong_ghep** (như tab Tìm tương ứng), mỗi loại một note. Câu thiếu
-  loại nào thì thêm note loại đó, chép từ note có sẵn của câu (JP_VN trước, rồi VN_JP, JP_LS): mọi trường cùng tên
-  (note mới ghép cặp được ngay, phần Đồng bộ tự nhận vào nhóm), tag của note đó trừ tag loại và
-  **sinh_the_bo_tag** (mặc định `["leech", "marked"]`), thêm tag loại mới. Kiểu note = kiểu note dùng nhiều nhất của
-  loại đó (vd Japanese_VN-JP).
-- Deck: **sinh_the_deck** `{tag: deck}` nếu có, vd `{"JP_LS": "Daily_JP::復習::Japanese_LS"}`; không ghi thì theo
-  cách các câu đủ loại đang xếp: note có sẵn ở deck nào thì note mới vào deck mà loại đó hay ở nhất trong các câu đủ
-  loại có note cùng loại, cùng deck (vd JP_VN ở `N2-N3` -> VN_JP vào `N2-N3`, JP_LS vào `Japanese_LS`; VN_JP ở `文章`
-  -> JP_VN vào `文章`); không có câu nào như thế thì deck nhiều thẻ nhất của loại đó. Vài note lạc deck không làm đổi
-  kết quả. Thẻ đang trong bộ thẻ lọc tính theo deck gốc. Cột "Sẽ thêm → deck" ghi trước deck của từng note.
-- Không sinh, chỉ báo (bấm để xem trong Browser): note trống mọi trường ghép (note mới cũng không ghép được), note
-  trùng câu với note cùng loại (vd import hai lần), note khớp nhiều câu.
+  note đã chọn": chỉ các note đang chọn và chữ kanji của chúng (chưa chọn gì: cả bộ sưu tập).
+- Note cần sinh: note trong hệ thống còn thiếu loại thẻ nào, và note của **kieu_note_tu** mang tag loại (`JP_VN`,
+  `VN_JP`, `JP_LS`; vd note mới nhập). Sinh = điền `1` vào trường điều khiển của loại thiếu, Anki tự tạo thẻ; note vào
+  hệ thống thì bỏ tag loại (cả tag con), tag khác giữ nguyên. Không thêm note nào: thẻ mới cùng note, cùng nội dung.
+- Deck: **sinh_the_deck** `{loại: deck}` nếu có, vd `{"JP_LS": "Daily_JP::復習::Japanese_LS"}`; không ghi thì theo
+  cách các note đủ loại đang xếp: thẻ có sẵn của note ở deck nào thì thẻ mới vào deck mà loại đó hay ở nhất trong các
+  note đủ loại có thẻ cùng loại, cùng deck (vd JP_VN ở `N2-N3` -> VN_JP vào `N2-N3`, JP_LS vào `Japanese_LS`); không
+  có note nào như thế thì deck nhiều thẻ nhất của loại đó. Vài thẻ lạc deck không làm đổi kết quả. Thẻ đang trong bộ
+  thẻ lọc tính theo deck gốc. Cột "Sẽ thêm → deck" ghi trước deck của từng thẻ.
+- Không sinh, chỉ báo (bấm để xem trong Browser): note kiểu khác mang tag loại (vd nhập nhầm vào `Japanese_VN-JP`;
+  nhập lại vào **kieu_note_tu** thì sinh được).
 - Chữ kanji trong **truong_tu** của mọi câu chưa có note JP_KJ: thêm bằng phần Thẻ kanji (Japan = chữ, deck, tag
   theo config phần `kanji`; chữ trong `bo_qua` của phần đó không thêm). Expression đề xuất theo âm KANJIDIC2 (âm
   Kun đứng một mình, không có thì âm On), nháy đúp ô để sửa. Phần Thẻ kanji không nạp được thì bỏ bước này.
 
-**Liên kết ngữ pháp**: nối câu ví dụ (JP_VN / VN_JP / JP_LS) với điểm ngữ pháp bằng tay. Mở: Browser > chọn note >
+**Liên kết ngữ pháp**: nối câu ví dụ (note từ) với điểm ngữ pháp bằng tay. Mở: Browser > chọn note >
 Admin_GenZ > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện các câu của nó), màn ôn > chuột phải, hoặc menu **Admin_GenZ**
 > Ôn tập > "Liên kết ngữ pháp..." (các câu chưa liên kết).
 - **gm_kieu_note** (mặc định `Japanese_GM`): kiểu note ngữ pháp, mỗi note một điểm (tên ở **truong_tu**, nghĩa ở
@@ -725,68 +724,19 @@ cá nhân.
 
 ## `thieu_trung`: Kiểm tra thiếu / trùng
 
-**tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tag của 3 loại thẻ cần đối chiếu với nhau (mặc định `JP_VN`,
-`VN_JP`, `JP_LS`). Để trống `tag_jp_ls` thì chỉ đối chiếu JP_VN với VN_JP.
+**tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: 3 loại thẻ cần đối chiếu với nhau (mặc định `JP_VN`, `VN_JP`,
+`JP_LS`). Để trống `tag_jp_ls` thì chỉ đối chiếu JP_VN với VN_JP. Note của một loại: note từ trong hệ thống có thẻ loại
+đó (như phần `tuong_ung`), hoặc note mang tag đó (chưa Sinh thẻ).
 
-Mỗi tag có một tab "thiếu": thẻ không có thẻ tương ứng ở ít nhất một tag khác, cột **Thiếu** ghi tag đó;
-và một tab "trùng": các nhóm thẻ trùng nhau trong tag.
+Mỗi loại có một tab "thiếu": note không có thẻ ở ít nhất một loại khác, cột **Thiếu** ghi loại đó (Sinh thẻ thêm thẻ
+còn thiếu); và một tab "trùng": các nhóm note trùng nhau trong loại.
 
-**truong_ghep**: tên các trường dùng để ghép cặp. Hai thẻ là một cặp (hoặc là bản trùng,
-nếu cùng tag) khi có ít nhất một trường trùng nhau, và không trường nào cả hai cùng có
-dữ liệu mà lại khác nhau. Trường có `[sound:...]` được so theo tên file.
+**truong_ghep**: tên các trường để tìm bản trùng. Hai note khác nhau cùng loại là bản trùng khi có ít nhất một trường
+trùng nhau, và không trường nào cả hai cùng có dữ liệu mà lại khác nhau. Trường có `[sound:...]` được so theo tên file.
 
 **truong_hien_thi**: các trường hiện thành cột trong cửa sổ.
 
 Dùng: menu **Admin_GenZ** > Kiểm tra > "Kiểm tra thiếu / trùng...".
-
-## `dong_bo`: Đồng bộ thẻ tương ứng
-
-**Đồng bộ thẻ tương ứng**: các note trong một nhóm có nội dung giống nhau, chỉ khác kiểu note.
-Sửa một note thì trường vừa sửa (và tag) được chép sang các note cùng nhóm.
-
-- Sửa ở đâu cũng được: editor (Browser, Add, Edit khi ôn), Find and Replace, import CSV, add-on khác.
-- Chép xong gộp vào cùng bước hoàn tác với lần sửa: Ctrl+Z hoàn tác cả nhóm.
-- Chỉ chép trường vừa đổi. Trường lệch từ trước để nguyên; sửa ở menu Admin_GenZ > Kiểm tra > Đồng bộ thẻ tương ứng.
-- Nhiều note cùng sửa một trường thành nội dung khác nhau (vd import CSV sửa cả JP_VN lẫn VN_JP):
-  lấy note sửa sau cùng, có báo.
-
-**Import CSV đã sửa**
-
-- Xuất: File > Export > Notes in Plain Text, tích "Include unique identifier" (GUID).
-- Nhập: File > Import, chọn **Existing notes: Update**.
-  - Để "Duplicate": Anki tạo note mới, note cũ không đổi. Add-on báo "note mới trùng" và không ghép.
-  - Để "Preserve": Anki không sửa gì.
-- Sau khi import, các note tương ứng của note vừa sửa tự cập nhật.
-
-**Các khoá**
-
-- `tu_dong`: `true` = tự đồng bộ khi sửa. Bật tắt nhanh ở menu Admin_GenZ > Kiểm tra > Tự đồng bộ khi sửa.
-  Bật lại thì những sửa lúc tắt không lan; chúng hiện là chỗ lệch trong hộp thoại.
-- `nhom`: mỗi dòng một nhóm.
-  - `tags`: các tag loại; mỗi nhóm một note mỗi tag. Thứ tự tag = thứ tự ưu tiên khi hai note sửa cùng giây.
-  - `truong_ghep`: trường để ghép các note thành nhóm, giống phần Tìm tương ứng (`tuong_ung`).
-    Hai note ghép được khi chung ít nhất một trường ghép và không trường ghép nào lệch.
-    Media so theo tên file.
-  - Nhóm đã ghép thì nhớ theo id note: sửa cả trường ghép (vd Audio_JP) vẫn lan đúng.
-  - Note mới (thêm, import) tự ghép vào nhóm còn thiếu tag của nó.
-  - Note mới trùng note đã có cùng tag thì đứng riêng, có báo.
-- `dong_bo_tag`: `true` = đồng bộ cả tag. Không bao giờ chép các tag trong `tags` của các nhóm (và tag con).
-- `tag_rieng`: tag không chép (mặc định `leech`, `marked`: của riêng từng note).
-- `truong_bo_qua`: tên các trường không chép, vd `["Note_"]`.
-
-**Hộp thoại** (menu Admin_GenZ > Kiểm tra > Đồng bộ thẻ tương ứng)
-
-- Mỗi dòng: một trường đang khác nhau giữa các note cùng nhóm.
-- Bấm ô để lấy bản đó (xanh), hoặc chọn ở ô "Lấy bản" rồi Áp:
-  - JP_VN / VN_JP / ...: lấy bản của note đó.
-  - Không rỗng: chỉ một bản có nội dung, các bản kia trống.
-  - Sửa sau cùng: note sửa gần nhất.
-  - Đa số: bản nhiều note giống nhất.
-- Mở hộp thoại thì các dòng "Không rỗng" được chọn sẵn.
-- Ghi: chép bản đã chọn sang các note còn lại, một bước hoàn tác.
-
-Ảnh chụp nội dung lần đồng bộ gần nhất lưu ở `Admin_GenZ/user_files/dong_bo/<tên hồ sơ>.json`.
-Xoá file này thì lần mở sau add-on chụp lại từ đầu, không chép gì.
 
 ## `xoa_audio`: Xoá audio không dùng
 
@@ -811,11 +761,12 @@ media của Anki. Khôi phục: Tools › Check Media › Restore Deleted; Empty
 **Không tự phát video**: Anki máy tính tự phát mọi âm thanh trên mặt thẻ, kể cả video (MP4). Add-on bỏ video khỏi
 lần tự phát ở các mặt thẻ chọn. Bấm nút phát hoặc phím R vẫn xem được.
 
-- `kieu_note`: tên các kiểu note áp dụng.
+- `kieu_note`: các kiểu note áp dụng: `"Kiểu note"` (mọi loại thẻ của nó) hoặc `"Kiểu note::Loại thẻ"` (chỉ loại thẻ
+  đó), vd `"Japanese_JP-VN::JP_VN"`.
 - `mat`: mặt thẻ không tự phát video: `"truoc"` (mặt trước), `"sau"` (mặt sau), hoặc cả hai.
 - `duoi_video`: đuôi file tính là video.
 
-Mặc định: cả hai mặt. Mặt sau JP-VN / VN-JP đặt video đứng đầu thứ tự phát (để điện thoại phát video ngay),
+Mặc định: cả hai mặt, thẻ JP_VN và VN_JP. Mặt sau JP_VN / VN_JP đặt video đứng đầu thứ tự phát (để điện thoại phát video ngay),
 nên máy tính cần bỏ video khỏi tự phát mặt sau, chỉ phát Audio_JP như cũ.
 
 Chỉ tác dụng trên Anki máy tính. Điện thoại (AnkiDroid) do template của thẻ xử lý.

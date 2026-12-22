@@ -1,4 +1,4 @@
-"""Hộp "Liên kết ngữ pháp": nối câu ví dụ (JP_VN / VN_JP / JP_LS) với điểm ngữ pháp (note gm_kieu_note) bằng tay;
+"""Hộp "Liên kết ngữ pháp": nối câu ví dụ (note từ, loai.py) với điểm ngữ pháp (note gm_kieu_note) bằng tay;
 lõi: ngu_phap.py. Không chặn cửa sổ khác, mỗi lúc một hộp, nằm trên cửa sổ mở nó.
 
 Mở từ: Browser > chuột phải > "Liên kết ngữ pháp..." (note đang chọn: câu; note ngữ pháp -> các câu của nó, chọn sẵn

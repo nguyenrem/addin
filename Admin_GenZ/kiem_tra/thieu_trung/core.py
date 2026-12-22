@@ -1,9 +1,9 @@
-"""Phần xử lý chính (không dùng giao diện): đối chiếu ghi chú JP_VN, VN_JP và JP_LS với nhau.
+"""Phần xử lý chính (không dùng giao diện): đối chiếu note của các loại JP_VN, VN_JP và JP_LS với nhau.
 
-Hai ghi chú ghép được với nhau (là một cặp nếu khác tag, là bản trùng nếu cùng
-tag) khi có ít nhất một trường ghép trùng nội dung, và không trường ghép nào cả
-hai cùng có dữ liệu mà lại khác nhau. Trường chứa media ([sound:...], src="...")
-được so theo tên file.
+Note của một loại: note có thẻ loại đó (tuong_ung.loai.tim_loai: note từ trong hệ thống), hoặc mang tag của loại
+(note chưa Sinh thẻ, vd note mới nhập tag JP_VN). Note loại A thiếu loại B khi nó không có ở loại B (không có thẻ
+loại B). Hai note khác nhau của cùng một loại là bản trùng khi có ít nhất một trường ghép trùng nội dung, và không
+trường ghép nào cả hai cùng có dữ liệu mà lại khác nhau. Trường chứa media được so theo tên file.
 """
 
 import html
@@ -12,6 +12,8 @@ import unicodedata
 from typing import NamedTuple
 
 from anki.utils import ids2str
+
+from ...tuong_ung.loai import tim_loai
 
 _RE_MEDIA = re.compile(
     r"\[sound:([^\]]+)\]|\bsrc\s*=\s*[\"']?([^\"'\s>]+)", re.IGNORECASE
@@ -27,9 +29,9 @@ class GhiChu(NamedTuple):
 
 
 class KetQua(NamedTuple):
-    so: dict  # tag -> số ghi chú
-    thieu: dict  # tag -> [(GhiChu, [tag khác không có ghi chú tương ứng])]
-    trung: dict  # tag -> [[GhiChu]] các nhóm trùng nhau trong cùng tag
+    so: dict  # loại -> số note
+    thieu: dict  # loại -> [(GhiChu, [loại khác note không có])]
+    trung: dict  # loại -> [[GhiChu]] các nhóm trùng nhau trong cùng loại
 
 
 def _gon(text):
@@ -58,9 +60,9 @@ def _lay(cac_truong, i):
     return cac_truong[i] if i is not None and i < len(cac_truong) else ""
 
 
-def _doc(col, tag, truong_ghep, truong_hien_thi):
-    """Đọc mọi ghi chú mang `tag` thành [GhiChu], theo thứ tự tạo."""
-    nids = col.find_notes(f"tag:{tag}")
+def _doc(col, loai, truong_ghep, truong_hien_thi):
+    """Đọc mọi note của `loai` (có thẻ loại đó, hoặc mang tag của nó) thành [GhiChu], theo thứ tự tạo."""
+    nids = col.find_notes(f"({tim_loai(loai)}) OR tag:{loai}")
     if not nids:
         return []
     vi_tri = {}  # mid -> (vị trí trường ghép, vị trí trường hiển thị)
@@ -106,16 +108,6 @@ def _ung_vien(g, chi_muc):
     return {j for cap in g.khoa.items() for j in chi_muc.get(cap, ())}
 
 
-def _thieu_cap(ds, ben_kia):
-    """Ghi chú trong `ds` không ghép được với ghi chú nào trong `ben_kia`."""
-    chi_muc = _chi_muc(ben_kia)
-    return [
-        g
-        for g in ds
-        if not any(_ghep_duoc(g, ben_kia[j]) for j in _ung_vien(g, chi_muc))
-    ]
-
-
 def _nhom_trung(ds):
     """Gom các ghi chú trong `ds` ghép được với nhau thành nhóm (chỉ nhóm ≥ 2)."""
     chi_muc = _chi_muc(ds)
@@ -138,18 +130,14 @@ def _nhom_trung(ds):
 
 
 def doi_chieu(col, cac_tag, truong_ghep, truong_hien_thi):
-    """Đối chiếu từng cặp tag trong `cac_tag` (vd JP_VN, VN_JP, JP_LS): ghi chú thiếu cặp ở tag nào,
-    và các nhóm trùng trong từng tag."""
+    """Đối chiếu các loại trong `cac_tag` (vd JP_VN, VN_JP, JP_LS): note thiếu loại nào, và các nhóm trùng trong
+    từng loại."""
     doc = {t: _doc(col, t, truong_ghep, truong_hien_thi) for t in cac_tag}
-    thieu = {}
-    for t in cac_tag:
-        # tag khác -> nid các ghi chú của t không có ghi chú tương ứng bên đó
-        khong_co = {k: {g.nid for g in _thieu_cap(doc[t], doc[k])} for k in cac_tag if k != t}
-        thieu[t] = [
-            (g, ds)
-            for g in doc[t]
-            if (ds := [k for k, nids in khong_co.items() if g.nid in nids])
-        ]
+    co = {t: {g.nid for g in doc[t]} for t in cac_tag}
+    thieu = {
+        t: [(g, ds) for g in doc[t] if (ds := [k for k in cac_tag if k != t and g.nid not in co[k]])]
+        for t in cac_tag
+    }
     return KetQua(
         {t: len(doc[t]) for t in cac_tag},
         thieu,

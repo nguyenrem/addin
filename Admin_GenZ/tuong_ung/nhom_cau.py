@@ -13,8 +13,8 @@ Nhóm câu của một note, xét lần lượt:
 2. có tag từ / câu đơn (tag_cau_don, mặc định 漢字, 語彙) -> đơn;
 3. không có các tag đó: đoán theo chữ tiếng Nhật (doan_nhom) của trường truong_tu (mặc định Japan; kiểu note không có
    trường đó: trường sắp xếp).
-Các note cùng một câu (cùng chữ trong trường đó, vd note JP_VN, VN_JP, JP_LS của một câu) chung một nhóm: gắn tag ở một
-note là đủ (phần dong_bo còn chép tag đó sang các note tương ứng).
+Ba thẻ JP_VN, VN_JP, JP_LS của một câu là một note: chung tag, chung nhóm. Các note cùng chữ trong trường đó (vd hai
+note cùng một từ) cũng chung một nhóm: gắn tag ở một note là đủ.
 
 cap_nhat (menu Admin_GenZ > Ôn tập > "Cập nhật nhóm câu của bộ thẻ lọc…", nút trong hộp Xoá bộ thẻ lọc) đưa các bộ đã tạo về đúng
 quy tắc hiện tại, không phải xoá rồi tạo lại: thẻ nằm sai nhóm (vd vừa gắn tag) sang bộ cùng họ ở deck chứa đúng; bộ
@@ -36,6 +36,7 @@ from aqt.utils import askUser, tooltip
 from .. import chung
 
 from .hop_thoai_chung import KJ_1, LOAI_KJ, cac_loai, deck_cha, doc_ten_bo_loc, gom_trong, ten_cac_gom, ten_chuan
+from .loai import dk_tu
 
 DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), thẻ kanji; None = thẻ khác
 TEN_NGAN = {DON: "đơn", GHEP: "ghép"}
@@ -169,6 +170,7 @@ class NhomCau:
         # cap_nhat không nhận các bộ trong đó. Trùng deck chứa khác: bỏ
         pick = _ten_chua(c.get("kanji_pick_deck", PICK_MAC_DINH))
         self.pick = "" if pick.casefold() in {t.casefold() for t in self.ten.values()} else pick
+        self.c = c
         self.loai = cac_loai(c)
         self.kj = (c.get("tag_jp_kj") or "").strip()
         self.kj_ngan = KJ_1 if self.kj else ""  # tên loại của bộ thẻ kanji (bộ đôi: KJ_2)
@@ -209,14 +211,13 @@ class NhomCau:
                 "Cập nhật nhóm câu.")
 
     def _tim_tu(self):
-        """Câu tìm các note từ: có tag một loại từ, không có tag kanji."""
+        """Câu tìm các thẻ từ (loai.dk_tu), không có tag kanji."""
         if not self.loai:
             return ""
-        tim = "(" + " or ".join(f'"tag:{l}"' for l in self.loai) + ")"
-        return tim + (f' -"tag:{self.kj}"' if self.kj and self.kj not in self.loai else "")
+        return dk_tu(self.c) + (f' -"tag:{self.kj}"' if self.kj and self.kj not in self.loai else "")
 
     def cua_note(self, nids):
-        """{nid: DON / GHEP} của các note từ trong `nids`; note khác (kanji, không có tag loại từ) không có trong kết quả.
+        """{nid: DON / GHEP} của các note từ trong `nids`; note khác (kanji, note ngoài hệ thống) không có trong kết quả.
         Chia nhóm tắt: {}."""
         tim = self._tim_tu()
         if not (self.bat and nids and tim):

@@ -4,11 +4,12 @@ Phần lõi, không giao diện (hộp liên kết: hop_lien_ket.py).
 Liên kết chỉ lưu trong trường gm_truong_vd (mặc định Note_) của note ngữ pháp: khối <div class="gm-vd"> do add-on
 ghi (chữ người dùng tự ghi ngoài khối giữ nguyên), mỗi câu một dòng
   <span data-nid="1,2,3" data-bt="ちゅう">Expression của câu, furigana thành <ruby></span>
-- data-nid: mọi note của câu (JP_VN, VN_JP, JP_LS ghép cặp được với nhau, core.chia_cau; JP_VN trước): mẫu thẻ bấm
-  dòng thì pycmd("kjtu:1,2,3") mở Preview như Note_ thẻ JP_KJ; còn một note là tìm lại được câu.
+- data-nid: note của câu (note từ trong hệ thống: ba thẻ JP_VN / VN_JP / JP_LS, loai.py; liên kết ghi trước khi gộp ba
+  kiểu note có ba nid, bản gộp đổi về một): mẫu thẻ bấm dòng thì pycmd("kjtu:1,2,3") mở Preview như Note_ thẻ JP_KJ;
+  còn một note là tìm lại được câu.
 - data-bt: biến thể (không bắt buộc), vd ちゅう / じゅう của "N + 中 (ちゅう / じゅう)": mẫu thẻ tô màu, lọc theo biến thể.
 Không gắn tag, không sửa note câu. Mỗi lần ghi một note ngữ pháp thì dựng lại cả khối: chữ theo Expression hiện tại
-của câu, nid theo câu hiện tại (vd vừa Sinh thẻ thêm VN_JP), câu trùng gộp một dòng, câu đã xoá hết note thì bỏ.
+của câu, nid theo câu hiện tại, câu trùng gộp một dòng, câu đã xoá hết note thì bỏ.
 """
 
 import html
@@ -19,9 +20,9 @@ from typing import NamedTuple
 from anki.collection import OpChanges
 from anki.utils import ids2str
 
-from .core import chia_cau
-from .hop_thoai_chung import cac_loai, chu_thuan
+from .hop_thoai_chung import chu_thuan
 from .kanji import addon_the_kanji
+from .loai import dk_tu
 
 LOP = "gm-vd"  # lớp khối add-on ghi trong Note_ của note ngữ pháp
 TEN_HOAN_TAC = "Liên kết ngữ pháp"
@@ -320,23 +321,13 @@ def doc_diem(col, c):
 
 
 class Cau(NamedTuple):
-    nids: tuple  # các note của câu, theo thứ tự loại (JP_VN trước)
+    nids: tuple  # các note của câu (một note từ)
     chu: str  # trường từ (truong_tu) của note đầu, chữ thuần
 
 
 def chia(col, c):
-    """{nid: nids câu của nó}: mọi note mang tag loại (JP_VN, VN_JP, JP_LS); note không ghép được câu nào (trống trường
-    ghép, trùng, khớp nhiều câu) là câu một note."""
-    tags = cac_loai(c)
-    cc = chia_cau(col, tags, c.get("truong_ghep") or [])
-    kq = {}
-    for x in cc.cau:
-        nids = tuple(x[t] for t in tags if t in x)
-        for n in nids:
-            kq[n] = nids
-    for n in cc.loai:
-        kq.setdefault(n, (n,))
-    return kq
+    """{nid: (nid,)}: mọi note từ (loai.dk_tu), mỗi note một câu."""
+    return {n: (n,) for n in col.find_notes(dk_tu(c, col))}
 
 
 def doc_cau(col, c):

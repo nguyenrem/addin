@@ -25,6 +25,7 @@ from aqt.qt import (
 from aqt.utils import tooltip
 
 from .. import chung
+from .loai import cac_loai, loai_cua_the  # noqa: F401  (cac_loai: các phần khác nhập từ đây)
 
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_RATED = re.compile(r"rated:(\d+)", re.I)
@@ -46,25 +47,9 @@ TU_GO = "Tự gõ điều kiện"
 _RE_KHOANG_TRANG = re.compile(r"\s+")
 
 
-def cac_loai(c):
-    """Các loại thẻ (tag) theo thứ tự config: JP_VN, VN_JP, JP_LS; tag để trống thì bỏ loại đó."""
-    return list(dict.fromkeys(t for t in (c.get("tag_jp_vn"), c.get("tag_vn_jp"), c.get("tag_jp_ls")) if t))
-
-
 # loại gốc "Mọi loại" (ô "Từ thẻ"; lưu ở tim_goc, moi_goc): mỗi loại là gốc, tìm / kèm thẻ tương ứng ở các loại đang
 # tích khác nó
 MOI_LOAI = "*"
-
-
-def loai_cua_note(nids, cac):
-    """{nid: loại (tag) của note}; note mang nhiều tag loại thì lấy loại đứng trước theo thứ tự `cac`."""
-    kq = {}
-    if nids:
-        ds = "nid:" + ",".join(map(str, nids))
-        for l in cac:
-            for n in mw.col.find_notes(f'{ds} "tag:{l}"'):
-                kq.setdefault(n, l)
-    return kq
 
 
 def chia_theo_tach(ids, loai_cua, tach):
@@ -411,13 +396,20 @@ def ten_loai_the(cids, cac_loai):
     """Tên ngắn các loại từ có trong các thẻ `cids` (ten_loai), vd "JP+VN+LS"; không có thẻ từ: ""."""
     if not cids:
         return ""
-    nids = mw.col.db.list(f"select distinct nid from cards where id in {ids2str(cids)}")
-    return ten_loai(set(loai_cua_note(nids, cac_loai).values()), cac_loai)
+    return ten_loai(set(loai_cua_the(cids, cac_loai).values()), cac_loai)
 
 
 def mo_browser(nids):
+    """Mở Browser với các note `nids`."""
     browser = aqt.dialogs.open("Browser", mw)
     browser.search_for("nid:" + ",".join(str(n) for n in nids))
+    return browser
+
+
+def mo_browser_the(cids):
+    """Mở Browser với các thẻ `cids`."""
+    browser = aqt.dialogs.open("Browser", mw)
+    browser.search_for("cid:" + ",".join(str(n) for n in cids))
     return browser
 
 

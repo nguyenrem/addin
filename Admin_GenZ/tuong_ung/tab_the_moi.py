@@ -5,12 +5,12 @@ thứ tự đã chọn (vd ngẫu nhiên), rồi gom vào MỘT bộ thẻ lọc
 kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn thành một bộ
 riêng (kanji.KanjiKem); thẻ kanji cũng phải thoả ô Điều kiện của lần đếm (vd Mới hoặc đến hạn), như thẻ từ. Chia nhóm câu (nhom_cau): thẻ từ chia trước theo nhóm (đơn / ghép, mỗi nhóm một deck chứa),
 trong mỗi nhóm mới tách theo ô tách; thẻ kanji không chia nhóm.
-Thẻ suspend/bury không tính. Thẻ JP_LS nằm chung một deck: nhóm của nó xét cả theo thẻ JP_VN tương ứng
-(NhomTheoCap).
+Thẻ suspend/bury không tính. Loại của thẻ: loại thẻ của kiểu note từ (loai.py). Thẻ JP_LS nằm chung một deck: nhóm
+của nó xét cả theo thẻ JP_VN cùng note (NhomTheoCap).
 Hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" như tab Tìm tương ứng (ChonGoc, config moi_goc, moi_kem): bảng chọn
-thẻ của loại gốc (Mọi loại: chọn chung mọi loại), mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đang tích khác loại
-của nó (TheTuongUng, ghép như tab Tìm tương ứng), vd từ thẻ JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN (số Lấy như
-cũ), rồi thêm thẻ VN_JP, JP_LS của chính các câu đó; thẻ kanji lấy chữ từ mọi thẻ đó.
+thẻ của loại gốc (Mọi loại: chọn chung mọi loại), mỗi thẻ đã chọn kèm thẻ cùng câu (cùng note) của các loại đang tích
+khác loại của nó (TheTuongUng), vd từ thẻ JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN (số Lấy như cũ), rồi thêm thẻ
+VN_JP, JP_LS của chính các note đó; thẻ kanji lấy chữ từ mọi thẻ đó.
 
 Dưới bảng: "Bộ JP_KJ từ danh sách" (dan_kanji.DanKanji): dán từ vựng / chữ kanji -> bộ thẻ kanji riêng.
 
@@ -54,7 +54,6 @@ from aqt.qt import (
 from aqt.theme import theme_manager
 from aqt.utils import showWarning
 
-from .core import tim_ghi_chu_doi
 from .hop_thoai_chung import (
     KJ_2,
     MOI_LOAI,
@@ -71,6 +70,7 @@ from .hop_thoai_chung import (
 from .dan_kanji import DanKanji
 from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
 from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, loai_uu_tien, ten_co, xem_truoc
+from .loai import the_cung_cau, tim_cac_loai, tim_loai
 from .nhom_cau import KANJI, TEN_NGAN, NhomCau
 from .xoa_bo_loc import mo_xoa_bo_loc
 
@@ -116,10 +116,9 @@ def _ds_loai(loai):
     return [loai] if isinstance(loai, str) else list(loai)
 
 
-def loc_loai(loai):
-    """Điều kiện tag của một loại (tag), hoặc một trong các loại (list tag)."""
-    cac = _ds_loai(loai)
-    return f'"tag:{cac[0]}"' if len(cac) == 1 else "(" + " or ".join(f'"tag:{l}"' for l in cac) + ")"
+def loc_loai(loai, c=None):
+    """Câu tìm thẻ của một loại, hoặc một trong các loại (list) (loai.tim_loai)."""
+    return tim_cac_loai(_ds_loai(loai), c)
 
 
 def cach_tach(loai, tags_kanji=()):
@@ -175,13 +174,12 @@ class ChonGoc(QWidget):
     của loại gốc (Mọi loại: chọn chung mọi loại); mỗi thẻ đã chọn kèm thẻ cùng câu (TheTuongUng) của các loại tích ở
     đây, khác loại của nó. Ô của loại gốc bị ẩn (Mọi loại: hiện cả); đổi loại gốc thì tích mọi ô đang hiện (như tab
     Tìm tương ứng); không tích ô nào = không kèm. Phát doi_goc khi đổi loại gốc, doi_kem khi đổi ô tích.
-    cac: các loại; goc: loại gốc đã lưu (moi_goc; MOI_LOAI = Mọi loại); kem: các loại kèm đã lưu (moi_kem); truong:
-    các trường ghép (truong_ghep)."""
+    cac: các loại; goc: loại gốc đã lưu (moi_goc; MOI_LOAI = Mọi loại); kem: các loại kèm đã lưu (moi_kem)."""
 
     doi_goc = pyqtSignal()
     doi_kem = pyqtSignal()
 
-    def __init__(self, cac, goc, kem, truong):
+    def __init__(self, cac, goc, kem):
         super().__init__()
         self.cac = cac
         self.o_goc = QComboBox()
@@ -211,8 +209,8 @@ class ChonGoc(QWidget):
             hang.addWidget(o)
             self.o[l] = o
         goi_y = (
-            f"Mỗi thẻ chọn trong bảng kèm thẻ cùng câu của các loại tích ở đây (ghép theo {', '.join(truong)}, như tab "
-            "Tìm tương ứng), mới hay đã học, trừ suspend/bury; cột Lấy chỉ đếm thẻ của loại gốc.\n"
+            "Mỗi thẻ chọn trong bảng kèm thẻ cùng câu (cùng note) của các loại tích ở đây, như tab Tìm tương ứng, mới "
+            "hay đã học, trừ suspend/bury; cột Lấy chỉ đếm thẻ của loại gốc.\n"
             "Vd từ thẻ JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN, rồi thêm thẻ VN_JP, JP_LS của chính các câu đó; ô "
             "tách chia chúng vào các bộ như thường. Không tích ô nào = không kèm."
         )
@@ -385,7 +383,7 @@ class LienQuan(QPushButton):
             "nhiều nhất (bấm Again nhiều nhất)\n"
             "• Phủ âm: mỗi âm của chữ (âm trong từ đang ôn đã có thì thôi) lấy một từ trước\n"
             "• Ưu tiên (điều kiện phụ: trong các từ lọc được như trên): từ có thẻ JP_VN mang cờ đã chọn > từ có thẻ "
-            "JP_VN (note tag JP_VN: đủ bộ VN_JP / JP_LS) > từ có thẻ mang cờ đã chọn (vd flag:7) > từ khác. Lấy hết "
+            "JP_VN (note trong hệ thống: có thẻ VN_JP / JP_LS) > từ có thẻ mang cờ đã chọn (vd flag:7) > từ khác. Lấy hết "
             "hạng trước rồi mới tới hạng sau; trong mỗi hạng: phủ âm, rồi theo cách chọn\n"
             "Không lấy từ chưa học lần nào, trừ chữ không có từ đang ôn (bộ JP_KJ từ danh sách): thiếu thì thêm, và "
             "nhóm này luôn có (tắt: 5 từ). Câu dài chỉ lấy vế có chữ. Chung cho cả 2 tab."
@@ -410,9 +408,9 @@ class LienQuan(QPushButton):
         loai = loai_uu_tien(self.c)
         self.o_loai.setText(f"Ưu tiên từ có thẻ {tag or 'JP_VN'} (trước từ có cờ; thẻ {tag or 'JP_VN'} có cờ: "
                             "trước nhất)")
-        self.o_loai.setToolTip(f"Từ có note tag {tag} (học hay chưa). Thứ tự: thẻ {tag} có cờ > có thẻ {tag} > có thẻ "
-                               "mang cờ > từ khác; trong mỗi hạng: phủ âm, rồi theo cách chọn. Từ chưa học (chỉ lấy "
-                               "thêm cho đủ) vẫn sau mọi từ đã học" if tag else "Chưa có tag loại JP_VN (tag_jp_vn)")
+        self.o_loai.setToolTip(f"Từ có thẻ {tag} trong hệ thống (học hay chưa). Thứ tự: thẻ {tag} có cờ > có thẻ {tag} > "
+                               "có thẻ mang cờ > từ khác; trong mỗi hạng: phủ âm, rồi theo cách chọn. Từ chưa học (chỉ "
+                               "lấy thêm cho đủ) vẫn sau mọi từ đã học" if tag else "Chưa có loại JP_VN (tag_jp_vn)")
         self.o_loai.setEnabled(bool(tag))
         self.o_loai.setChecked(bool(loai))
         cac_co = co_uu_tien(self.c)
@@ -481,64 +479,35 @@ class ChonDienKJ(QComboBox):
 
 
 class TheTuongUng:
-    """Thẻ tương ứng (cùng câu) giữa các loại: ghép note theo truong_ghep (core.tim_ghi_chu_doi, như tab Tìm tương ứng;
-    mọi note của loại, không điều kiện), mỗi cặp loại đọc một lần rồi nhớ; gọi lam_moi trước mỗi lần đếm để đọc lại.
-    Dùng cho ô kèm thẻ tương ứng (ban_do) và NhomTheoCap (cap)."""
+    """Thẻ tương ứng (cùng câu = cùng note, loai.the_cung_cau) giữa các loại, cho ô kèm thẻ tương ứng (ban_do)."""
 
     def __init__(self, c):
-        self.truong = c["truong_ghep"]
-        self.lam_moi()
-
-    def lam_moi(self):
-        self._cap = {}  # (loại gốc, loại đích) -> {nid gốc: [nid tương ứng]}
-        self._nid = {}  # cid -> nid
-        self._the = {}  # nid -> [cid không suspend/bury]
-
-    def cap(self, goc, dich):
-        """{nid note loại goc: [nid note loại dich tương ứng]}."""
-        if (goc, dich) not in self._cap:
-            self._cap[(goc, dich)] = tim_ghi_chu_doi(mw.col, goc, dich, "", self.truong).cap
-        return self._cap[(goc, dich)]
+        self.c = c
 
     def ban_do(self, cids, loai_cua, dich):
         """{cid: [(cid tương ứng, loại)]} của các thẻ `cids` (loại theo loai_cua) ở các loại `dich` khác loại của thẻ, theo
-        thứ tự dich: mọi thẻ không suspend/bury của các note tương ứng, mới hay đã học."""
-        can = [c for c in cids if c not in self._nid]
-        if can:
-            self._nid.update(mw.col.db.all(f"select id, nid from cards where id in {ids2str(can)}"))
-        note = {}  # cid -> [(nid tương ứng, loại)]
-        for c in cids:
-            g, n = loai_cua.get(c), self._nid.get(c)
-            if g is not None and n is not None:
-                note[c] = [(m, l) for l in dich if l != g for m in self.cap(g, l).get(n, ())]
-        can = {m for ds in note.values() for m, _ in ds} - self._the.keys()
-        if can:
-            self._the.update((m, []) for m in can)
-            for cid, nid in mw.col.db.all(
-                f"select id, nid from cards where nid in {ids2str(can)} and queue >= 0 order by nid, ord"
-            ):
-                self._the[nid].append(cid)
-        return {c: [(k, l) for m, l in ds for k in self._the[m]] for c, ds in note.items()}
+        thứ tự dich: thẻ cùng note không suspend/bury, mới hay đã học."""
+        cung = the_cung_cau(cids, dich, self.c)
+        return {c: [(cung[c][l], l) for l in dich if l != loai_cua[c] and l in cung.get(c, {})]
+                for c in cids if loai_cua.get(c) is not None}
 
 
 class NhomTheoCap:
     """Thẻ JP_LS nằm chung một deck, không chia deck theo cấp như JP_VN / VN_JP, nên dòng lọc theo deck
     (vd "N4-N5 khác") không thấy chúng. Thẻ JP_LS thuộc một dòng khi chính nó khớp câu tìm của dòng, hoặc
-    ghi chú JP_VN tương ứng của nó khớp (ghép theo truong_ghep, như tab Tìm tương ứng). ghep: TheTuongUng dùng chung
-    với ô kèm thẻ tương ứng (None = của riêng); lam_moi đọc lại cả nó."""
+    thẻ JP_VN cùng note khớp."""
 
-    def __init__(self, c, ghep=None):
+    def __init__(self, c):
+        self.c = c
         self.muon, self.nguon = c.get("tag_jp_ls") or "", c.get("tag_jp_vn") or ""
-        self.ghep = ghep if ghep is not None else TheTuongUng(c)
         self.lam_moi()
 
     def lam_moi(self):
-        """Gọi trước mỗi lần đếm: ghép lại từ đầu."""
-        self.ghep.lam_moi()
+        """Gọi trước mỗi lần đếm: tìm lại từ đầu."""
         self._dong = {}  # câu tìm của dòng -> điều kiện dòng khi có JP_LS
 
     def dieu_kien(self, tim_dong, loai):
-        """Điều kiện dòng cho thẻ thuộc `loai` (một tag hoặc list tag)."""
+        """Điều kiện dòng cho thẻ thuộc `loai` (một loại hoặc list loại)."""
         if not (self.muon and self.nguon and self.muon != self.nguon) or self.muon not in _ds_loai(loai):
             return f"({tim_dong})"
         if tim_dong not in self._dong:
@@ -547,12 +516,12 @@ class NhomTheoCap:
 
     def _tinh(self, tim_dong):
         try:
-            nguon = mw.col.find_notes(f'({tim_dong}) "tag:{self.nguon}"')
+            nids = sorted(mw.col.find_notes(f"({tim_dong}) {tim_loai(self.nguon, self.c)}"))
         except SearchError:
             return f"({tim_dong})"  # câu tìm của dòng lỗi: để lần tìm chính báo lỗi
-        cap = self.ghep.cap(self.nguon, self.muon)
-        nids = sorted({m for n in nguon for m in cap.get(n, ())})
-        return f"(({tim_dong}) or nid:{','.join(map(str, nids))})" if nids else f"({tim_dong})"
+        if not nids:
+            return f"({tim_dong})"
+        return f"(({tim_dong}) or (nid:{','.join(map(str, nids))} {tim_loai(self.muon, self.c)}))"
 
 
 def xep_the(cids, thu_tu):
@@ -1102,9 +1071,9 @@ class BangChon(QWidget):
             f"{'; '.join(phan) or 'chưa chọn số lượng'}"
         )
         kem_goi_y = (
-            f"Thẻ tương ứng: thẻ cùng câu với thẻ đã chọn, thuộc {' / '.join(dich)} (khác loại của thẻ đó; ghép theo "
-            f"{', '.join(self.kem.truong)}), mới hay đã học, trừ suspend/bury; không có cặp = không có note tương ứng, "
-            "hoặc mọi thẻ của nó bị suspend/bury." if dich else ""
+            f"Thẻ tương ứng: thẻ cùng note với thẻ đã chọn, thuộc {' / '.join(dich)} (khác loại của thẻ đó), mới hay đã "
+            "học, trừ suspend/bury; không có cặp = note không có thẻ loại đó, hoặc thẻ đó bị suspend/bury."
+            if dich else ""
         )
         self.tong.setToolTip("\n".join(x for x in [kem_goi_y, goi_y(kj), *dong_xem] if x))
         self.nut_tao.setText(f"Tạo {so_bo} bộ thẻ lọc…" if so_bo > 1 else "Tạo bộ thẻ lọc…")
@@ -1163,8 +1132,8 @@ class TabTheMoi(QWidget):
         self.luu_cau_hinh = luu_cau_hinh
         self.loai = cac_loai(cau_hinh)
         self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
-        self.ghep = TheTuongUng(cau_hinh)  # ô kèm thẻ tương ứng; dòng của thẻ JP_LS (NhomTheoCap) dùng chung
-        self.nhom = NhomTheoCap(cau_hinh, self.ghep)
+        self.ghep = TheTuongUng(cau_hinh)  # ô kèm thẻ tương ứng
+        self.nhom = NhomTheoCap(cau_hinh)  # dòng của thẻ JP_LS
         self.kanji = cac_kanji(cau_hinh)
         self.nhom_cau = NhomCau(cau_hinh)
         self._dung_giao_dien()
@@ -1192,7 +1161,7 @@ class TabTheMoi(QWidget):
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
 
         # "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …", như tab Tìm tương ứng
-        self.chon_goc = ChonGoc(self.loai, c.get("moi_goc"), c.get("moi_kem"), c["truong_ghep"])
+        self.chon_goc = ChonGoc(self.loai, c.get("moi_goc"), c.get("moi_kem"))
         qconnect(self.chon_goc.doi_goc, self._doi_goc)
         qconnect(self.chon_goc.doi_kem, self._doi_kem)
 
@@ -1277,7 +1246,7 @@ class TabTheMoi(QWidget):
     def _tim_thuong(self, tim_dong, loai):
         dk = self.o_dk.text().strip()
         return (
-            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai)} -is:suspended -is:buried"
+            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai, self.c)} -is:suspended -is:buried"
             + (f" ({dk})" if dk else "")
         )
 

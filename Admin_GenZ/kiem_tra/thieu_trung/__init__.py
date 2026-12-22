@@ -1,10 +1,10 @@
-"""Kiểm tra thẻ thiếu cặp / trùng giữa JP_VN, VN_JP, JP_LS.
+"""Kiểm tra thẻ thiếu / trùng giữa JP_VN, VN_JP, JP_LS.
 
 Menu Admin_GenZ > Kiểm tra > "Kiểm tra thiếu / trùng...". Cửa sổ hiện:
-  - số thẻ mỗi tag và chênh lệch,
-  - mỗi tag: thẻ không có thẻ tương ứng ở tag khác (cột Thiếu ghi tag nào),
-  - các nhóm thẻ trùng nhau trong cùng một tag.
-Tag / trường: phần "thieu_trung" trong Config.
+  - số note mỗi loại và chênh lệch,
+  - mỗi loại: note không có thẻ loại khác (cột Thiếu ghi loại nào; Sinh thẻ thêm thẻ còn thiếu),
+  - các nhóm note trùng nhau trong cùng một loại.
+Loại / trường: phần "thieu_trung" trong Config (core.py).
 """
 
 from aqt import gui_hooks

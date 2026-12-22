@@ -1,4 +1,4 @@
-"""Config của Admin_GenZ chia theo phần: config.json = {tên phần: {khoá: giá trị}}, vd "tuong_ung", "dong_bo", "gif_nhat".
+"""Config của Admin_GenZ chia theo phần: config.json = {tên phần: {khoá: giá trị}}, vd "tuong_ung", "kanji", "gif_nhat".
 
 Anki chỉ gộp config đã lưu với mặc định ở tầng ngoài cùng (cả một phần), nên cau_hinh tự gộp từng khoá: khoá mới thêm
 vào config.json vẫn có dù phần đó đã lưu từ trước. Dữ liệu riêng của mỗi phần (ảnh chụp đồng bộ, bộ đếm audio…):

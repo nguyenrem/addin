@@ -1,4 +1,4 @@
-"""Tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS.
+"""Tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS: ba loại thẻ của một note từ (loai.py), thẻ tương ứng = thẻ cùng note.
 
 Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 3 tab:
 - Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc; hàng "Từ thẻ
@@ -26,8 +26,8 @@ kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<n
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
 gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc. Mặt trước: pycmd("kjtu:j:<nid>", cb)
 -> trả trường của note gốc, mẫu thẻ tự hiện khung xem trước (chỉ phần tiếng Nhật, chữ của thẻ ẩn).
-Admin_GenZ > Tạo thẻ > "Sinh thẻ..." (sinh_the): thêm note JP_VN / VN_JP / JP_LS còn thiếu của mỗi
-câu (chép từ note có sẵn của câu) và note JP_KJ cho chữ kanji chưa có thẻ, xem trước rồi mới ghi, một bước hoàn tác.
+Admin_GenZ > Tạo thẻ > "Sinh thẻ..." (sinh_the): thêm thẻ VN_JP / JP_LS còn thiếu của mỗi note từ (cả note mới
+nhập tag JP_VN) và note JP_KJ cho chữ kanji chưa có thẻ, xem trước rồi mới ghi, một bước hoàn tác.
 Browser có nút "Sinh thẻ" như thế (thanh menu, sau menu Admin_GenZ; Admin_GenZ > "Sinh thẻ cho note đã chọn"): chỉ
 các câu có note đang chọn.
 Liên kết ngữ pháp (hop_lien_ket, ngu_phap): nối câu ví dụ với điểm ngữ pháp (note Japanese_GM) bằng tay, ghi vào Note_
@@ -61,8 +61,6 @@ _KHOANG_CU = [[0, 0.5], [1, 1.5], [2, 3.5], [4, None]]
 def _cau_hinh():
     conf = chung.cau_hinh(PHAN)
     _doi_ten_cu(conf)
-    if isinstance(conf["truong_ghep"], str):
-        conf["truong_ghep"] = [conf["truong_ghep"]]
     return conf
 
 
@@ -72,8 +70,10 @@ def _doi_ten_cu(conf):
     định của các bản trước (nhom_cau.MAC_DINH_CU, vd "1 Từ, câu đơn", "漢字,語彙") đổi sang mặc định mới; ô tích "Loại"
     cũ của tab Tạo thẻ mới (moi_loai) nay là ô "Từ thẻ" (moi_goc): đúng một loại thì loại đó, không thì Mọi loại; tab
     Tìm theo điểm đã gộp vào Tìm tương ứng (hàng điểm, khoá tim_diem_…): bỏ các khoá diem_… của nó; ô Đã ôn / Bấm của
-    bản trước đổi lại thành điều kiện (_hang_loc_sang_dk)."""
-    conf.pop("moi_so_luong_suspend", None)
+    bản trước đổi lại thành điều kiện (_hang_loc_sang_dk); khoá của bản trước khi gộp ba kiểu note từ (truong_ghep: ghép
+    cặp giữa các note; sinh_the_bo_tag: tag không chép sang note mới) đã bỏ."""
+    for k in ("moi_so_luong_suspend", "truong_ghep", "sinh_the_bo_tag"):
+        conf.pop(k, None)
     for k in [k for k in conf if k.startswith("diem_")]:
         del conf[k]
     _hang_loc_sang_dk(conf)

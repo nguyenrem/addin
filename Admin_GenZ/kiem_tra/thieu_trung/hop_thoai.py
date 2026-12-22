@@ -1,4 +1,4 @@
-"""Cửa sổ "Kiểm tra thiếu / trùng": thẻ JP_VN / VN_JP / JP_LS thiếu cặp và các nhóm thẻ trùng nhau."""
+"""Cửa sổ "Kiểm tra thiếu / trùng": note JP_VN / VN_JP / JP_LS thiếu thẻ loại khác và các nhóm note trùng nhau."""
 
 import aqt
 from anki.utils import is_win
@@ -30,7 +30,7 @@ _dang_mo = None
 
 
 def cac_tag(c):
-    """Các tag cần đối chiếu theo thứ tự config (JP_VN, VN_JP, JP_LS); tag để trống thì bỏ."""
+    """Các loại cần đối chiếu theo thứ tự config (JP_VN, VN_JP, JP_LS); để trống thì bỏ."""
     return list(dict.fromkeys(t for t in (c.get("tag_jp_vn"), c.get("tag_vn_jp"), c.get("tag_jp_ls")) if t))
 
 
@@ -97,7 +97,7 @@ class HopThoaiLocTrung(QDialog):
 
         self.tong_ket = QLabel()
         self.tabs = QTabWidget()
-        # mỗi tag một tab "thiếu" (cột Thiếu: tag nào không có thẻ tương ứng), rồi mỗi tag một tab "trùng"
+        # mỗi loại một tab "thiếu" (cột Thiếu: không có thẻ loại nào), rồi mỗi loại một tab "trùng"
         self.cac_tab = [("thieu", t) for t in self.cac_tag] + [("trung", t) for t in self.cac_tag]
         # True khi độ rộng cột của tab do người dùng (kéo, hoặc đã lưu lần trước): làm mới không đổi
         self.tu_chinh = [False] * len(self.cac_tab)
@@ -151,7 +151,7 @@ class HopThoaiLocTrung(QDialog):
             phan = f"{nhieu} nhiều hơn" if len(so) == 2 else f"{nhieu} nhiều nhất, {it} ít nhất"
             trang_thai = f"<span style='color:#e53935'><b>lệch {cao - thap}</b></span> ({phan})"
         self.tong_ket.setText(
-            " &nbsp;·&nbsp; ".join([*(f"<b>{t}</b>: {so[t]} thẻ" for t in self.cac_tag), trang_thai])
+            " &nbsp;·&nbsp; ".join([*(f"<b>{t}</b>: {so[t]} note" for t in self.cac_tag), trang_thai])
         )
 
         for so_tab, (loai, t) in enumerate(self.cac_tab):
@@ -162,7 +162,7 @@ class HopThoaiLocTrung(QDialog):
 
     def _tao_cay(self, so, cot_thieu):
         cay = QTreeWidget()
-        # tab "thiếu" có thêm cột Thiếu: các tag không có thẻ tương ứng
+        # tab "thiếu" có thêm cột Thiếu: các loại note không có thẻ
         cay.setHeaderLabels([*self.c["truong_hien_thi"], *(["Thiếu"] if cot_thieu else []), "Trường ghép"])
         cay.setItemDelegate(_CanGiua(cay))
         cay.header().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -177,7 +177,7 @@ class HopThoaiLocTrung(QDialog):
             self.tu_chinh[so] = True
 
     def _dong(self, g, thieu=None):
-        """Một dòng của ghi chú g; thieu: các tag không có thẻ tương ứng (chỉ tab "thiếu")."""
+        """Một dòng của note g; thieu: các loại note không có thẻ (chỉ tab "thiếu")."""
         ghep = next(
             (f"{t}: {g.khoa[t]}" for t in self.c["truong_ghep"] if t in g.khoa),
             "(trống)",
@@ -187,7 +187,7 @@ class HopThoaiLocTrung(QDialog):
         return dong
 
     def _dien_danh_sach(self, so, ten, ds):
-        """ds: [(GhiChu, [tag thiếu])]."""
+        """ds: [(GhiChu, [loại thiếu])]."""
         cay = self.cac_cay[so]
         cay.clear()
         cay.setRootIsDecorated(False)
@@ -199,7 +199,7 @@ class HopThoaiLocTrung(QDialog):
         cay = self.cac_cay[so]
         cay.clear()
         for i, nhom in enumerate(cac_nhom, 1):
-            cha = QTreeWidgetItem([f"Nhóm {i}: {len(nhom)} thẻ"])
+            cha = QTreeWidgetItem([f"Nhóm {i}: {len(nhom)} note"])
             cha.addChildren([self._dong(g) for g in nhom])
             cay.addTopLevelItem(cha)
             cha.setFirstColumnSpanned(True)
