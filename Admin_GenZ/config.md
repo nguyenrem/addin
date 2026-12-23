@@ -37,8 +37,11 @@ lọc riêng**, không chung bộ với loại từ nào. Chọn kèm hay không
 thẻ mới, Tìm tương ứng (`moi_tach`, `tim_tach`): mỗi cách chia các loại từ có 2 lựa
 chọn, không kèm hoặc kèm `| JP_KJ` (một bộ nữa), vd `JP_VN | VN_JP + JP_LS`, `JP_VN | VN_JP + JP_LS | JP_KJ`; gộp:
 `JP_VN + VN_JP + JP_LS`, `JP_VN + VN_JP + JP_LS | JP_KJ`.
-Kèm = lấy mọi chữ kanji (không trùng) trong các thẻ từ đã chọn, mọi loại (JP_VN, VN_JP, JP_LS; không cần có thẻ
-JP_VN), rồi thẻ JP_KJ của các chữ đó thành bộ riêng. Tab Tạo thẻ mới (cả Bộ JP_KJ từ danh sách): thẻ kanji cũng phải
+Kèm = lấy mọi chữ kanji (không trùng) trong các từ đơn đã chọn, mọi loại (JP_VN, VN_JP, JP_LS; không cần có thẻ
+JP_VN), rồi thẻ JP_KJ của các chữ đó thành bộ riêng. **JP-KJ chỉ lấy từ đơn** (note mang tag **tag_cau_don**, mặc định
+`漢字`; note không có tag từ / câu thì phân loại theo chữ như Chia nhóm câu): chữ của bộ thẻ kanji, Expression / Note_
+(✎ KJ), nhóm liên quan, nhóm đang ôn đọc lại từ Note_ (cả Note_ điền trước khi có luật này), Sinh thẻ kanji, Bộ JP_KJ
+từ danh sách (note từ, dòng dán khớp note; chữ kanji gõ thẳng vào ô vẫn lấy) đều bỏ câu (`単文`, `長文`). Tab Tạo thẻ mới (cả Bộ JP_KJ từ danh sách): thẻ kanji cũng phải
 thoả ô Điều kiện (như thẻ từ, vd Mới hoặc đến hạn `(is:new or is:due)`: bỏ thẻ kanji đã học mà chưa đến hạn); tab Tìm tương ứng: mọi thẻ kanji,
 mới hay đã học. Cả hai: trừ thẻ suspend/bury. Rê
 chuột lên một lựa chọn: các bộ sẽ tạo. Ô ✎ KJ ghi khi bấm Build bộ thẻ kanji.
@@ -55,6 +58,11 @@ sách) chỉ theo thẻ `JP-KJ_1`, như trước khi tách. Bấm Build bộ `JP
 `JP-KJ_2_<nhiệm vụ>_<giờ>` cạnh nó: thẻ JP-KJ_2 của đúng các note trong bộ đó (đang ở bộ thẻ lọc khác thì về deck gốc
 trước; suspend / bury thì không vào), tuỳ chọn chép từ bộ JP-KJ_1, cùng thứ tự (sau khi xếp số nét); một bước
 Edit > Undo. Bộ `KJ_…` tạo trước khi tách vẫn được nhận (Xoá bộ thẻ lọc, Cập nhật nhóm câu).
+Mỗi deck chứa kanji (vd `JP_KJ`, `JP_KJ-Pick`) chỉ một bộ JP-KJ_1 + một bộ JP-KJ_2: tạo bộ kanji lần nữa (tab nào cũng
+vậy) thì không mở hộp Build mà gộp vào bộ có sẵn cũ nhất (tạo trước): thẻ còn trong các bộ giữ thứ tự, thẻ mới xếp sau
+(rồi xếp số nét như sau khi Build), thẻ JP-KJ_2 của các note mới vào bộ JP-KJ_2; các bộ JP-KJ thừa cùng deck chứa: thẻ
+còn trong đó gộp vào, bộ xoá. Thẻ đã học xong (đã về deck gốc) không kéo lại. Tooltip báo số thẻ thêm, bộ đã xoá; một
+bước Edit > Undo (Gộp bộ thẻ kanji).
 Config cũ có ô tích `moi_kanji` (…) được tự chuyển vào `moi_tach` (…); ô tách cũ có JP_KJ chung bộ với loại từ
 (`[["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS"]]`) được tự tách thành bộ riêng (`[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]`).
 Thẻ VN_KJ đã bỏ: config cũ có `tag_vn_kj` thì khoá đó và tag `VN_KJ` trong các ô tách được tự xoá.
@@ -325,14 +333,16 @@ bộ thứ hai không tạo. Add-on tự lưu.
 **Tab "Câu"** (`tuong_ung/tab_cau.py`): như tab "Tạo thẻ mới" nhưng chỉ lấy câu (note mang tag **tag_cau_ghep**,
 mặc định `単文`, `長文`). Cùng các dòng (**moi_dong**); các khoá khác riêng của tab, đầu `cau_` thay `moi_`, cùng nghĩa,
 cùng mặc định: **cau_dieu_kien**, **cau_thu_tu**, **cau_goc**, **cau_kem**, **cau_so_luong**, **cau_lay_het**,
-**cau_tach**, **cau_dien_kj**. Mỗi tag câu một bộ, trong deck chứa câu (**nhom_cau_deck** thứ hai), vd
-`単文_長文::単文::JP_Câu_08:30` và `単文_長文::長文::JP_Câu_08:30` (câu có cả hai tag: `長文`); thẻ kanji kèm theo vào
-deck chứa kanji như tab "Tạo thẻ mới". Không có khung "Bộ JP_KJ từ danh sách". Cập nhật nhóm câu để yên các bộ này;
+**cau_tach**. Mỗi tag câu một bộ, trong deck chứa câu (**nhom_cau_deck** thứ hai), vd
+`単文_長文::単文::JP_Câu_08:30` và `単文_長文::長文::JP_Câu_08:30` (câu có cả hai tag: `長文`). Không kèm thẻ kanji (JP-KJ chỉ lấy từ đơn): ô tách không có
+`| JP_KJ`, không có ô ✎ KJ, ★, khung "Bộ JP_KJ từ danh sách"; **cau_tach** cũ có phần `["JP_KJ"]` thì bỏ phần đó, giữ
+cách chia loại. Cập nhật nhóm câu để yên các bộ này;
 hộp Xoá bộ thẻ lọc ghi tab `Câu`.
 
-**cau_uu_tien** (ô "聴解 / Video lên trước", mặc định bật), **cau_uu_tien_tag** (mặc định `["聴解", "Video"]`; trống:
-ẩn ô): thẻ của câu mang một trong các tag đó được chọn trước (theo **cau_thu_tu** trong từng phần), chưa đủ số thẻ mới
-lấy câu khác. Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS).
+**cau_uu_tien_tag** (ô "Ưu tiên tag:" ở hàng "Chọn thẻ nào trước": gõ tag, cách nhau bởi dấu cách hoặc dấu phẩy;
+mặc định `["聴解", "Video"]`; trống: không ưu tiên): thẻ của câu mang tag đó (cả tag con) được chọn trước, tag đứng
+trước ưu tiên hơn (theo **cau_thu_tu** trong từng phần), chưa đủ số thẻ mới lấy câu khác. Tag không có trong bộ sưu
+tập: báo đỏ cạnh ô. Gõ xong Enter hoặc rời ô thì lưu và đếm lại. Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS).
 
 **Tab "Ngữ pháp"** (`tuong_ung/tab_ngu_phap.py`): điểm ngữ pháp (note **gm_kieu_note**) một bộ thẻ lọc, câu ví dụ
 của chính các điểm đó một bộ riêng, cả hai trong deck chứa **gm_deck**, vd `文法::GM_08:30` + `文法::EX_GM_08:30`.

@@ -161,7 +161,6 @@
         "moi_dien_kj": "ca",
         "cau_dieu_kien": "is:new",
         "cau_thu_tu": "due",
-        "cau_uu_tien": true,
         "cau_uu_tien_tag": ["聴解", "Video"],
         "cau_goc": "",
         "cau_kem": [],

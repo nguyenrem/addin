@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from typing import NamedTuple
 
 import aqt
+from anki.collection import OpChanges
 from anki.decks import DeckId
 from anki.utils import ids2str, is_win
 from aqt import mw
@@ -485,7 +486,9 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
     tìm kiếm, tên gợi ý (sau tên deck cha) và giới hạn đủ lấy hết thẻ.
     tiep(da_tao): gọi khi hộp đóng, True nếu đã bấm Build (bộ đã tạo), False nếu huỷ.
     khi_tao(): gọi khi đã bấm Build (trước tiep), vd điền thẻ kanji theo từ.
-    Bộ JP-KJ_1 (la_bo_kj_1): chỉ lấy thẻ loại đầu (card:1); Build xong thì tạo bộ đôi JP-KJ_2 (tao_bo_doi).
+    Bộ JP-KJ_1 (la_bo_kj_1): chỉ lấy thẻ loại đầu (card:1); Build xong thì tạo bộ đôi JP-KJ_2 (tao_bo_doi). Deck chứa
+    đã có bộ JP-KJ_1 (bo_kj_cung_cho, vd bộ của tab Tạo thẻ mới, giờ tạo bộ của tab Câu): không mở hộp, gộp vào bộ cũ
+    nhất (gop_bo_kj): mỗi deck chứa chỉ một bộ JP-KJ_1 và một bộ JP-KJ_2.
     """
     parent = chung.song(parent)
     doi = la_bo_kj_1(ten_goi_y)
@@ -498,6 +501,11 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None):
     if not cids:
         tooltip("Không có thẻ nào.", parent=parent)
         return
+    if doi:
+        cu1, cu2 = bo_kj_cung_cho(ten_goi_y)
+        if cu1:
+            gop_bo_kj(tim, cu1, cu2, parent=parent, tiep=tiep, khi_tao=khi_tao)
+            return
     # thẻ đang bị bộ thẻ lọc khác giữ: did = bộ lọc, odid = deck gốc
     bi_giu = mw.col.db.all(f"select id, did, odid from cards where odid != 0 and id in {ids2str(cids)}")
     bi_khoa = mw.col.db.scalar(f"select count() from cards where odid = 0 and queue < 0 and id in {ids2str(cids)}")
@@ -680,6 +688,150 @@ def _tao_doi(col, did1, kq):
         kq["ten"] = col.decks.name(DeckId(did2))
         kq["so_2"] = col.db.scalar("select count() from cards where did = ?", did2)
     return col.merge_undo_entries(pos)
+
+
+TEN_GOP = "Gộp bộ thẻ kanji"
+
+
+def bo_kj_cung_cho(ten_goi_y):
+    """([did] bộ JP-KJ_1, [did] bộ JP-KJ_2): bộ thẻ lọc add-on đặt tên (doc_ten_bo_loc) cùng deck chứa với bộ sẽ tạo
+    `ten_goi_y` (tên sau deck_cha, vd "JP_KJ::JP-KJ_1_Câu_08:30"), cũ trước (id deck = lúc tạo); bộ đôi của bộ JP-KJ_1
+    cũ nhất (ten_bo_doi) đứng đầu danh sách JP-KJ_2."""
+    cha = deck_cha()
+    cho = (f"{cha}::{ten_goi_y}" if cha else ten_goi_y).rpartition("::")[0].casefold()
+    kj1, kj2 = [], []
+    for d in mw.col.decks.all_names_and_ids():
+        dau, _, la = d.name.rpartition("::")
+        doc = doc_ten_bo_loc(la) if dau.casefold() == cho else None
+        if doc and doc[0] in (KJ_1, KJ_2) and mw.col.decks.is_filtered(DeckId(d.id)):
+            (kj1 if doc[0] == KJ_1 else kj2).append((d.id, d.name))
+    kj1.sort()
+    doi = ten_bo_doi(kj1[0][1]).casefold() if kj1 else ""
+    kj2.sort(key=lambda x: (x[1].casefold() != doi, x[0]))
+    return [i for i, _ in kj1], [i for i, _ in kj2]
+
+
+def _dung_lai(col, did, cids, mau=0):
+    """Dựng lại bộ thẻ lọc `did` với đúng các thẻ `cids`, xếp theo thứ tự đó (chia lại các vị trí đang có; thẻ học dở
+    theo giờ hẹn: để yên). did 0: tạo bộ mới, tuỳ chọn chép từ bộ `mau`, tên bộ đôi của nó. Trả id bộ."""
+    from .so_net import co_vi_tri
+
+    bo = col.sched.get_or_create_filtered_deck(DeckId(did))
+    if not did:
+        goc = col.sched.get_or_create_filtered_deck(DeckId(mau))
+        bo.config.CopyFrom(goc.config)
+        bo.name = ten_bo_doi(goc.name)
+    tim = bo.config.search_terms
+    if not tim:
+        tim.add()
+    del tim[1:]
+    tim[0].search = "cid:" + ",".join(map(str, cids))
+    tim[0].limit = max(tim[0].limit, len(cids))
+    did = col.sched.add_or_update_filtered_deck(bo).id
+    hang = {c: i for i, c in enumerate(cids)}
+    co = [t for t in col.db.all("select id, type, queue, due from cards where did = ?", did) if co_vi_tri(t[1], t[2])]
+    vi_tri = sorted(t[3] for t in co)
+    cac = []
+    for t, v in zip(sorted(co, key=lambda t: (hang.get(t[0], len(hang)), t[0])), vi_tri):
+        if t[3] != v:
+            the = col.get_card(t[0])
+            the.due = v
+            cac.append(the)
+    if cac:
+        col.update_cards(cac)
+    return did
+
+
+def _gop_kj(col, tim, cu1, cu2, kq):
+    """Gộp thẻ của câu tìm `tim` (thẻ JP-KJ_1) vào bộ JP-KJ_1 cũ nhất cu1[0], thẻ JP-KJ_2 của các note mới vào bộ
+    JP-KJ_2 cu2[0] (chưa có: tạo bộ đôi); các bộ JP-KJ_1 / JP-KJ_2 khác cùng deck chứa: thẻ còn trong đó gộp vào hai bộ
+    này, bộ xoá. Thẻ đang trong bộ giữ thứ tự, thẻ mới xếp sau; thẻ mới đang ở bộ thẻ lọc khác về deck gốc trước. Một
+    bước hoàn tác TEN_GOP; ghi kq để báo."""
+    pos = col.add_custom_undo_entry(TEN_GOP)
+    gop = set(cu1) | set(cu2)
+
+    def dang(dids):  # thẻ đang trong các bộ: bộ cũ trước, trong bộ theo thứ tự ra
+        return [c for did in dids for c in col.db.list("select id from cards where did = ? order by due, id", did)]
+
+    dang1, dang2 = dang(cu1), dang(cu2)
+    co1, co2 = set(dang1), set(dang2)
+    moi1 = [c for c in col.find_cards(tim) if c not in co1]
+    nids = col.db.list(f"select distinct nid from cards where id in {ids2str(moi1)}") if moi1 else []
+    moi2 = [c for c in col.db.list(f"select id from cards where ord = 1 and queue >= 0 and nid in {ids2str(nids)}")
+            if c not in co2] if nids else []
+    ve = defaultdict(list)
+    for cid, did, odid in col.db.all(f"select id, did, odid from cards where odid != 0 and id in {ids2str(moi1 + moi2)}"):
+        if did not in gop:
+            ve[odid].append(cid)
+    for odid, ids in ve.items():
+        col.set_deck(ids, DeckId(odid))  # set_deck tự gỡ thẻ khỏi bộ lọc, trả lại hạn ôn cũ
+    thua = cu1[1:] + cu2[1:]
+    kq["xoa"] = [col.decks.name(DeckId(d)).rsplit("::", 1)[-1] for d in thua]
+    if thua:
+        col.decks.remove([DeckId(d) for d in thua])  # thẻ về deck gốc, rồi vào hai bộ giữ lại
+    kq["did1"] = _dung_lai(col, cu1[0], dang1 + moi1)
+    kq["did2"] = _dung_lai(col, cu2[0] if cu2 else 0, dang2 + moi2, mau=cu1[0]) if dang2 or moi2 else 0
+    kq.update(them1=len(moi1), them2=len(moi2), ve=sum(map(len, ve.values())))
+    return col.merge_undo_entries(pos)
+
+
+def _xep_doi(col, did1, did2):
+    """Thẻ bộ JP-KJ_2 `did2` theo thứ tự note của bộ JP-KJ_1 `did1` (thu_tu_doi)."""
+    from .so_net import ghi_vi_tri
+
+    doi = thu_tu_doi(col.db.all("select nid, type, queue, due from cards where did = ?", did1),
+                     col.db.all("select id, nid, type, queue, due from cards where did = ?", did2))
+    return ghi_vi_tri(col, doi, f"Xếp bộ {KJ_2}") if doi else OpChanges()
+
+
+def gop_bo_kj(tim, cu1, cu2, parent=None, tiep=None, khi_tao=None):
+    """Gộp thay cho tạo bộ JP-KJ_1 mới (mo_tao_bo_loc; _gop_kj), rồi như sau khi Build: xếp số nét (kj_xep_net),
+    bộ JP-KJ_2 theo thứ tự bộ JP-KJ_1, khi_tao(), tiep(True). Lỗi: báo, tiep(False)."""
+    kq = {}
+    cha = parent or mw
+
+    def bao():
+        ten = mw.col.decks.name(DeckId(kq["did1"])).rsplit("::", 1)[-1]
+        chu = f"Gộp vào bộ có sẵn <b>{html.escape(ten)}</b>: +{kq['them1']} thẻ {KJ_1}"
+        if kq["did2"]:
+            ten2 = mw.col.decks.name(DeckId(kq["did2"])).rsplit("::", 1)[-1]
+            chu += f", <b>{html.escape(ten2)}</b>: +{kq['them2']} thẻ {KJ_2}"
+        chu += "."
+        if kq["xoa"]:
+            chu += "<br>Gộp và xoá bộ thừa: " + ", ".join(html.escape(t) for t in kq["xoa"]) + "."
+        if kq["ve"]:
+            chu += f"<br>Đã đưa {kq['ve']} thẻ từ bộ thẻ lọc khác về deck gốc."
+        tooltip(chu + "<br>Hoàn tác: Edit > Undo.", period=8000, parent=chung.song(cha))
+
+    def het(*_):
+        bao()
+        if khi_tao:
+            khi_tao()
+        if tiep:
+            tiep(True)
+
+    def sau_xep():
+        if kq["did2"]:
+            CollectionOp(cha, lambda col: _xep_doi(col, kq["did1"], kq["did2"])).success(het).failure(
+                lambda _e: het()).run_in_background()
+        else:
+            het()
+
+    def xong(_):
+        c = chung.cau_hinh("tuong_ung")
+        if c.get("kj_xep_net", True):
+            from .so_net import xep_bo
+
+            xep_bo(kq["did1"], c, xong=sau_xep, bao="khong")
+        else:
+            sau_xep()
+
+    def loi(e):
+        tooltip(f"{TEN_GOP}: lỗi {html.escape(str(e))}", period=7000, parent=chung.song(cha))
+        if tiep:
+            tiep(False)
+
+    CollectionOp(cha, lambda col: _gop_kj(col, tim, cu1, cu2, kq)).success(xong).failure(loi).run_in_background()
 
 
 def tao_bo_doi(did1, xong=None, parent=None):

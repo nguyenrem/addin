@@ -58,6 +58,7 @@ from ..chung.truong import vi_tri as vi_tri_truong
 from ..chung.truong import vi_tri_nguon
 from .hop_thoai_chung import KJ_1, cac_loai
 from .loai import dk_he_thong, loai_cua_the, mid_tu
+from .nhom_cau import tu_don
 from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
 from .tieng_ngat import khoa as tieng_ngat
 
@@ -188,7 +189,7 @@ _RE_DATA_NID = re.compile(r'\bdata-nid="([\d,]+)"')
 def tu_dang_on(c, nids_kj):
     """{nid note kanji: [nid note từ của nhóm "Đang ôn" trong Note_ (kj_note)]}: data-nid các dòng khối
     <div class="kj-tu"> (✎ KJ ghi; không lấy khối "Đã học nhiều"), theo thứ tự, không trùng; [] nếu Note_ chưa điền
-    hoặc là dạng cũ không có data-nid."""
+    hoặc là dạng cũ không có data-nid. Chỉ từ đơn (Note_ điền trước khi có luật này có thể còn câu: bỏ)."""
     ten, kq, vi_tri = c.get("kj_note") or "Note_", {}, {}
     if not nids_kj:
         return kq
@@ -199,7 +200,9 @@ def tu_dang_on(c, nids_kj):
         m = _RE_KHOI_DANG_ON.search(cac[i]) if i is not None and i < len(cac) else None
         kq[nid] = list(dict.fromkeys(
             int(x) for g in _RE_DATA_NID.findall(m.group(1)) for x in g.split(",") if x)) if m else []
-    return kq
+    tat_ca = list({n for ds in kq.values() for n in ds})
+    don = set(tu_don(mw.col, c, tat_ca)) if tat_ca else set()
+    return {k: [n for n in ds if n in don] for k, ds in kq.items()}
 
 
 def tu_cua_kanji(c, nids_kj, cac_dich):
@@ -229,7 +232,9 @@ def kanji_cua_tu(tu, loai):
 
 class KanjiKem:
     """Tìm thẻ kanji của một loại (vd tag_jp_kj; xem LOAI_KANJI) của các chữ kanji trong các
-    thẻ / note từ. Đọc note một lần rồi nhớ; gọi lam_moi trước mỗi lần đếm / tìm để đọc lại."""
+    thẻ / note từ. Chỉ lấy từ đơn (tu_don: tag tag_cau_don, mặc định 漢字): chữ của bộ thẻ kanji, cách đọc, các từ
+    trong Note_ (cả nhóm liên quan) đều từ từ đơn, câu (単文, 長文) không lấy. Đọc note một lần rồi nhớ; gọi lam_moi
+    trước mỗi lần đếm / tìm để đọc lại."""
 
     def __init__(self, c, khoa_kj="tag_jp_kj"):
         # đọc kj_hoc_nhieu, kj_lien_quan, kj_phu_am, kj_uu_tien_he_thong, kj_uu_tien_co lúc dùng (nút "★" sửa thẳng vào
@@ -268,6 +273,7 @@ class KanjiKem:
         self._chu_cua = {}  # nid note từ -> [chữ kanji]
         self._doc_cua = {}  # nid note từ -> (Expression, trường từ): điền thẻ kanji theo từ
         self._nid_cua = {}  # cid thẻ từ -> nid
+        self._don = {}  # nid note -> là từ đơn không (tu_don)
         self._hoc = None  # {chữ: [nid note từ đã học]} trong cả bộ sưu tập; None = chưa đọc (xem _doc_hoc)
         self._on = {}  # nid note từ đã học -> số lần ôn
         self._quen = {}  # nid note từ đã học -> số lần bấm Again
@@ -335,10 +341,19 @@ class KanjiKem:
         """Kiểu note của note từ: [mid] các kiểu note từ (loai.mid_tu: vd Japanese_JP-VN, Japanese_Sentence); [] nếu không có."""
         return mid_tu(self.c)
 
+    def tu_don(self, nids):
+        """Các note trong `nids` là từ đơn (nhom_cau.tu_don), theo thứ tự, không trùng; nhớ kết quả tới lam_moi."""
+        nids = list(dict.fromkeys(nids))
+        can = [n for n in nids if n not in self._don]
+        if can:
+            don = set(tu_don(mw.col, self.c, can))
+            self._don.update((n, n in don) for n in can)
+        return [n for n in nids if self._don[n]]
+
     def _doc_hoc(self):
         """Đọc các từ đã học trong cả bộ sưu tập (không chỉ bộ thẻ lọc): self._hoc {chữ kanji: [nid]}, self._on {nid:
-        số lần ôn: mọi thẻ của note}, self._quen {nid: số lần bấm Again}. Note từ = mọi note thuộc kiểu note từ (kể cả
-        note ngoài hệ thống: chỉ có thẻ JP_VN), trừ note kanji. Chỉ lấy note đã ôn ít nhất một lần (lần bấm trả lời;
+        số lần ôn: mọi thẻ của note}, self._quen {nid: số lần bấm Again}. Note từ = mọi note từ đơn thuộc kiểu note từ
+        (kể cả note ngoài hệ thống: chỉ có thẻ JP_VN), trừ note kanji. Chỉ lấy note đã ôn ít nhất một lần (lần bấm trả lời;
         đổi lịch tay không tính) và còn thẻ không bị suspend."""
         self._hoc, self._on, self._quen = {}, {}, {}
         if self._the is None:
@@ -355,7 +370,7 @@ class KanjiKem:
         tat = set(mw.col.db.list(  # mọi thẻ của note đều suspend
             f"select nid from cards where nid in {ids2str(on)} group by nid having sum(queue != -1) = 0"
         ))
-        hoc = [n for n in on if n not in tat and n not in self._chu_note]
+        hoc = self.tu_don(n for n in on if n not in tat and n not in self._chu_note)
         self._doc_tu(hoc)
         for n in hoc:
             self._on[n], self._quen[n] = on[n]
@@ -375,7 +390,7 @@ class KanjiKem:
             f"select c.nid from cards c join notes n on n.id = c.nid where n.mid in {ids2str(mids)}"
             " group by c.nid having sum(c.queue != -1) > 0 order by c.nid"
         )
-        moi = [n for n in con if n not in self._on and n not in self._chu_note]
+        moi = self.tu_don(n for n in con if n not in self._on and n not in self._chu_note)
         self._doc_tu(moi)
         for n in moi:
             for ch in self._chu_cua.get(n, ()):
@@ -406,8 +421,9 @@ class KanjiKem:
         return list(dict.fromkeys(self._nid_cua[c] for c in cids if c in self._nid_cua))
 
     def kem_note(self, nids):
-        """Thẻ kanji kèm các note từ `nids`: (các chữ kanji trong các note đó, theo thứ tự, không trùng; [cid thẻ
-        kanji của các chữ đó, trừ thẻ suspend/bury]; các chữ chưa có note kanji)."""
+        """Thẻ kanji kèm các note từ đơn trong `nids` (câu bỏ qua): (các chữ kanji trong các note đó, theo thứ tự,
+        không trùng; [cid thẻ kanji của các chữ đó, trừ thẻ suspend/bury]; các chữ chưa có note kanji)."""
+        nids = self.tu_don(nids)
         self._doc_tu(nids)
         return self.kem_chu(ch for n in nids for ch in self._chu_cua.get(n, ()))
 
@@ -512,14 +528,15 @@ DIEN_KJ = (
     ("ca", "✎ KJ: Expression + Note_",
      "Bấm Build tạo bộ thẻ lọc có thẻ kanji xong thì ghi vào note kanji (một bước hoàn tác). Làm trống trường "
      "rồi ghi mới, không giữ gì của nội dung cũ:\n"
-     "• Expression = âm của chữ trong các từ đã chọn, đưa về âm gốc, nối ・: "
+     "Chỉ lấy từ đơn (tag 漢字), câu không lấy.\n"
+     "• Expression = âm của chữ trong các từ đơn đã chọn, đưa về âm gốc, nối ・: "
      "随分 → 随[ずい]; 先生 + 生まれる → 生[せい・う]; 一緒 → 一[いち]. Âm chỉ có ở các từ \"Đã học nhiều\": sau "
      "｜ (着[つ・ちゃく｜き]). Từ đọc cả cụm (今日[きょう], 二十日[はつか]…) "
      "để nguyên, sau âm riêng: "
      "今[こん]、 今日[きょう]; chỉ có cụm (叔父, 叔母) hay không có furigana trong từ nào: chỉ chữ, không cách đọc, "
      "không lấy âm từ điển (叔、 叔父[おじ]、 叔母[おば])\n"
-     "• Note_ = Expression của các từ có chữ đó, mỗi từ một dòng; câu chỉ lấy đoạn ngắn có chữ. Thêm nhóm liên quan: "
-     "các từ khác có chữ đó đã học từ trước tới giờ (số từ, cách chọn: nút ★ bên cạnh). Trên thẻ: bấm một dòng mở "
+     "• Note_ = Expression của các từ đơn có chữ đó, mỗi từ một dòng; từ dài chỉ lấy đoạn ngắn có chữ. Thêm nhóm liên "
+     "quan: các từ đơn khác có chữ đó đã học từ trước tới giờ (số từ, cách chọn: nút ★ bên cạnh). Trên thẻ: bấm một dòng mở "
      "thẻ gốc, số nhỏ ở góc ô = số lần ôn, từ đọc theo cụm (nền đỏ nhạt) rồi từ biến âm (nền cam) đứng đầu nhóm\n"
      "• Audio_JP / Audio_VN = âm thanh tiếng Nhật / tiếng Việt của các từ đang ôn (chữ không có từ đang ôn: nhóm liên "
      "quan), "
@@ -699,14 +716,14 @@ class KeHoach(NamedTuple):
 
 def ke_hoach(k, nids_tu, cids_kj, kieu="ca"):
     """Việc điền thẻ kanji theo từ (KeHoach) cho thẻ kanji `cids_kj` (loại k: KanjiKem) theo các note từ `nids_tu`
-    (thứ tự = thứ tự âm / dòng Note_; thẻ kanji không có từ nào trong đó: nhóm đang ôn trống); None nếu không điền
+    (chỉ từ đơn; thứ tự = thứ tự âm / dòng Note_; thẻ kanji không có từ nào trong đó: nhóm đang ôn trống); None nếu không điền
     (kieu "khong", add-on Thẻ kanji tắt). Chỉ đọc."""
     tt = theo_tu()
     if tt is None or kieu not in ("ca", "expr", "note") or not cids_kj:
         return None
     if k._the is None:
         k._doc_kanji()
-    nids_tu = [n for n in nids_tu if n not in k._chu_note]  # note kanji không phải từ
+    nids_tu = k.tu_don(n for n in nids_tu if n not in k._chu_note)  # note kanji không phải từ; câu không lấy
     k._doc_tu(nids_tu)
     tu_cua = {}  # chữ -> [nid từ có chữ đó]
     for n in nids_tu:

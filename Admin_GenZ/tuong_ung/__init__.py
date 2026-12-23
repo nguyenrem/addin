@@ -5,7 +5,7 @@ Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 5 tab:
   một bộ thẻ lọc; hàng "Từ thẻ [loại] → kèm thẻ tương ứng" như tab Tìm tương ứng, vd từ thẻ JP_VN kèm VN_JP + JP_LS
   của chính các câu đó.
 - Câu (tab_cau): như Tạo thẻ mới, chỉ lấy câu (tag 単文 / 長文), mỗi tag một bộ, vd 単文_長文::単文::JP_Câu_08:30;
-  ô "聴解 / Video lên trước".
+  ô "Ưu tiên tag:" (gõ tag, vd 聴解 Video: câu mang tag lấy trước); không kèm thẻ kanji (JP-KJ chỉ lấy từ đơn).
 - Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác),
   các ô điều kiện (ô chọn mẫu điền sẵn câu tìm: mặc định Again/Hard hôm nay; có hôm qua, 7 ngày, đã từng ôn), điểm quên
   trong một khoảng; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
