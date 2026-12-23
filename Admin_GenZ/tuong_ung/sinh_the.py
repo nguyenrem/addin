@@ -147,8 +147,8 @@ def _deck_cau_du(the, loai):
 
 def _kanji_moi(col, c, nids):
     """([ChuKanji], lỗi, số chữ kanji khác nhau trong các note): chữ kanji trong trường từ của các note `nids`
-    (KanjiKem: truong_tu, kiểu note không có thì trường sắp xếp; bỏ note kanji) chưa có note thẻ kanji (trừ chữ bo_qua
-    của add-on Thẻ kanji), theo thứ tự xuất hiện."""
+    (KanjiKem: truong_tu, kiểu note không có thì trường sắp xếp; bỏ note kanji; chỉ từ đơn, câu không lấy) chưa có
+    note thẻ kanji (trừ chữ bo_qua của add-on Thẻ kanji), theo thứ tự xuất hiện."""
     goi, them = addon_the_kanji(), addon_the_kanji("them")
     if goi is None or them is None:
         return [], _LOI_ADDON_KJ, 0
@@ -160,7 +160,8 @@ def _kanji_moi(col, c, nids):
     if not any(not l.loi for l in cac):
         chi_tiet = "; ".join(f"{l.ten}: {l.loi}" for l in cac) or "chưa có kiểu note nào (loai)"
         return [], f"Config add-on Thẻ kanji: {chi_tiet}: không thêm được note thẻ kanji.", 0
-    nids = [n for n in nids if k.la_note_kanji(n) is None]  # note kanji (chọn trong Browser): chữ của nó đã có note
+    # note kanji (chọn trong Browser): chữ của nó đã có note; JP-KJ chỉ lấy từ đơn (KanjiKem.tu_don)
+    nids = k.tu_don(n for n in nids if k.la_note_kanji(n) is None)
     chu, _the, thieu = k.kem_note(nids)
     bo = them.chu_bo_qua(cfg)
     cau = {ch: [] for ch in thieu if ch not in bo}

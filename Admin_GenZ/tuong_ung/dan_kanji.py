@@ -172,9 +172,10 @@ class DanKanji(QWidget):
             self.muc = chi_muc(self.c) if mw.col is not None else {}
         van_ban = self.o.toPlainText()
         khop, khong = doc_dan(van_ban, self.muc)
-        tu = list(dict.fromkeys([*self.tu_browser, *(n for _, ns in khop for n in ns)]))
         cac = self._cac_k()
-        chu_tu = [ch for n in self.tu_browser for ch in (cac[0].chu_cua(n) if cac else ())]
+        don = cac[0].tu_don if cac else list  # JP-KJ chỉ lấy từ đơn (KanjiKem.tu_don)
+        tu = don([*self.tu_browser, *(n for _, ns in khop for n in ns)])
+        chu_tu = [ch for n in (don(self.tu_browser) if cac else ()) for ch in cac[0].chu_cua(n)]
         chu = list(dict.fromkeys([*self.chu_browser, *chu_tu, *chu_kanji(van_ban)]))
         the, dk = [], self.dieu_kien()
         for k in cac:
@@ -225,7 +226,7 @@ class DanKanji(QWidget):
             phan.append(f"<span style='color:red'>chưa có thẻ: {html.escape(' '.join(thieu[:20]))}"
                         f"{' …' if len(thieu) > 20 else ''}</span>")
         so_dong = len(khop) + len(khong)
-        phan.append(f"Đang ôn: <b>{len(tu)}</b> note từ" + (f" (khớp {len(khop)}/{so_dong} dòng)" if so_dong else ""))
+        phan.append(f"Đang ôn: <b>{len(tu)}</b> từ đơn" + (f" (khớp {len(khop)}/{so_dong} dòng)" if so_dong else ""))
         dong_goi = []
         kieu = self.kieu()
         for k, t, _, _ in the:

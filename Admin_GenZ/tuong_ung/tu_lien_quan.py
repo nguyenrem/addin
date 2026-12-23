@@ -31,7 +31,7 @@ from .. import chung
 from .hop_thoai_chung import _hop_loc_dang_mo
 from .kanji import KanjiKem, _lien_quan, _nhom_tu, cach_lien_quan, co_uu_tien, theo_tu, uu_tien_he_thong
 from .loai import cac_kieu, cac_loai, ord_theo_kieu, tim_kieu
-from .nhom_cau import DON, NhomCau, _co_tag, _la_tu_don
+from .nhom_cau import NhomCau, tu_don
 
 TRUONG = "Tu_KJ"  # mặc định vn_lq_truong
 SO = 3  # mặc định vn_lq_so: số từ mỗi chữ
@@ -67,35 +67,6 @@ def note_tu(col, c, cids):
         f"select c.id, c.nid, n.mid, c.ord from cards c join notes n on n.id = c.nid where c.id in {ids2str(cids)}"
     ) if od in o.get(mid, ())}
     return list(dict.fromkeys(nid_cua[cid] for cid in cids if cid in nid_cua))
-
-
-def tu_don(col, c, nids):
-    """Các note trong `nids` là từ đơn, theo thứ tự: như nhom_cau (note trong hệ thống: NhomCau.cua_note; note khác:
-    tag câu > tag từ > phân loại theo chữ của trường truong_tu)."""
-    if not nids:
-        return []
-    nc = NhomCau(c)
-    kq = nc.cua_note(nids) if nc.bat else {}
-    don, ghep = [t.casefold() for t in nc.tag_don], [t.casefold() for t in nc.tag_ghep]
-    con = [n for n in nids if n not in kq]
-    if con:
-        vi_tri = {}
-        for nid, mid, flds, sfld, tags in col.db.all(
-            f"select id, mid, flds, sfld, tags from notes where id in {ids2str(con)}"
-        ):
-            ds_tag = [t.casefold() for t in tags.split()]
-            if _co_tag(ds_tag, ghep):
-                kq[nid] = None
-            elif _co_tag(ds_tag, don):
-                kq[nid] = DON
-            else:
-                if mid not in vi_tri:
-                    kieu = col.models.get(mid)
-                    ten = [f["name"].casefold() for f in kieu["flds"]] if kieu else []
-                    vi_tri[mid] = ten.index(nc.truong.casefold()) if nc.truong.casefold() in ten else None
-                truong, i = flds.split("\x1f"), vi_tri[mid]
-                kq[nid] = DON if _la_tu_don(truong[i] if i is not None and i < len(truong) else str(sfld)) else None
-    return [n for n in nids if kq.get(n) == DON]
 
 
 def _nids_don(col, c):

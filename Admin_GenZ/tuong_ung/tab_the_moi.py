@@ -18,6 +18,7 @@ Thẻ đang bị bộ thẻ lọc khác giữ được đưa về deck gốc tr�
 
 import html
 import random
+import re
 from collections import Counter
 from typing import NamedTuple
 
@@ -261,7 +262,10 @@ class ChonTach(QComboBox):
         self.tags_kanji = set(tags_kanji)
         self.cac = cach_tach(loai, tags_kanji)
         moi_cach = 2 ** len(tags_kanji)  # số lựa chọn của mỗi cách chia loại từ; giữa hai cách chia có vạch ngăn
-        nguon_chu = f"{nguon} (trường {kanji[0].truong_tu or 'sắp xếp'}, mọi loại)" if tags_kanji else nguon
+        nguon_chu = (f"các từ đơn của {nguon} (trường {kanji[0].truong_tu or 'sắp xếp'}, mọi loại; câu không lấy)"
+                     if tags_kanji else nguon)
+        if isinstance(da_luu, list):  # phần chỉ có tag kanji mà ô này không kèm (vd tab Câu): bỏ, giữ cách chia loại
+            da_luu = [p for p in da_luu if not isinstance(p, list) or set(p) & set(loai) or set(p) <= self.tags_kanji]
         for i, t in enumerate(self.cac):
             if i and i % moi_cach == 0:
                 self.insertSeparator(self.count())
@@ -539,15 +543,29 @@ def xep_the(cids, thu_tu):
 UU_TIEN_TAG = ["聴解", "Video"]  # mặc định <TIEN_TO>_uu_tien_tag (tab Câu: cau_uu_tien_tag)
 
 
+def tach_tag(chu):
+    """Các tag người dùng gõ (cách nhau bởi dấu cách, phẩy, chấm phẩy, 、), không trùng, giữ thứ tự."""
+    return list(dict.fromkeys(t for t in re.split(r"[\s,;，、；]+", chu or "") if t))
+
+
+def tag_khong_co(tags):
+    """Các tag trong `tags` không có trong bộ sưu tập (kể cả dạng tag cha của tag con có thật)."""
+    co = {t.casefold() for t in mw.col.tags.all()}
+    return [t for t in tags if t.casefold() not in co and not any(x.startswith(t.casefold() + "::") for x in co)]
+
+
 def uu_tien(cids, tags):
-    """Thẻ của note mang một trong `tags` (vd 聴解, Video: câu nghe / câu có video) lên trước, giữ thứ tự trong mỗi
-    phần: lấy n thẻ thì lấy các thẻ đó trước, thiếu mới tới thẻ khác."""
+    """Thẻ của note mang tag trong `tags` (vd 聴解, Video: câu nghe / câu có video; cả tag con) lên trước, tag đứng
+    trước ưu tiên hơn, giữ thứ tự trong mỗi phần: lấy n thẻ thì lấy các thẻ đó trước, thiếu mới tới thẻ khác."""
     tags = [t.strip() for t in tags or [] if t and t.strip()]
     if not tags or not cids:
         return list(cids)
-    tim = " OR ".join(f'"tag:{thoat(t)}"' for t in tags)
-    co = set(mw.col.find_cards(f"cid:{','.join(map(str, cids))} ({tim})"))
-    return [c for c in cids if c in co] + [c for c in cids if c not in co]
+    ds = ",".join(map(str, cids))
+    hang = {}
+    for i, t in enumerate(tags):
+        for c in mw.col.find_cards(f'cid:{ds} "tag:{thoat(t)}"'):
+            hang.setdefault(c, i)
+    return sorted(cids, key=lambda c: hang.get(c, len(tags)))
 
 
 def _o_giua(het):
@@ -1146,12 +1164,13 @@ class BangChon(QWidget):
 class TabTheMoi(QWidget):
     """Tab Tạo thẻ mới: thẻ của note từ (không mang tag câu tag_cau_ghep, vd 単文 / 長文; câu: tab Câu, tab_cau).
     Lớp con đổi các thuộc tính lớp: TIEN_TO (đầu khoá config, vd moi_so_luong), VIEC (nhiệm vụ trong tên bộ),
-    UU_TIEN (ô "… lên trước", khoá <TIEN_TO>_uu_tien_tag), CO_DAN (khung Bộ JP_KJ từ danh sách), _nhom_cau, _loc."""
+    UU_TIEN (ô "Ưu tiên tag:" người dùng gõ, khoá <TIEN_TO>_uu_tien_tag), CO_DAN (khung Bộ JP_KJ từ danh sách), _nhom_cau, _loc."""
 
     TIEN_TO = "moi"
     VIEC = "Mới"
     UU_TIEN = False
     CO_DAN = True
+    CO_KANJI = True  # kèm thẻ kanji (ô tách có JP_KJ, ✎ KJ, ★); JP-KJ chỉ lấy từ đơn nên tab Câu tắt
 
     def __init__(self, cau_hinh, luu_cau_hinh, parent=None):
         super().__init__(parent)
@@ -1161,7 +1180,7 @@ class TabTheMoi(QWidget):
         self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]  # các dòng (cấp) chung mọi lớp con
         self.ghep = TheTuongUng(cau_hinh)  # ô kèm thẻ tương ứng
         self.nhom = NhomTheoCap(cau_hinh)  # dòng của thẻ JP_LS
-        self.kanji = cac_kanji(cau_hinh)
+        self.kanji = cac_kanji(cau_hinh) if self.CO_KANJI else []
         self.nhom_cau = self._nhom_cau(cau_hinh)
         self._dung_giao_dien()
 
@@ -1199,17 +1218,28 @@ class TabTheMoi(QWidget):
         thu_tu = c.get(self._k("thu_tu"), "due")
         self.chon_thu_tu.setCurrentIndex(khoa.index(thu_tu) if thu_tu in khoa else 0)
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
-        # thẻ mang tag ưu tiên lên trước (UU_TIEN; <TIEN_TO>_uu_tien_tag, vd 聴解 / Video; danh sách trống: ẩn ô)
-        self.tag_uu_tien = [t for t in c.get(self._k("uu_tien_tag"), UU_TIEN_TAG) or [] if t] if self.UU_TIEN else []
-        self.chon_uu_tien = QCheckBox(" / ".join(self.tag_uu_tien) + " lên trước")
-        self.chon_uu_tien.setToolTip(
-            "Thẻ của câu mang tag " + ", ".join(self.tag_uu_tien) + " được chọn trước (theo thứ tự đã chọn), "
-            "chưa đủ số thẻ mới lấy câu khác"
+        # tag ưu tiên do người dùng gõ (UU_TIEN; <TIEN_TO>_uu_tien_tag): thẻ của note mang tag lên trước, tag đứng trước
+        # ưu tiên hơn; trống: không ưu tiên. Config cũ tắt ô "… lên trước" (<TIEN_TO>_uu_tien = false): trống.
+        tags = c.get(self._k("uu_tien_tag"), UU_TIEN_TAG) or []
+        tags = [] if c.get(self._k("uu_tien")) is False else tach_tag(" ".join(str(t) for t in tags))
+        self._uu_tien_cu = tags
+        self.nhan_uu_tien = QLabel("Ưu tiên tag:")
+        self.o_uu_tien = QLineEdit(" ".join(tags))
+        self.o_uu_tien.setPlaceholderText("vd 聴解 Video (trống: không ưu tiên)")
+        self.o_uu_tien.setMinimumWidth(200)
+        self.o_uu_tien.setToolTip(
+            "Gõ các tag, cách nhau bởi dấu cách hoặc dấu phẩy (cả tag con: 聴解 gồm 聴解::…). Thẻ của câu mang tag đứng "
+            "trước được chọn trước, rồi tới tag sau (trong mỗi phần theo ô Chọn thẻ nào trước), chưa đủ số thẻ mới lấy "
+            "câu khác. Để trống: không ưu tiên. Enter / rời ô: đếm lại."
         )
-        self.chon_uu_tien.setChecked(bool(c.get(self._k("uu_tien"), True)))
-        if not self.tag_uu_tien:
-            self.chon_uu_tien.hide()  # chưa có cha: setVisible(True) sẽ mở thành cửa sổ riêng
-        qconnect(self.chon_uu_tien.toggled, lambda _b: self.dem())
+        self.bao_uu_tien = QLabel()  # tag gõ vào mà bộ sưu tập không có
+        self.bao_uu_tien.setStyleSheet("color: red")
+        qconnect(self.o_uu_tien.editingFinished, self._doi_uu_tien)
+        if not self.UU_TIEN:
+            for w in (self.nhan_uu_tien, self.o_uu_tien, self.bao_uu_tien):
+                w.hide()  # chưa có cha: setVisible(True) sẽ mở thành cửa sổ riêng
+        else:
+            self._bao_uu_tien(tags)
 
         # "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …", như tab Tìm tương ứng
         self.chon_goc = ChonGoc(self.loai, c.get(self._k("goc")), c.get(self._k("kem")))
@@ -1223,6 +1253,9 @@ class TabTheMoi(QWidget):
         self.chon_dien = ChonDienKJ(c.get(self._k("dien_kj")), LienQuan(c, self.luu_cau_hinh))
         self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
         qconnect(self.chon_dien.activated, self._doi_dien)
+        if not self.CO_KANJI:
+            self.chon_dien.hide()  # chưa có cha: setVisible(True) sẽ mở thành cửa sổ riêng
+            self.chon_dien.hoc_nhieu.hide()
 
         hang_dk = QHBoxLayout()
         hang_dk.addWidget(QLabel("Điều kiện:"))
@@ -1236,7 +1269,9 @@ class TabTheMoi(QWidget):
         hang_thu_tu.addWidget(QLabel("Chọn thẻ nào trước:"))
         hang_thu_tu.addWidget(self.chon_thu_tu)
         hang_thu_tu.addSpacing(12)
-        hang_thu_tu.addWidget(self.chon_uu_tien)
+        hang_thu_tu.addWidget(self.nhan_uu_tien)
+        hang_thu_tu.addWidget(self.o_uu_tien)
+        hang_thu_tu.addWidget(self.bao_uu_tien)
         hang_thu_tu.addStretch()
 
         self.bang_thuong = BangChon(
@@ -1248,7 +1283,10 @@ class TabTheMoi(QWidget):
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
         self.bang_thuong.hang_nut.insertWidget(3, self.chon_dien.hoc_nhieu)
-        self.bang_thuong.hang_nut.insertWidget(4, NutSo(c, self.luu_cau_hinh))  # từ liên quan trên thẻ JP_VN
+        self.nut_so = NutSo(c, self.luu_cau_hinh)  # từ liên quan trên thẻ JP_VN (chỉ từ đơn: tab Câu ẩn)
+        if not self.CO_KANJI:
+            self.nut_so.hide()  # chưa có cha: setVisible(True) sẽ mở thành cửa sổ riêng
+        self.bang_thuong.hang_nut.insertWidget(4, self.nut_so)
         self.bang_thuong.dat_loai(self.chon_goc.hien())
         # bộ JP_KJ từ danh sách dán vào: ✎ KJ theo ô của tab (kể cả khi ô đó tắt vì ô tách không kèm thẻ kanji)
         self.dan = DanKanji(c, self.kanji, lambda: self.chon_dien.currentData() if self.chon_dien.co_tach else "khong",
@@ -1309,7 +1347,26 @@ class TabTheMoi(QWidget):
 
     def _xep(self, cids):
         cids = xep_the(cids, THU_TU[self.chon_thu_tu.currentIndex()][1])
-        return uu_tien(cids, self.tag_uu_tien) if self.chon_uu_tien.isChecked() else cids
+        return uu_tien(cids, self.tag_uu_tien())
+
+    def tag_uu_tien(self):
+        """Các tag ưu tiên đang gõ trong ô (tab không có ô: không có)."""
+        return tach_tag(self.o_uu_tien.text()) if self.UU_TIEN else []
+
+    def _bao_uu_tien(self, tags):
+        thieu = tag_khong_co(tags) if mw.col is not None and tags else []
+        self.bao_uu_tien.setText("không có tag: " + ", ".join(thieu) if thieu else "")
+
+    def _doi_uu_tien(self):
+        tags = self.tag_uu_tien()
+        if self.o_uu_tien.text() != " ".join(tags):
+            self.o_uu_tien.setText(" ".join(tags))  # bỏ dấu phẩy / tag trùng
+        if tags == self._uu_tien_cu:
+            return
+        self._uu_tien_cu = tags
+        self._bao_uu_tien(tags)
+        self.luu()
+        self.dem()
 
     def luu_cot(self):
         self.bang_thuong.luu_cot()
@@ -1332,7 +1389,8 @@ class TabTheMoi(QWidget):
         self.c[k("dieu_kien")] = self.o_dk.text().strip()
         self.c[k("thu_tu")] = THU_TU[self.chon_thu_tu.currentIndex()][1]
         if self.UU_TIEN:
-            self.c[k("uu_tien")] = self.chon_uu_tien.isChecked()
+            self.c[k("uu_tien_tag")] = self.tag_uu_tien()
+            self.c.pop(k("uu_tien"), None)  # ô tích cũ: trống = không ưu tiên
         self.c[k("goc")] = self.chon_goc.goc()
         self.c[k("kem")] = self.chon_goc.kem()
         self.c[k("so_luong")] = self.bang_thuong.so_luong()
