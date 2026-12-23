@@ -3,7 +3,10 @@ trước, JP_LS mặt sau; GM; JP-KJ, nhiều âm thanh: thanh chia đoạn mỗ
 trường đó (Anki tự phát thì mẫu không biết đang phát tới đâu) mà tự phát bằng <audio>, nên cần nội dung trường.
 
 - card_will_show: mặt thẻ có <div id="ls-thanh" data-truong="…"> thì ghi vào chính div đó nội dung trường (data-am-goc:
-  mẫu tách file, nid của từ, tiếng ngắt) và tên các file theo thứ tự, không trùng (data-am, JSON: cho mẫu cũ).
+  mẫu tách file, nid của từ, tiếng ngắt) và tên các file theo thứ tự, không trùng (data-am, JSON: cho mẫu cũ). Div có
+  thêm data-cac-truong="A B …" (mẫu tự chọn trường lúc hiện, vd thẻ chia thể Japanese_VB: âm của thể gốc / thể đích):
+  ghi thêm data-am-cac = JSON {trường: nội dung} các trường đó có âm thanh; mẫu đặt data-truong, data-am-goc trước khi
+  trình phát chạy.
   AnkiDroid không có add-on: mẫu tự lấy trường qua JS API.
 - Luôn tự phát: ở màn ôn, Anki chỉ cho trang tự phát khi bộ thẻ bật tự phát âm thanh (setPlaybackRequiresGesture ở
   _showQuestion, trước card_will_show; mặt sau giữ như mặt trước); mặt có trình phát thì add-on cho phép luôn.
@@ -23,6 +26,7 @@ MOC = 'id="ls-thanh"'
 _RE_THANH = re.compile(r'<div\b[^>]*\bid="ls-thanh"[^>]*>')
 _RE_TRUONG = re.compile(r'\bdata-truong="([^"]*)"')
 _RE_CHO = re.compile(r'\bdata-video="cho"')
+_RE_CAC = re.compile(r'\bdata-cac-truong="([^"]*)"')
 _RE_AM = re.compile(r"\[sound:([^\]]+)\]")
 
 
@@ -50,6 +54,13 @@ def ghi_ten(text, note, anki_ban=False):
         ds, goc = [], ""
     them = (f' data-am-goc="{html.escape(goc, quote=True)}"'
             f' data-am="{html.escape(json.dumps(ds, ensure_ascii=False), quote=True)}"')
+    cac = _RE_CAC.search(m.group(0))
+    if cac:  # mẫu tự chọn trường: nội dung mọi trường có âm trong danh sách
+        try:
+            nd = {t: note[t] for t in html.unescape(cac.group(1)).split() if t in note and _RE_AM.search(note[t])}
+        except Exception:  # noqa: BLE001
+            nd = {}
+        them += f' data-am-cac="{html.escape(json.dumps(nd, ensure_ascii=False), quote=True)}"'
     if anki_ban and _RE_CHO.search(m.group(0)):
         them += " data-cho-anki"
     return text[: m.end() - 1] + them + text[m.end() - 1:]

@@ -173,7 +173,24 @@
         "gm_kieu_note": "Japanese_GM",
         "gm_truong_vd": "Note_",
         "gm_tag_vd": "EX_GM",
-        "gm_truong_tag": "Tag"
+        "gm_truong_tag": "Tag",
+        "chia_kieu_note": "Japanese_VB",
+        "chia_tag": "VB",
+        "chia_deck": "動詞_活用",
+        "chia_dong": [
+            ["N5", "\"tag:VB::N5\""],
+            ["N4", "\"tag:VB::N4\""],
+            ["N3", "\"tag:VB::N3\""],
+            ["N2", "\"tag:VB::N2\""],
+            ["N1", "\"tag:VB::N1\""]
+        ],
+        "chia_the": ["て"],
+        "chia_goc": "辞書形",
+        "chia_tach": false,
+        "chia_dieu_kien": "(is:new or is:due)",
+        "chia_thu_tu": "due",
+        "chia_so_luong": {},
+        "chia_lay_het": []
     },
     "phan_loai": {
         "bat": true,

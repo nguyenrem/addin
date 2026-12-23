@@ -1,6 +1,6 @@
 """Tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS: ba loại thẻ của một note từ (loai.py), thẻ tương ứng = thẻ cùng note.
 
-Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 4 tab:
+Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 5 tab:
 - Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc; hàng "Từ thẻ
   [loại] → kèm thẻ tương ứng" như tab Tìm tương ứng, vd từ thẻ JP_VN kèm VN_JP + JP_LS của chính các câu đó.
 - Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác),
@@ -10,6 +10,10 @@ Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 4 tab:
   .txt theo điểm quên (xem hop_thoai_chung.Diem).
 - Ngữ pháp (tab_ngu_phap): n điểm ngữ pháp (note gm_kieu_note) một bộ thẻ lọc, n câu ví dụ đã liên kết của chính
   các điểm đó (chia đều mỗi điểm một câu) một bộ riêng, trong deck chứa gm_deck, vd 文法::GM_08:30, 文法::EX_GM_08:30.
+- Chia thể (tab_chia_the; mở thẳng: Admin_GenZ > Ôn tập > "Ôn chia thể động từ..."): thẻ chia thể động từ (note
+  chia_kieu_note, mỗi thể một loại thẻ V-辞, V-ます … V-使役受身), hỏi từ một thể bất kỳ (hoặc ngẫu nhiên) ra các thể
+  đã tích, theo cấp (tag VB::N5…), gộp một bộ hoặc mỗi thể một bộ, trong deck chứa chia_deck, vd
+  動詞_活用::て_Chia_08:30, 動詞_活用::ます→て+た_Chia_08:30; Build xong ghi thể hỏi vào trường Thể gốc của note.
 2 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ
 kanji trong các thẻ đã chọn luôn là một bộ thẻ lọc riêng (tab Nghe: thẻ JP_KJ khớp điều kiện cũng thành bộ riêng).
 Ô "✎ KJ" cạnh đó: bấm Build bộ thẻ kanji xong thì điền Expression
@@ -201,6 +205,15 @@ def _mo():
     hop_thoai.mo(_cau_hinh(), _luu_cau_hinh)
 
 
+def _mo_chia():
+    """Admin_GenZ > Ôn tập > "Ôn chia thể động từ...": cửa sổ Tạo bộ thẻ lọc, tab Chia thể."""
+    if mw.col is None:
+        return
+    from . import hop_thoai
+
+    hop_thoai.mo(_cau_hinh(), _luu_cau_hinh, hop_thoai.TAB_CHIA)
+
+
 def _bo_kanji(browser):
     """Browser > Admin_GenZ > "Tạo bộ JP_KJ từ note đã chọn": mở tab Tạo thẻ mới, thêm các note đó vào ô Bộ JP_KJ từ
     danh sách (dan_kanji)."""
@@ -339,6 +352,7 @@ def _them_menu():
     for i, (chu, ham) in enumerate((("Tạo bộ thẻ lọc...", _mo), ("Cập nhật nhóm câu của bộ thẻ lọc...", _cap_nhat_nhom),
                                     ("Liên kết ngữ pháp...", lambda: _lien_ket()))):
         chung.them_menu("on_tap", chu, ham, thu_tu=10 * (i + 1))
+    chung.them_menu("on_tap", "Ôn chia thể động từ...", _mo_chia, thu_tu=15)
     chung.them_menu("on_tap", "Ghép câu ví dụ ngữ pháp theo tag...", _ghep_tag, thu_tu=35)
     a = chung.them_menu("on_tap", tieng_ngat.MENU, lambda: None, thu_tu=40)
     a.setMenu(tieng_ngat.menu(_cau_hinh_dang_dung, _luu_cau_hinh))

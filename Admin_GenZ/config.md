@@ -334,6 +334,28 @@ nhóm câu để yên hai bộ này. Add-on tự lưu:
   điểm, rồi vòng sau) để điểm nào cũng có ví dụ; câu chung của nhiều điểm lấy một lần. Dòng tổng ghi vd
   `10 điểm ngữ pháp + 8 câu ví dụ (có 15, điểm có ví dụ: 8/10)`.
 
+**Tab "Chia thể"** (`tuong_ung/tab_chia_the.py`; mở thẳng: menu **Admin_GenZ** > Ôn tập > "Ôn chia thể động từ..."):
+thẻ chia thể động từ (note **chia_kieu_note**, mỗi thể một loại thẻ, tên loại = tên trường thể: `V-辞` (thể từ
+điển), `V-ます`, `V-ない`, `V-て`, `V-た`, `V-可能形`, `V-意向形`, `V-ば`, `V-命令形`, `V-禁止形`, `V-受身`, `V-使役`,
+`V-使役受身`; thể không dùng của một động từ thì không có thẻ). Ô `Hỏi từ thể`: mặt trước hiện động từ ở thể này (thể
+bất kỳ, hoặc `Ngẫu nhiên`: mỗi ngày một thể); thể khác thể từ điển thì chỉ lấy động từ có dạng ở thể đó. Hàng `Trả lời
+thể`: tích các thể đích muốn ôn (vd chỉ `て`; ô trùng thể hỏi bị khoá); bảng chỉ hiện cột các thể đang tích, mỗi dòng
+một cấp, số `Lấy` chung các thể đang tích (chọn theo ô `Chọn thẻ nào trước`), ô tích lấy hết, thẻ suspend/bury không
+tính. Ô `Mỗi thể một bộ`: tích thì mỗi thể một bộ thẻ lọc, không thì gộp một bộ. Bộ nằm trong deck chứa **chia_deck**,
+tên `[<thể hỏi>→]<các thể>_Chia_<giờ>`, vd `動詞_活用::て_Chia_08:30` (hỏi từ thể từ điển), `動詞_活用::ます→て+た_Chia_08:30`,
+`動詞_活用::?→て_Chia_08:30` (ngẫu nhiên; từ 5 thể: `5thể_Chia_08:30`). Build xong: thể hỏi được ghi vào trường
+`Thể gốc` của note (mỗi thể đích một mục `đích:gốc`, vd `て:ます た:*`; thể từ điển: bỏ mục; một bước hoàn tác `Đặt thể
+hỏi (Chia thể)`; một note chỉ giữ một thể hỏi cho mỗi thể đích, bộ tạo sau ghi đè), rồi thẻ xếp đúng thứ tự đã chọn.
+Hộp Xoá bộ thẻ lọc ghi tab `Chia thể`; Cập nhật nhóm câu để yên các bộ này. Add-on tự lưu:
+- **chia_kieu_note** (mặc định `Japanese_VB`): kiểu note động từ.
+- **chia_tag** (mặc định `VB`): tag cấp `VB::N5`… dùng khi **chia_dong** trống.
+- **chia_deck** (mặc định `動詞_活用`): deck chứa trong **deck_bo_loc**; `""` = thẳng trong deck_bo_loc.
+- **chia_dong**: các dòng (cấp), mỗi dòng `[khoá, câu tìm]`, mặc định N5…N1: `["N5", "\"tag:VB::N5\""]`…
+- **chia_goc** (mặc định `辞書形`): ô `Hỏi từ thể`; `*` = ngẫu nhiên.
+- **chia_the** (mặc định `["て"]`): các thể đích đang tích; **chia_tach** (mặc định `false`): ô `Mỗi thể một bộ`.
+- **chia_dieu_kien** (mặc định `(is:new or is:due)`), **chia_thu_tu** (mặc định `due`), **chia_so_luong**,
+  **chia_lay_het**: như **moi_dieu_kien**, **moi_thu_tu**, **moi_so_luong**, **moi_lay_het** của tab Tạo thẻ mới.
+
 **on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua,
 Đã từng ôn, Tất cả thẻ, Tự gõ điều kiện): chọn là
 lọc luôn. Để trống = tất cả thẻ. Cột Again / Hard / Điểm đếm các lần bấm trong khoảng ngày của rated trong điều kiện;
@@ -493,7 +515,7 @@ lúc hiện thẻ (`tuong_ung/ngu_phap_nguoc.py`); AnkiDroid: mẫu tự tìm. K
   - Chỉ một dòng, không lựa chọn: từng chỗ trống. `V-可能形 + ようになる` -> `V-可能形`; `まだ + …ていません` -> không có.
   - Mỗi biến thể tối đa 12 ký tự (không tính khoảng trắng, chú thích trong ngoặc); xếp theo thứ tự trong mẫu.
 
-Dùng: menu **Admin_GenZ** > Ôn tập > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe), Ngữ pháp). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+Dùng: menu **Admin_GenZ** > Ôn tập > "Tạo bộ thẻ lọc..." (5 tab: Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe), Ngữ pháp, Chia thể). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
 
 ## `phan_loai`: Phân loại tag từ vựng (漢字 / 単文 / 長文)
 

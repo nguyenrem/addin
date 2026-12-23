@@ -274,8 +274,11 @@ def vua_tieu_de(bang, *cot):
 
 
 VIEC_GM = "GM"  # tab Ngữ pháp (tab_ngu_phap): bộ điểm "GM_08:30", bộ câu ví dụ "EX_GM_08:30"
-VIEC = ("Mới", "Tìm", "Điểm", "Nghe", VIEC_GM)  # nhiệm vụ trong tên bộ thẻ lọc = tab tạo ra nó
-_RE_TEN = re.compile(r"^(?:(?P<loai>\S+?)_)?(?P<viec>Mới|Tìm|Điểm|Nghe|GM)_(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
+VIEC_CHIA = "Chia"  # tab Chia thể (tab_chia_the): "て_Chia_08:30", "ます→て+た_Chia_08:30"
+VIEC = ("Mới", "Tìm", "Điểm", "Nghe", VIEC_GM, VIEC_CHIA)  # nhiệm vụ trong tên bộ thẻ lọc = tab tạo ra nó
+_RE_TEN = re.compile(
+    r"^(?:(?P<loai>\S+?)_)?(?P<viec>Mới|Tìm|Điểm|Nghe|GM|Chia)_(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$"
+)
 
 # Note kanji có hai loại thẻ: JP-KJ_1 (chế độ 1; thẻ chính, ord 0: chọn, đếm, tính điểm như thẻ kanji trước khi tách)
 # và JP-KJ_2 (chế độ 2, ord 1). Bộ thẻ lọc thẻ kanji tên "JP-KJ_1_<nhiệm vụ>_<giờ>" chỉ lấy thẻ JP-KJ_1; bấm Build
