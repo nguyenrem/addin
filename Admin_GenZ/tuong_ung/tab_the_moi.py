@@ -70,7 +70,7 @@ from .hop_thoai_chung import (
 from .dan_kanji import DanKanji
 from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
 from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, uu_tien_he_thong, xem_truoc
-from .loai import the_cung_cau, tim_cac_loai, tim_loai
+from .loai import the_cung_cau, thoat, tim_cac_loai, tim_loai
 from .nhom_cau import KANJI, TEN_NGAN, NhomCau
 from .tu_lien_quan import NutSo
 from .xoa_bo_loc import mo_xoa_bo_loc
@@ -534,6 +534,20 @@ def xep_the(cids, thu_tu):
         return sorted(cids)
     # thứ tự trong deck: thẻ mới theo vị trí, thẻ ôn theo hạn
     return mw.col.db.list(f"select id from cards where id in {ids2str(cids)} order by type, due, ord, id")
+
+
+UU_TIEN_TAG = ["聴解", "Video"]  # mặc định moi_uu_tien_tag
+
+
+def uu_tien(cids, tags):
+    """Thẻ của note mang một trong `tags` (vd 聴解, Video: câu nghe / câu có video) lên trước, giữ thứ tự trong mỗi
+    phần: lấy n thẻ thì lấy các thẻ đó trước, thiếu mới tới thẻ khác."""
+    tags = [t.strip() for t in tags or [] if t and t.strip()]
+    if not tags or not cids:
+        return list(cids)
+    tim = " OR ".join(f'"tag:{thoat(t)}"' for t in tags)
+    co = set(mw.col.find_cards(f"cid:{','.join(map(str, cids))} ({tim})"))
+    return [c for c in cids if c in co] + [c for c in cids if c not in co]
 
 
 def _o_giua(het):
@@ -1159,6 +1173,17 @@ class TabTheMoi(QWidget):
         khoa = [k for _, k in THU_TU]
         self.chon_thu_tu.setCurrentIndex(khoa.index(c["moi_thu_tu"]) if c["moi_thu_tu"] in khoa else 0)
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
+        # thẻ câu nghe / có video lên trước (moi_uu_tien_tag; danh sách trống: ẩn ô)
+        self.tag_uu_tien = [t for t in c.get("moi_uu_tien_tag", UU_TIEN_TAG) or [] if t]
+        self.chon_uu_tien = QCheckBox(" / ".join(self.tag_uu_tien) + " lên trước")
+        self.chon_uu_tien.setToolTip(
+            "Thẻ của câu mang tag " + ", ".join(self.tag_uu_tien) + " được chọn trước (theo thứ tự đã chọn), "
+            "chưa đủ số thẻ mới lấy câu khác"
+        )
+        self.chon_uu_tien.setChecked(bool(c.get("moi_uu_tien", True)))
+        if not self.tag_uu_tien:
+            self.chon_uu_tien.hide()  # chưa có cha: setVisible(True) sẽ mở thành cửa sổ riêng
+        qconnect(self.chon_uu_tien.toggled, lambda _b: self.dem())
 
         # "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …", như tab Tìm tương ứng
         self.chon_goc = ChonGoc(self.loai, c.get("moi_goc"), c.get("moi_kem"))
@@ -1184,6 +1209,8 @@ class TabTheMoi(QWidget):
         hang_thu_tu.addSpacing(20)
         hang_thu_tu.addWidget(QLabel("Chọn thẻ nào trước:"))
         hang_thu_tu.addWidget(self.chon_thu_tu)
+        hang_thu_tu.addSpacing(12)
+        hang_thu_tu.addWidget(self.chon_uu_tien)
         hang_thu_tu.addStretch()
 
         self.bang_thuong = BangChon(
@@ -1252,7 +1279,8 @@ class TabTheMoi(QWidget):
         )
 
     def _xep(self, cids):
-        return xep_the(cids, THU_TU[self.chon_thu_tu.currentIndex()][1])
+        cids = xep_the(cids, THU_TU[self.chon_thu_tu.currentIndex()][1])
+        return uu_tien(cids, self.tag_uu_tien) if self.chon_uu_tien.isChecked() else cids
 
     def luu_cot(self):
         self.bang_thuong.luu_cot()
@@ -1272,6 +1300,7 @@ class TabTheMoi(QWidget):
     def luu(self):
         self.c["moi_dieu_kien"] = self.o_dk.text().strip()
         self.c["moi_thu_tu"] = THU_TU[self.chon_thu_tu.currentIndex()][1]
+        self.c["moi_uu_tien"] = self.chon_uu_tien.isChecked()
         self.c["moi_goc"] = self.chon_goc.goc()
         self.c["moi_kem"] = self.chon_goc.kem()
         self.c["moi_so_luong"] = self.bang_thuong.so_luong()
