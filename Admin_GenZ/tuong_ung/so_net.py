@@ -98,8 +98,9 @@ def chu_cac_note(c, nids):
     return ra
 
 
-def _ghi(col, doi):
-    pos = col.add_custom_undo_entry(TEN_HOAN_TAC)
+def ghi_vi_tri(col, doi, ten=TEN_HOAN_TAC):
+    """Ghi due mới [(cid, due)] (đổi chỗ thẻ trong bộ thẻ lọc), một bước hoàn tác `ten`."""
+    pos = col.add_custom_undo_entry(ten)
     cac = []
     for cid, due in doi:
         the = col.get_card(cid)
@@ -149,4 +150,4 @@ def xep_bo(did, c, parent=None, xong=None, bao="tat_ca"):
         tooltip(f"Xếp theo số nét: lỗi {e}", period=6000, parent=chung.song(cha))
         tiep()
 
-    CollectionOp(cha, lambda col: _ghi(col, doi)).success(xong_ghi).failure(loi).run_in_background()
+    CollectionOp(cha, lambda col: ghi_vi_tri(col, doi)).success(xong_ghi).failure(loi).run_in_background()

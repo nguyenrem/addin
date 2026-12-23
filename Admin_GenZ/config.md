@@ -318,6 +318,22 @@ thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lầ
 Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
 bộ thứ hai không tạo. Add-on tự lưu.
 
+**Tab "Ngữ pháp"** (`tuong_ung/tab_ngu_phap.py`): điểm ngữ pháp (note **gm_kieu_note**) một bộ thẻ lọc, câu ví dụ
+của chính các điểm đó một bộ riêng, cả hai trong deck chứa **gm_deck**, vd `文法::GM_08:30` + `文法::EX_GM_08:30`.
+Câu ví dụ = câu đã liên kết với điểm (khối trong **gm_truong_vd**, xem **Liên kết ngữ pháp** dưới), mỗi câu là thẻ
+JP_VN của nó, theo thứ tự dòng; phải thoả ô Điều kiện như điểm, trừ suspend/bury. Bấm Build ở hộp của bộ điểm thì
+hộp của bộ câu tự mở. Build xong, thẻ trong bộ xếp đúng thứ tự: điểm theo thứ tự đã chọn, câu theo thứ tự điểm (câu
+của điểm đầu trước; Rebuild của Anki xếp lại theo ô Order của nó). Hộp Xoá bộ thẻ lọc ghi tab `Ngữ pháp`; Cập nhật
+nhóm câu để yên hai bộ này. Add-on tự lưu:
+- **gm_deck** (mặc định `文法`): deck chứa trong **deck_bo_loc**; `""` = thẳng trong deck_bo_loc.
+- **gm_dong**: các dòng (cấp), mỗi dòng `[khoá, câu tìm]`, mặc định N5…N1: `["N5", "\"tag:GM::N5\""]`… (tag con
+  `GM::N5::N5-G001` cũng khớp).
+- **gm_dieu_kien** (mặc định `is:new`), **gm_thu_tu** (mặc định `due`), **gm_so_luong**, **gm_lay_het**: như
+  **moi_dieu_kien**, **moi_thu_tu**, **moi_so_luong**, **moi_lay_het** của tab Tạo thẻ mới.
+- **gm_so_vd** (mặc định `0` = mọi câu): ô `Câu ví dụ`, tổng số câu: lấy vòng tròn (mỗi điểm một câu theo thứ tự
+  điểm, rồi vòng sau) để điểm nào cũng có ví dụ; câu chung của nhiều điểm lấy một lần. Dòng tổng ghi vd
+  `10 điểm ngữ pháp + 8 câu ví dụ (có 15, điểm có ví dụ: 8/10)`.
+
 **on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua,
 Đã từng ôn, Tất cả thẻ, Tự gõ điều kiện): chọn là
 lọc luôn. Để trống = tất cả thẻ. Cột Again / Hard / Điểm đếm các lần bấm trong khoảng ngày của rated trong điều kiện;
@@ -353,7 +369,7 @@ thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ 
 
 Tên bộ thẻ lọc tạo ra = `<loại>_<nhiệm vụ>_<giờ tạo>`: loại = tên ngắn các loại trong bộ (JP = JP_VN, VN = VN_JP,
 LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `JP-KJ_1`, bộ đôi của nó `JP-KJ_2`); nhiệm vụ = tab tạo ra nó: `Mới` (Tạo thẻ mới), `Tìm` (Tìm tương ứng),
-`Nghe` (Tìm + Tạo (Nghe)); bộ cũ của tab Tìm theo điểm (đã gộp vào Tìm tương ứng): `Điểm`. Vd `JP+VN+LS_Mới_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
+`Nghe` (Tìm + Tạo (Nghe)), `GM` (Ngữ pháp: `GM_08:30` điểm, `EX_GM_08:30` câu ví dụ); bộ cũ của tab Tìm theo điểm (đã gộp vào Tìm tương ứng): `Điểm`. Vd `JP+VN+LS_Mới_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
 `JP_Mới_08:30`, `VN+LS_Mới_08:30`, `JP-KJ_1_Mới_08:30` + `JP-KJ_2_Mới_08:30`; mỗi loại một bộ (mặc định): `JP_Mới_08:30`,
 `VN+LS::VN_Mới_08:30`, `VN+LS::LS_Mới_08:30` (deck gom, **gom_deck**); `VN+LS::VN_Tìm_22:05`, `JP+VN_Tìm_22:05` (JP_VN gốc + VN_JP tương ứng, ô tách gộp),
 `VN+LS::LS_Nghe_22:00`, `JP+VN+LS_Nghe_22:00` (tab Nghe, ô tách gộp). Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
@@ -462,7 +478,7 @@ Admin_GenZ > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện các 
   - Chỉ một dòng, không lựa chọn: từng chỗ trống. `V-可能形 + ようになる` -> `V-可能形`; `まだ + …ていません` -> không có.
   - Mỗi biến thể tối đa 12 ký tự (không tính khoảng trắng, chú thích trong ngoặc); xếp theo thứ tự trong mẫu.
 
-Dùng: menu **Admin_GenZ** > Ôn tập > "Tạo bộ thẻ lọc..." (3 tab: Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+Dùng: menu **Admin_GenZ** > Ôn tập > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe), Ngữ pháp). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
 
 ## `phan_loai`: Phân loại tag từ vựng (漢字 / 単文 / 長文)
 

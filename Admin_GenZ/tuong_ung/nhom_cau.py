@@ -37,7 +37,8 @@ from aqt.utils import askUser, tooltip
 
 from .. import chung
 
-from .hop_thoai_chung import KJ_1, LOAI_KJ, cac_loai, deck_cha, doc_ten_bo_loc, gom_trong, ten_cac_gom, ten_chuan
+from .hop_thoai_chung import KJ_1, LOAI_KJ, VIEC_GM, cac_loai, deck_cha, doc_ten_bo_loc, gom_trong, ten_cac_gom
+from .hop_thoai_chung import ten_chuan
 from .loai import dk_tu
 
 DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), thẻ kanji; None = thẻ khác
@@ -262,7 +263,8 @@ def _cac_bo_loc(nc):
     """(tiền tố deck_bo_loc, [_Bo]) các bộ thẻ lọc add-on đã tạo: tên kiểu add-on đặt (mới hoặc cũ), nằm thẳng trong
     deck_bo_loc hoặc trong một deck chứa (hiện tại hoặc kiểu cũ), có thể qua một deck gom (hop_thoai_chung.deck_gom,
     vd "漢字_語彙::VN+LS::VN_Mới_08:30": tên lá kèm deck gom "VN+LS::VN_Mới_08:30", các nhóm câu cùng tên đó một họ).
-    Bộ tên khác, bộ nằm sâu hơn: để yên."""
+    Bộ tên khác, bộ nằm sâu hơn, bộ của tab Ngữ pháp (nhiệm vụ VIEC_GM, kể cả khi nằm thẳng trong deck_bo_loc: bộ
+    câu ví dụ có thẻ từ nhưng không chia nhóm câu): để yên."""
     cha = deck_cha()
     tien_to = f"{cha}::" if cha else ""
     chua, gom = _chua(nc), {t.casefold() for t in ten_cac_gom()}
@@ -285,7 +287,7 @@ def _cac_bo_loc(nc):
         else:
             continue
         doc = doc_ten_bo_loc(phan[-1])
-        if doc is not None:
+        if doc is not None and doc[1] != VIEC_GM:
             la = ten_chuan(phan[-1])
             kq.append(_Bo(d.id, d.name, nhom, f"{cha_gom}::{la}" if cha_gom else la, doc[0]))
     return tien_to, kq

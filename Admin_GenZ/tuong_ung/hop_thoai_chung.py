@@ -63,28 +63,28 @@ def chia_theo_tach(ids, loai_cua, tach):
 
 
 class ChonDieuKien(QComboBox):
-    """Ô chọn mẫu điều kiện (DIEU_KIEN_SAN + "Tự gõ điều kiện") gắn với ô gõ `o_dk`: chọn mẫu thì điền câu tìm vào ô
-    gõ rồi gọi khi_chon() (tìm / lọc lại); chọn "Tự gõ" thì đưa con trỏ vào ô gõ; gõ tay thì ô chọn tự theo (câu
-    trùng mẫu nào thì mẫu đó, không thì "Tự gõ")."""
+    """Ô chọn mẫu điều kiện (san: [(tên, câu tìm)], mặc định DIEU_KIEN_SAN; + "Tự gõ điều kiện") gắn với ô gõ `o_dk`:
+    chọn mẫu thì điền câu tìm vào ô gõ rồi gọi khi_chon() (tìm / lọc lại); chọn "Tự gõ" thì đưa con trỏ vào ô gõ; gõ
+    tay thì ô chọn tự theo (câu trùng mẫu nào thì mẫu đó, không thì "Tự gõ")."""
 
-    def __init__(self, o_dk, khi_chon):
+    def __init__(self, o_dk, khi_chon, san=DIEU_KIEN_SAN):
         super().__init__()
-        self.o_dk, self.khi_chon = o_dk, khi_chon
-        self.addItems([ten for ten, _ in DIEU_KIEN_SAN] + [TU_GO])
+        self.o_dk, self.khi_chon, self.san = o_dk, khi_chon, list(san)
+        self.addItems([ten for ten, _ in self.san] + [TU_GO])
         self.theo(o_dk.text())
         qconnect(self.activated, self._chon)
         qconnect(o_dk.textEdited, self.theo)
 
     def _chon(self, i):
-        if i < len(DIEU_KIEN_SAN):
-            self.o_dk.setText(DIEU_KIEN_SAN[i][1])
+        if i < len(self.san):
+            self.o_dk.setText(self.san[i][1])
             self.khi_chon()
         else:
             self.o_dk.setFocus()
 
     def theo(self, chu):
         """Chọn mẫu theo câu tìm `chu` (không gọi khi_chon)."""
-        san = [dk for _, dk in DIEU_KIEN_SAN]
+        san = [dk for _, dk in self.san]
         self.blockSignals(True)
         self.setCurrentIndex(san.index(chu.strip()) if chu.strip() in san else len(san))
         self.blockSignals(False)
@@ -273,8 +273,9 @@ def vua_tieu_de(bang, *cot):
             bang.setColumnWidth(c, can)
 
 
-VIEC = ("Mới", "Tìm", "Điểm", "Nghe")  # nhiệm vụ trong tên bộ thẻ lọc = tab tạo ra nó
-_RE_TEN = re.compile(r"^(?:(?P<loai>\S+?)_)?(?P<viec>Mới|Tìm|Điểm|Nghe)_(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
+VIEC_GM = "GM"  # tab Ngữ pháp (tab_ngu_phap): bộ điểm "GM_08:30", bộ câu ví dụ "EX_GM_08:30"
+VIEC = ("Mới", "Tìm", "Điểm", "Nghe", VIEC_GM)  # nhiệm vụ trong tên bộ thẻ lọc = tab tạo ra nó
+_RE_TEN = re.compile(r"^(?:(?P<loai>\S+?)_)?(?P<viec>Mới|Tìm|Điểm|Nghe|GM)_(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
 
 # Note kanji có hai loại thẻ: JP-KJ_1 (chế độ 1; thẻ chính, ord 0: chọn, đếm, tính điểm như thẻ kanji trước khi tách)
 # và JP-KJ_2 (chế độ 2, ord 1). Bộ thẻ lọc thẻ kanji tên "JP-KJ_1_<nhiệm vụ>_<giờ>" chỉ lấy thẻ JP-KJ_1; bấm Build
@@ -308,7 +309,7 @@ def du_ba_nut(hop):
 def ten_bo_loc(loai, viec):
     """Tên bộ thẻ lọc: <các loại>_<nhiệm vụ>_<giờ tạo>, vd "JP_Mới_08:30", "VN+LS_Tìm_08:30", "JP-KJ_1_Nghe_22:00";
     loai: tên ngắn các loại trong bộ (ten_loai), có thể kèm deck gom ở đầu (ten_gom, vd "VN+LS::VN" ->
-    "VN+LS::VN_Mới_08:30"), "" = bỏ; viec: một trong VIEC."""
+    "VN+LS::VN_Mới_08:30"), "" = bỏ; viec: một trong VIEC, vd VIEC_GM: "GM_08:30", "EX_GM_08:30"."""
     return f"{loai}_{viec}{time.strftime('_%H:%M')}" if loai else f"{viec}{time.strftime('_%H:%M')}"
 
 

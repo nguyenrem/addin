@@ -1,16 +1,17 @@
-"""Cửa sổ "Tạo bộ thẻ lọc" (JP_VN ↔ VN_JP ↔ JP_LS), 3 tab:
+"""Cửa sổ "Tạo bộ thẻ lọc" (JP_VN ↔ VN_JP ↔ JP_LS), 4 tab:
 - "Tạo thẻ mới": chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS, gom vào một bộ thẻ lọc; có thể kèm thẻ cùng câu
   của các loại khác (vd chọn JP_VN, kèm VN_JP + JP_LS tương ứng).
 - "Tìm tương ứng": chọn loại gốc (hoặc "Mọi loại": mỗi loại tìm ở các loại còn lại, gộp chung), các loại
   cần tìm (mặc định mọi loại khác) + các điều kiện (ô chọn mẫu điền sẵn câu tìm, vd Again/Hard hôm nay, đã từng ôn),
   khoảng điểm quên; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
 - "Tìm + Tạo (Nghe)": lọc thẻ đã ôn, tạo bộ thẻ lọc, xuất file theo điểm quên.
+- "Ngữ pháp" (tab_ngu_phap): n điểm ngữ pháp một bộ thẻ lọc, câu ví dụ của chính các điểm đó một bộ riêng.
 Thẻ tương ứng = thẻ cùng note (một note từ ba loại thẻ JP_VN / VN_JP / JP_LS, loai.py).
 Thẻ kanji (JP_KJ) thoả điều kiện ở tab Tìm tương ứng / Tìm + Tạo (Nghe): thay bằng các từ nhóm "Đang ôn" trong Note_
 của nó (kanji.tu_cua_kanji), điểm của từ = điểm thẻ kanji nếu cao hơn: chỉ ôn thẻ kanji vẫn tìm được thẻ từ.
 2 tab đầu: ô tách bộ thẻ lọc (tab_the_moi.ChonTach) có cả lựa chọn kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ:
 thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn (kanji.KanjiKem) luôn là một bộ thẻ lọc riêng.
-Cả 3 tab: bộ thẻ từ chia tiếp theo nhóm câu (nhom_cau: từ đơn / câu đơn, câu dài), mỗi nhóm trong deck chứa của nó."""
+3 tab đầu: bộ thẻ từ chia tiếp theo nhóm câu (nhom_cau: từ đơn / câu đơn, câu dài), mỗi nhóm trong deck chứa của nó."""
 
 import html
 import re
@@ -54,6 +55,7 @@ from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, tom_tat, tu
 from .kanji import goi_y as goi_y_kanji
 from .loai import loai_cua_the, the_cung_cau, tim_loai
 from .nhom_cau import DON, GHEP, KANJI, TEN_NGAN, NhomCau
+from .tab_ngu_phap import TabNguPhap
 from .tab_on_hom_nay import TabOnHomNay, _chu_so, _gon, _so
 from .tab_the_moi import ChonDienKJ, ChonTach, LienQuan, TabTheMoi
 from .tu_lien_quan import NutSo
@@ -69,7 +71,7 @@ _VAI_TRO_CID = Qt.ItemDataRole.UserRole
 _dang_mo = None
 
 
-TAB_MOI, TAB_TIM, TAB_ON = 0, 1, 2
+TAB_MOI, TAB_TIM, TAB_ON, TAB_GM = 0, 1, 2, 3
 
 
 def mo(cau_hinh, luu_cau_hinh, tab=None):
@@ -320,11 +322,13 @@ class HopThoaiTimThe(QDialog):
 
         self.tab_moi = TabTheMoi(c, self.luu_cau_hinh)
         self.tab_on = TabOnHomNay(c, self.luu_cau_hinh)
+        self.tab_gm = TabNguPhap(c, self.luu_cau_hinh)
         self.tabs = QTabWidget()
         self.tabs.addTab(self.tab_moi, "Tạo thẻ mới")
         self.tabs.addTab(trang_tim, "Tìm tương ứng")
         self.tabs.addTab(self.tab_on, "Tìm + Tạo (Nghe)")
-        self.da_loc_on = self.da_tim = False
+        self.tabs.addTab(self.tab_gm, "Ngữ pháp")
+        self.da_loc_on = self.da_tim = self.da_dem_gm = False
         qconnect(self.tabs.currentChanged, self._doi_tab)
         self.tab_moi.dem()  # tab đầu tiên: đếm luôn
 
@@ -973,7 +977,7 @@ class HopThoaiTimThe(QDialog):
             _mo_browser(list(dict.fromkeys([cid, *self._cap().get(cid, [])])))
 
     def _doi_tab(self, i):
-        # lần đầu mở tab "Tìm tương ứng" / "Tìm + Tạo (Nghe)" thì tự tìm / lọc luôn
+        # lần đầu mở tab "Tìm tương ứng" / "Tìm + Tạo (Nghe)" / "Ngữ pháp" thì tự tìm / lọc / đếm luôn
         if i == TAB_TIM and not self.da_tim:
             self.da_tim = True
             if self.kq is None:
@@ -981,10 +985,13 @@ class HopThoaiTimThe(QDialog):
         elif i == TAB_ON and not self.da_loc_on:
             self.da_loc_on = True
             self.tab_on.loc()
+        elif i == TAB_GM and not self.da_dem_gm:
+            self.da_dem_gm = True
+            self.tab_gm.dem()
 
     def done(self, r):
         luu_cot(self.bang, self._khoa_cot)
-        for tab in (self.tab_moi, self.tab_on):
+        for tab in (self.tab_moi, self.tab_on, self.tab_gm):
             tab.luu_cot()
         saveGeom(self, _TEN_KICH_THUOC)
         super().done(r)

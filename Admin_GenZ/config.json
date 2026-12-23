@@ -157,6 +157,19 @@
         ],
         "moi_dien_kj": "ca",
         "sinh_the_deck": {},
+        "gm_deck": "文法",
+        "gm_dong": [
+            ["N5", "\"tag:GM::N5\""],
+            ["N4", "\"tag:GM::N4\""],
+            ["N3", "\"tag:GM::N3\""],
+            ["N2", "\"tag:GM::N2\""],
+            ["N1", "\"tag:GM::N1\""]
+        ],
+        "gm_dieu_kien": "is:new",
+        "gm_thu_tu": "due",
+        "gm_so_luong": {},
+        "gm_lay_het": [],
+        "gm_so_vd": 0,
         "gm_kieu_note": "Japanese_GM",
         "gm_truong_vd": "Note_"
     },
