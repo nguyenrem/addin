@@ -66,6 +66,7 @@ from .kanji import tu_cua_kanji
 from .loai import loai_cua_the
 from .nhom_cau import KANJI, NhomCau
 from .tab_the_moi import ChonTach
+from .tu_lien_quan import NutSo
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (khoá config, chữ hiện, mặc định) — giống hộp Export của Anki
@@ -208,6 +209,7 @@ class TabOnHomNay(QWidget):
         hang_nut.addWidget(self.nut_browser)
         hang_nut.addWidget(self.nut_bo_loc)
         hang_nut.addWidget(self.chon_tach)
+        hang_nut.addWidget(NutSo(c, self.luu_cau_hinh))  # từ liên quan trên thẻ JP_VN
         hang_nut.addWidget(nut_xoa_bo_loc)
         hang_nut.addStretch()
 

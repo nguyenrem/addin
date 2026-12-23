@@ -56,6 +56,7 @@ from .loai import loai_cua_the, the_cung_cau, tim_loai
 from .nhom_cau import DON, GHEP, KANJI, TEN_NGAN, NhomCau
 from .tab_on_hom_nay import TabOnHomNay, _chu_so, _gon, _so
 from .tab_the_moi import ChonDienKJ, ChonTach, LienQuan, TabTheMoi
+from .tu_lien_quan import NutSo
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung"
@@ -301,7 +302,7 @@ class HopThoaiTimThe(QDialog):
         hang_nut = QHBoxLayout()
         for nut in (
             self.nut_mo_dich, self.nut_mo_thieu, self.nut_mo_goc, self.nut_bo_loc, self.chon_tach, self.chon_dien,
-            self.chon_dien.hoc_nhieu, self.nut_xoa_bo_loc,
+            self.chon_dien.hoc_nhieu, NutSo(c, self.luu_cau_hinh), self.nut_xoa_bo_loc,
         ):
             hang_nut.addWidget(nut)
         hang_nut.addStretch()

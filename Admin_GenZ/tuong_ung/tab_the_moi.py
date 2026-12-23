@@ -72,6 +72,7 @@ from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien
 from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, uu_tien_he_thong, xem_truoc
 from .loai import the_cung_cau, tim_cac_loai, tim_loai
 from .nhom_cau import KANJI, TEN_NGAN, NhomCau
+from .tu_lien_quan import NutSo
 from .xoa_bo_loc import mo_xoa_bo_loc
 
 # (chữ hiện, điều kiện)
@@ -1193,6 +1194,7 @@ class TabTheMoi(QWidget):
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
         self.bang_thuong.hang_nut.insertWidget(3, self.chon_dien.hoc_nhieu)
+        self.bang_thuong.hang_nut.insertWidget(4, NutSo(c, self.luu_cau_hinh))  # từ liên quan trên thẻ JP_VN
         self.bang_thuong.dat_loai(self.chon_goc.hien())
         # bộ JP_KJ từ danh sách dán vào: ✎ KJ theo ô của tab (kể cả khi ô đó tắt vì ô tách không kèm thẻ kanji)
         self.dan = DanKanji(c, self.kanji, lambda: self.chon_dien.currentData() if self.chon_dien.co_tach else "khong",

@@ -172,6 +172,22 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
     âm của nhóm này;
   - câu: chỉ đoạn ngắn có chữ, như trên (`kj_note_ngan`); bấm dòng cũng mở thẻ gốc;
   - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
+- **Từ liên quan trên thẻ JP_VN** (`tuong_ung/tu_lien_quan.py`; nút `◇ JP_VN` ở cả 3 tab, add-on tự lưu): mỗi từ
+  đơn (tag `tag_cau_don`, mặc định `漢字`; không có tag từ / câu thì phân loại theo chữ, như nhóm câu) có thẻ JP_VN,
+  mỗi chữ kanji của nó vài **từ đơn** khác có chữ đó, ghi vào trường `vn_lq_truong` của note từ. Mẫu thẻ JP_VN hiện ở
+  cả hai mặt: mỗi chữ một hàng ô, bấm ô xem thẻ gốc như Note_ thẻ JP_KJ (máy tính: cửa sổ Preview, Shift + bấm:
+  Browser; AnkiDroid: khung xem trước trong thẻ).
+  - `vn_lq_so` (mặc định `3`, tối đa `20`, `0` = tắt): số từ mỗi chữ;
+  - `vn_lq_truong` (mặc định `Tu_KJ`): tên trường. Kiểu note từ chưa có trường này thì không ghi (báo);
+  - chọn từ như nhóm liên quan `★` ở trên (`kj_lien_quan`, `kj_phu_am`, `kj_uu_tien_he_thong`, `kj_uu_tien_co`): từ
+    đã học trước, thiếu thì thêm từ chưa học; không lấy chính từ đó (mọi note cùng chữ), không lặp một từ ở hai chữ,
+    chỉ lấy note mang tag từ đơn;
+  - khi ghi: bộ thẻ lọc add-on tạo (cả 3 tab, bộ JP_KJ từ danh sách…) có thẻ JP_VN, ngay sau khi bấm Build (chỉ từ
+    đơn của bộ đó); bộ đang có: menu Admin_GenZ > Ôn tập > `Từ liên quan cho thẻ JP_VN...` (tích các bộ, bộ trong deck
+    chứa từ đơn tích sẵn); Browser > Admin_GenZ > `Từ liên quan cho thẻ JP_VN (note đã chọn)`. Mỗi lần ghi làm trống
+    trường rồi ghi mới, một bước hoàn tác;
+  - dạng trường: mỗi chữ `<div class="vn-kj" data-chu="生">` + khối `<div class="kj-tu">` như Note_ thẻ kanji (mỗi
+    từ một dòng `<span data-nid data-am data-on …>`); chữ không có từ nào thì không có khối.
 - **Bộ JP_KJ từ danh sách** (tab Tạo thẻ mới, dưới bảng): dán từ vựng / câu (mỗi dòng một từ) hoặc chữ kanji vào ô,
   hoặc trong Browser > Admin_GenZ > `Tạo bộ JP_KJ từ note đã chọn` (mở tab này, thêm các note đó) -> nút `Tạo bộ
   JP_KJ…` tạo một bộ thẻ lọc riêng gồm thẻ kanji của mọi chữ kanji trong đó, chỉ thẻ thoả ô Điều kiện của tab (lần

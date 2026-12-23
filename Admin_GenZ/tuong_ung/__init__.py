@@ -33,6 +33,9 @@ các câu có note đang chọn.
 Liên kết ngữ pháp (hop_lien_ket, ngu_phap): nối câu ví dụ với điểm ngữ pháp (note Japanese_GM) bằng tay, ghi vào Note_
 của note ngữ pháp. Mở từ Browser > Admin_GenZ, màn ôn > chuột phải, menu Admin_GenZ > Ôn tập > "Liên kết
 ngữ pháp...".
+Từ liên quan trên thẻ JP_VN (tu_lien_quan): mỗi từ đơn, mỗi chữ kanji vài từ đơn khác có chữ đó (chọn như ★), ghi vào
+trường Tu_KJ; tự ghi khi bộ thẻ lọc có thẻ JP_VN đã Build (số từ: nút "◇ JP_VN" ở các tab; 0 = tắt), bộ đang có: menu
+Admin_GenZ > Ôn tập > "Từ liên quan cho thẻ JP_VN...", Browser: note đã chọn. Mẫu thẻ JP_VN bấm ô như thẻ JP_KJ.
 Tiếng ngắt giữa các âm Audio_JP / Audio_VN của thẻ kanji (tieng_ngat): menu Admin_GenZ > Ôn tập > "Tiếng ngắt giữa các
 từ (thẻ kanji)": im lặng hoặc một tiếng tinh.
 Config: phần "tuong_ung" (mặc định và giải thích từng khoá: config.json, config.md của Admin_GenZ).
@@ -296,11 +299,29 @@ def _them_menu():
     for i, (chu, ham) in enumerate((("Tạo bộ thẻ lọc...", _mo), ("Cập nhật nhóm câu của bộ thẻ lọc...", _cap_nhat_nhom),
                                     ("Liên kết ngữ pháp...", lambda: _lien_ket()))):
         chung.them_menu("on_tap", chu, ham, thu_tu=10 * (i + 1))
+    chung.them_menu("on_tap", "Từ liên quan cho thẻ JP_VN...", _tu_lien_quan, thu_tu=25)
     a = chung.them_menu("on_tap", tieng_ngat.MENU, lambda: None, thu_tu=40)
     a.setMenu(tieng_ngat.menu(_cau_hinh_dang_dung, _luu_cau_hinh))
     chung.them_browser("Sinh thẻ cho note đã chọn", _sinh_the, thu_tu=10)
     chung.them_browser("Tạo bộ JP_KJ từ note đã chọn", _bo_kanji, thu_tu=10, nhom="on_tap")
     chung.them_browser("Liên kết ngữ pháp...", lambda b: _lien_ket(b.selected_notes(), b), thu_tu=20, nhom="on_tap")
+    chung.them_browser("Từ liên quan cho thẻ JP_VN (note đã chọn)", _tu_lien_quan_browser, thu_tu=25, nhom="on_tap")
+
+
+def _tu_lien_quan():
+    """Menu Ôn tập > Từ liên quan cho thẻ JP_VN: chọn các bộ thẻ lọc đang có (tu_lien_quan.mo)."""
+    from .tu_lien_quan import mo
+
+    mo(mw, _cau_hinh_dang_dung(), _luu_cau_hinh)
+
+
+def _tu_lien_quan_browser(browser):
+    """Browser: ghi từ liên quan cho các note đã chọn (chỉ note từ đơn)."""
+    from .tu_lien_quan import chay
+
+    nids = list(browser.selected_notes())
+    if nids:
+        chay(nids, browser, _cau_hinh_dang_dung())
 
 
 def _mo_the_goc(handled, message, context):
