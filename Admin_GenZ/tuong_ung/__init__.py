@@ -34,7 +34,7 @@ gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm t
 Admin_GenZ > Tạo thẻ > "Sinh thẻ..." (sinh_the): thêm thẻ VN_JP / JP_LS còn thiếu của mỗi note từ (cả note mới
 nhập tag JP_VN) và note JP_KJ cho chữ kanji chưa có thẻ, xem trước rồi mới ghi, một bước hoàn tác.
 Browser có nút "Sinh thẻ" như thế (thanh menu, sau menu Admin_GenZ; Admin_GenZ > "Sinh thẻ cho note đã chọn"): chỉ
-các câu có note đang chọn.
+các câu có note đang chọn; chữ kanji lấy ở mọi note đang chọn, kiểu nào cũng được (vd Japanese_VB: trường sắp xếp V-辞).
 Liên kết ngữ pháp (hop_lien_ket, ngu_phap): nối câu ví dụ với điểm ngữ pháp (note Japanese_GM) bằng tay, ghi vào Note_
 của note ngữ pháp. Mở từ Browser > Admin_GenZ, màn ôn > chuột phải, menu Admin_GenZ > Ôn tập > "Liên kết
 ngữ pháp...".

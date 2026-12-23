@@ -166,6 +166,7 @@ class _Dong:
         self.dich = xl.truong_dich(note, cfg)  # trường đích của note này
         self.co_truong = self.dich is not None
         self.cu = note[self.dich] if self.co_truong else ""
+        self.cac_nguon = xl.cac_nguon(note, cfg)  # trường nguồn (kiểu note không có trường nào: trường sắp xếp)
         self.nguon, self.cau = xl.lay_nguon(note, cfg)
         self.ds_chu = xl.tach(self.cau, cfg) if self.nguon else []
         self.ket_qua = None  # (chữ, màu) của lượt chạy gần nhất; None = hiện đánh giá
@@ -358,8 +359,10 @@ class HopThoaiGif(QDialog):
     def _cap_nhat_thong_tin(self):
         ghi_de = self.ghi_de.isChecked()
         can = sum(1 for k in self.chua if self._can_lam(k, ghi_de))
+        # nguồn của từng kiểu note, vd "Japan → Expression; V-辞" (Japanese_VB: trường sắp xếp)
+        nguon = "; ".join(dict.fromkeys(" → ".join(d.cac_nguon) for d in self.dong if d.cac_nguon))
         self.thong_tin.setText(
-            f"Nguồn: <b>{html.escape(' → '.join(self.c['truong_nguon']))}</b> · "
+            f"Nguồn: <b>{html.escape(nguon or ' → '.join(self.c['truong_nguon']))}</b> · "
             f"Đích: <b>{html.escape(self.xl.ten_dich(self.c))}</b> · "
             f"{len(self.dong)} note, {len(self.chua)} {self.xl.TU} khác nhau, "
             f"{can} {self.xl.TU} cần tạo GIF / {self.xl.DONG_TU_SVG} SVG"
@@ -380,7 +383,7 @@ class HopThoaiGif(QDialog):
         if not d.co_truong:
             return f"Không có trường {self.xl.ten_dich(self.c)}", _MAU_NHAT, False, False
         if not d.nguon:
-            return f"{' / '.join(self.c['truong_nguon'])} trống", _MAU_NHAT, False, False
+            return f"{' / '.join(d.cac_nguon) or 'Trường nguồn'} trống", _MAU_NHAT, False, False
         if not d.ds_chu:
             return f"Không có {self.xl.TU}", _MAU_NHAT, False, False
         ghi_de = self.ghi_de.isChecked()

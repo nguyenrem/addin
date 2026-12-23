@@ -58,7 +58,9 @@ Config cũ có ô tích `moi_kanji` (…) được tự chuyển vào `moi_tach`
 Thẻ VN_KJ đã bỏ: config cũ có `tag_vn_kj` thì khoá đó và tag `VN_KJ` trong các ô tách được tự xoá.
 
 **truong_tu** (mặc định `Japan`): trường chứa từ tiếng Nhật của thẻ JP_VN / VN_JP / JP_LS, lấy chữ kanji từ đây
-(kiểu note không có trường này thì lấy trường sắp xếp).
+(kiểu note không có trường này thì lấy trường sắp xếp, vd `V-辞` của `Japanese_VB`). Luật chung mọi phần đọc chữ của
+note (thẻ kanji, ✎ KJ, Sinh thẻ, GIF nét chữ): trường theo tên trong config; kiểu note không có trường đó thì trường
+sắp xếp của kiểu note.
 
 **truong_kanji**: trường chứa chữ kanji của note JP_KJ (lấy chữ kanji đầu tiên trong trường). Để trống = tự dò:
 trường đầu tiên chỉ chứa đúng một chữ kanji, không có thì chữ kanji đầu tiên của trường sắp xếp. Note không nhận ra
@@ -71,7 +73,7 @@ không ghi), một bước hoàn tác `Điền thẻ kanji theo từ`; dòng t�
 Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), không tính note kanji.
 - **Expression** (`kj_expression`) = âm của chữ trong các từ (các từ đã chọn trước, rồi các từ của nhóm "Đã học
   nhiều" bên dưới: đủ âm của cả hai nhóm trên thẻ), tách từ furigana của trường `truong_doc_tu` của
-  thẻ từ (mặc định `Expression`) theo âm KANJIDIC2: `随[ずい] 分[ぶん]` hay `随分[ずいぶん]` -> `随[ずい]`; nhiều âm
+  thẻ từ (mặc định `Expression`; kiểu note không có thì trường từ ở trên, vd `会[あ]う`) theo âm KANJIDIC2: `随[ずい] 分[ぶん]` hay `随分[ずいぶん]` -> `随[ずい]`; nhiều âm
   nối `・` (không trùng, theo thứ tự từ): `生[せい・う]`; âm chỉ có ở các từ "Đã học nhiều" là **phần mở rộng**, đứng
   sau `｜`, nhiều âm cũng nối `・`: hôm nay 2 âm つ, ちゃく, đã học nhiều thêm き → `着[つ・ちゃく｜き]` (không có âm
   nào của từ đang ôn: `着[｜き]`); okurigana bỏ: `始[はじ]まる` -> `始[はじ]`; biến âm đưa về
@@ -459,7 +461,8 @@ hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: import vào **kieu_not
   thẻ lọc tính theo deck gốc. Cột "Sẽ thêm → deck" ghi trước deck của từng thẻ.
 - Không sinh, chỉ báo (bấm để xem trong Browser): note kiểu khác mang tag loại (vd nhập nhầm vào kiểu note khác;
   nhập lại vào **kieu_note_tu** thì sinh được).
-- Chữ kanji trong **truong_tu** của mọi câu chưa có note JP_KJ: thêm bằng phần Thẻ kanji (Japan = chữ, deck, tag
+- Chữ kanji trong **truong_tu** của mọi câu chưa có note JP_KJ (Browser, note đã chọn: của mọi note đã chọn, kiểu
+  nào cũng được, vd `Japanese_VB` lấy trường sắp xếp `V-辞`; cả bộ sưu tập: chỉ note từ): thêm bằng phần Thẻ kanji (Japan = chữ, deck, tag
   theo config phần `kanji`; chữ trong `bo_qua` của phần đó không thêm). Expression đề xuất theo âm KANJIDIC2 (âm
   Kun đứng một mình, không có thì âm On), nháy đúp ô để sửa. Phần Thẻ kanji không nạp được thì bỏ bước này.
 
@@ -701,7 +704,8 @@ TextToImageWebAPI.
 
 **Cách lấy chữ**
 
-- Lấy ở trường nguồn đầu tiên có nội dung: mặc định `Japan`, trống thì `Expression`.
+- Lấy ở trường nguồn đầu tiên có nội dung: mặc định `Japan`, trống thì `Expression`. Kiểu note không có trường
+  nguồn nào (vd `Japanese_VB`): trường sắp xếp (`V-辞`).
 - Thẻ HTML, furigana `漢字[かんじ]` và `[sound:…]` bị bỏ.
 - Mỗi kanji lấy một lần, theo thứ tự. Kana và dấu câu bị bỏ, `々` vẫn giữ.
 - Trường đích được ghi thành `<img src="漢.svg"><img src="漢.gif">…`.
@@ -754,7 +758,7 @@ trong một lần (hoàn tác bằng Edit > Undo), **Dừng** để dừng sau c
 
 **Cách lấy chữ**
 
-- Lấy ở trường nguồn đầu tiên có nội dung (mặc định `Chinese`).
+- Lấy ở trường nguồn đầu tiên có nội dung (mặc định `Chinese`). Kiểu note không có trường nguồn nào: trường sắp xếp.
 - Thẻ HTML, phần trong ngoặc vuông (`汉字[hàn zì]`, `[sound:…]`) bị bỏ.
 - Mỗi chữ Hán lấy một lần, theo thứ tự. Chữ Latin, số, dấu câu bị bỏ.
 
@@ -810,7 +814,7 @@ trong một lần (hoàn tác bằng Edit > Undo), **Dừng** để dừng sau c
 **Cách lấy chữ**
 
 - Lấy ở trường nguồn đầu tiên có nội dung: mặc định `Taiwan`, rồi `Taiwanese`, `Traditional`. Đặt
-  tên trường khác thì sửa `truong_nguon` / `truong_dich` bên dưới.
+  tên trường khác thì sửa `truong_nguon` / `truong_dich` bên dưới. Kiểu note không có trường nguồn nào: trường sắp xếp.
 - Thẻ HTML, phần trong ngoặc vuông (`臺灣[tái wān]`, `[sound:…]`) bị bỏ.
 - Mỗi chữ Hán lấy một lần, theo thứ tự. Chữ Latin, số, dấu câu, chú âm (ㄅㄆㄇ) bị bỏ.
 

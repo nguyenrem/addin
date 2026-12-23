@@ -29,6 +29,7 @@ from . import ds_kanji
 from .hop_thoai_chung import KJ_1, KJ_2, cac_loai, so_the_doi, tao_nhieu_bo_loc, ten_bo_loc
 from .kanji import _RE_KANJI, _vi_tri, chu_kanji, ham_dien, ke_hoach, loc_dieu_kien, xem_truoc
 from .loai import dk_tu
+from ..chung.truong import vi_tri_nguon
 
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_FURI = re.compile(r"\[[^\]]*\]")
@@ -245,16 +246,16 @@ class DanKanji(QWidget):
 
     def noi_dung(self):
         """Các mục đang dùng, mỗi dòng một mục (lưu lịch sử): chữ của note kanji, từ của note từ chọn trong Browser
-        (trường truong_tu, bỏ HTML / furigana), rồi các dòng của ô."""
+        (trường truong_tu, kiểu note không có thì trường sắp xếp; bỏ HTML / furigana), rồi các dòng của ô."""
         dong = list(self.chu_browser)
-        ten = self.c.get("truong_tu") or "Japan"
         for n in self.tu_browser:
             try:
                 note = mw.col.get_note(n)
             except Exception:  # note đã bị xoá
                 continue
-            if ten in note:
-                dong.append(khoa_dan(note[ten]))
+            i = vi_tri_nguon(note.note_type(), self.c.get("truong_tu") or "Japan")
+            if i:
+                dong.append(khoa_dan(note.fields[i[0]]))
         return "\n".join([*dong, self.o.toPlainText()])
 
     def _dat(self, noi_dung, them):

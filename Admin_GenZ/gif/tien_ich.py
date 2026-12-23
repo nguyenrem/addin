@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 
 from .. import chung
+from ..chung.truong import ten_nguon
 
 _RE_THE_HTML = re.compile(r"<[^>]*>")
 _RE_NGOAC = re.compile(r"\[[^\]]*\]")  # furigana 漢字[かんじ], pinyin 汉字[hàn zì] và [sound:…]
@@ -67,13 +68,18 @@ def chu_tron(noi_dung):
     return unicodedata.normalize("NFC", s).strip()
 
 
+def cac_nguon(note, cac_truong):
+    """Tên các trường nguồn của note: các trường trong cấu hình mà kiểu note có, theo thứ tự; kiểu note không có trường
+    nào trong đó (vd Japanese_VB): trường sắp xếp của nó (chung.truong)."""
+    return ten_nguon(note.note_type(), cac_truong)
+
+
 def lay_nguon(note, cac_truong):
-    """Trường nguồn đầu tiên (theo thứ tự cấu hình) có chữ -> (tên trường, chữ thuần)."""
-    for ten in cac_truong:
-        if ten in note:
-            chu = chu_tron(note[ten])
-            if chu:
-                return ten, chu
+    """Trường nguồn đầu tiên (cac_nguon) có chữ -> (tên trường, chữ thuần); không trường nào có chữ: (None, "")."""
+    for ten in cac_nguon(note, cac_truong):
+        chu = chu_tron(note[ten])
+        if chu:
+            return ten, chu
     return None, ""
 
 
