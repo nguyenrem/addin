@@ -2,11 +2,12 @@
 thể một loại thẻ, tên loại = tên trường thể: V-辞, V-ます … V-使役受身) thành bộ thẻ lọc trong deck chứa chia_deck
 (mặc định 動詞_活用) của deck_bo_loc, vd …::Filter::動詞_活用::ます→て_Chia_08:30.
 
-- Ô "Hỏi từ thể" (chia_goc, mặc định 辞書形): mặt trước của thẻ hiện động từ ở thể này, hỏi thể đích (thể của loại
-  thẻ). Một thể bất kỳ, hoặc Ngẫu nhiên (*: mỗi ngày một thể có dạng, khác thể đích). Thể hỏi khác thể từ điển: chỉ
+- Ô "Hỏi từ thể" (chia_goc, mặc định 辞書形): mặt trước của thẻ hiện động từ ở thể này, hỏi thể đích (thể của loại thẻ).
+  Một thể bất kỳ, hoặc Ngẫu nhiên (*: mỗi ngày một thể có dạng, khác thể đích; chọn Ngẫu nhiên thì tab tự tích mọi thể
+  đích, chọn thẻ ngẫu nhiên, gộp một bộ: đảo hết; đổi lại thể khác thì trả lựa chọn cũ). Thể hỏi khác thể từ điển: chỉ
   lấy thẻ có dạng ở thể hỏi (trường V-<thể> không trống). Build xong ghi thể hỏi vào trường Thể gốc (TRUONG_GOC) của
-  note, mỗi thể đích một mục "đích:gốc" (vd "て:ます た:*"; thể từ điển: bỏ mục), một bước hoàn tác TEN_HOAN_TAC_GOC;
-  mẫu thẻ đọc trường đó. Một note chỉ có một thể hỏi cho mỗi thể đích: bộ tạo sau ghi đè.
+  note, mỗi thể đích một mục "đích:gốc" (vd "て:ます た:*"; thể từ điển: bỏ mục), một bước hoàn tác TEN_HOAN_TAC_GOC; mẫu
+  thẻ đọc trường đó. Một note chỉ có một thể hỏi cho mỗi thể đích: bộ tạo sau ghi đè.
 - Hàng "Trả lời thể": 13 ô tích (chia_the, mặc định て; ô trùng thể hỏi bị khoá); bảng (tab_the_moi.BangChon, mỗi
   thể một cột) chỉ hiện và chỉ lấy thẻ của các thể đang tích. Nút "Mọi thể" / "Bỏ hết".
 - Bảng: mỗi dòng một cấp (chia_dong, mặc định N5…N1: tag VB::N5…), ô số Lấy chung các thể đang tích (chọn theo ô
@@ -274,16 +275,20 @@ class TabChiaThe(QWidget):
         self.chon_goc = QComboBox()
         for t in CAC_THE:
             self.chon_goc.addItem(f"{t} — {TEN_THE[t]}", t)
-        self.chon_goc.addItem("Ngẫu nhiên — mỗi ngày một thể", NGAU_NHIEN)
+        self.chon_goc.addItem("Ngẫu nhiên — đảo hết", NGAU_NHIEN)
         self.chon_goc.setCurrentIndex(max(0, self.chon_goc.findData(goc_da_chon(c))))
         self.chon_goc.setToolTip(
             "Mặt trước của thẻ hiện động từ ở thể này, hỏi thể đích. Thể khác thể từ điển: chỉ lấy động từ có dạng ở "
-            "thể đó. Build xong ghi vào trường Thể gốc của note (mỗi thể đích một mục, bộ tạo sau ghi đè).")
+            "thể đó. Build xong ghi vào trường Thể gốc của note (mỗi thể đích một mục, bộ tạo sau ghi đè).\n"
+            "Ngẫu nhiên: tự tích mọi thể đích, chọn thẻ ngẫu nhiên, gộp một bộ; mỗi thẻ hỏi từ một thể ngẫu nhiên "
+            "(đổi mỗi ngày). Đổi lại thể khác thì trả các lựa chọn cũ.")
         qconnect(self.chon_goc.activated, self._doi_goc)
+        self._truoc_ngau_nhien = None  # (thể đích, thứ tự, tách) trước khi chọn Ngẫu nhiên
+        self.goi_y_goc = QLabel()
         hang_goc = QHBoxLayout()
         hang_goc.addWidget(QLabel("Hỏi từ thể:"))
         hang_goc.addWidget(self.chon_goc)
-        hang_goc.addWidget(QLabel("<small>(mặt trước hiện động từ ở thể này)</small>"))
+        hang_goc.addWidget(self.goi_y_goc)
         hang_goc.addStretch()
 
         # hàng ô tích các thể đích
@@ -343,12 +348,33 @@ class TabChiaThe(QWidget):
             o.setEnabled(t != goc)
             o.setToolTip(f"{TEN_THE[t]}: thẻ {loai_the(t)}" + (" — đang là thể hỏi" if t == goc else ""))
             o.blockSignals(False)
+        self.goi_y_goc.setText(
+            "<small>(đảo hết: mỗi thẻ hỏi từ một thể ngẫu nhiên ra một thể đích, thứ tự ngẫu nhiên)</small>"
+            if goc == NGAU_NHIEN else "<small>(mặt trước hiện động từ ở thể này)</small>")
 
     def _doi_goc(self, *_):
+        goc, dat = self._goc(), None
+        khoa = [k for _, k in THU_TU]
+        if goc == NGAU_NHIEN and self._truoc_ngau_nhien is None:
+            # đảo hết: mọi thể đích, chọn thẻ ngẫu nhiên, gộp một bộ; nhớ lựa chọn cũ để trả lại
+            self._truoc_ngau_nhien = (self._the(), self.chon_thu_tu.currentIndex(), self.o_tach.isChecked())
+            dat = (list(CAC_THE), khoa.index("ngau_nhien") if "ngau_nhien" in khoa else 0, False)
+        elif goc != NGAU_NHIEN and self._truoc_ngau_nhien is not None:
+            dat, self._truoc_ngau_nhien = self._truoc_ngau_nhien, None
         self._khoa_goc()
+        if dat:
+            the, thu_tu, tach = dat
+            self.chon_thu_tu.setCurrentIndex(thu_tu)
+            self.o_tach.blockSignals(True)
+            self.o_tach.setChecked(tach)
+            self.o_tach.blockSignals(False)
+            for t, o in self.o_the.items():
+                o.blockSignals(True)
+                o.setChecked(t in the and t != goc)
+                o.blockSignals(False)
         self.bang.dat_loai(self._the())
         self.luu()
-        if self.bang.cids:  # đã đếm: đếm lại (thể hỏi đổi câu tìm)
+        if self.bang.cids:  # đã đếm: đếm lại (thể hỏi / thứ tự đổi câu tìm, cách chọn)
             self.dem()
 
     def _the(self):

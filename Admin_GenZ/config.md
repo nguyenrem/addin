@@ -355,7 +355,8 @@ Hộp Xoá bộ thẻ lọc ghi tab `Chia thể`; Cập nhật nhóm câu để 
 - **chia_tag** (mặc định `VB`): tag cấp `VB::N5`… dùng khi **chia_dong** trống.
 - **chia_deck** (mặc định `動詞_活用`): deck chứa trong **deck_bo_loc**; `""` = thẳng trong deck_bo_loc.
 - **chia_dong**: các dòng (cấp), mỗi dòng `[khoá, câu tìm]`, mặc định N5…N1: `["N5", "\"tag:VB::N5\""]`…
-- **chia_goc** (mặc định `辞書形`): ô `Hỏi từ thể`; `*` = ngẫu nhiên.
+- **chia_goc** (mặc định `辞書形`): ô `Hỏi từ thể`; `*` = ngẫu nhiên (chọn trong tab thì tự tích mọi thể đích, chọn thẻ
+  ngẫu nhiên, gộp một bộ).
 - **chia_the** (mặc định `["て"]`): các thể đích đang tích; **chia_tach** (mặc định `false`): ô `Mỗi thể một bộ`.
 - **chia_dieu_kien** (mặc định `(is:new or is:due)`), **chia_thu_tu** (mặc định `due`), **chia_so_luong**,
   **chia_lay_het**: như **moi_dieu_kien**, **moi_thu_tu**, **moi_so_luong**, **moi_lay_het** của tab Tạo thẻ mới.
