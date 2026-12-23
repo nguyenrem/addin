@@ -1,10 +1,11 @@
-"""Từ liên quan trên thẻ JP_VN: mỗi từ đơn trong bộ thẻ lọc, mỗi chữ kanji của nó vài từ đơn khác có chữ đó.
+"""Từ liên quan trên thẻ từ (JP_VN, VN_JP, JP_LS): mỗi từ đơn trong bộ thẻ lọc, mỗi chữ kanji của nó vài từ đơn
+khác có chữ đó.
 
 Ghi vào trường vn_lq_truong (mặc định Tu_KJ) của note từ (kiểu note kieu_note_tu), làm trống rồi ghi mới mỗi lần. Mỗi
 chữ một khối <div class="vn-kj" data-chu="生">, trong đó khối kj-tu như Note_ của thẻ JP-KJ (theo_tu.khoi_note: mỗi
 từ một dòng <span data-nid data-am data-on …>, data-nid = note của từ). Chữ không có từ nào: không có khối. Mẫu thẻ
-JP_VN (hai mặt) hiện mỗi chữ một hàng ô; bấm ô: máy tính pycmd("kjtu:<nid>") mở Preview (Shift + bấm: Browser),
-AnkiDroid khung xem trước trong thẻ.
+hiện mỗi chữ một hàng ô (JP_VN hai mặt, VN_JP / JP_LS mặt sau); bấm ô: máy tính pycmd("kjtu:<nid>") mở Preview
+(Shift + bấm: Browser), AnkiDroid khung xem trước trong thẻ.
 
 Từ đơn: như nhom_cau (tag tag_cau_don, mặc định 漢字; không có tag từ / câu thì phân loại theo chữ). Chọn từ như nhóm ★
 của thẻ JP-KJ (kanji._lien_quan, theo các ô của nút ★: cách chọn kj_lien_quan, phủ âm kj_phu_am, ưu tiên
@@ -12,9 +13,9 @@ kj_uu_tien_he_thong / kj_uu_tien_co): từ đã học trước, thiếu thì th�
 đơn), không lấy chính từ đó (mọi note cùng chữ), không lặp một từ ở hai chữ. Số từ mỗi chữ: vn_lq_so (0 = tắt; nút
 "◇ JP_VN" ở các tab, NutSo).
 
-Khi ghi: mỗi lần một bộ thẻ lọc được Build / Rebuild trên máy tính (hộp của Anki, nút Rebuild, các bộ add-on tạo, Cập
-nhật nhóm câu: theo_doi_bo_loc) thì làm mới từ liên quan của các từ đơn có thẻ JP_VN trong bộ đó; menu Admin_GenZ >
-Ôn tập > "Từ liên quan cho thẻ JP_VN..." (mo: các bộ thẻ lọc đang có); Browser: note đã chọn (chay)."""
+Khi ghi (chỉ tự động, không có mục menu): mỗi lần một bộ thẻ lọc được Build / Rebuild trên máy tính (hộp của Anki,
+nút Rebuild, các bộ add-on tạo, Cập nhật nhóm câu: theo_doi_bo_loc) thì làm mới từ liên quan của các từ đơn có thẻ
+JP_VN / VN_JP / JP_LS trong bộ đó."""
 
 import html
 import re
@@ -23,36 +24,20 @@ from typing import NamedTuple
 from anki.utils import ids2str
 from aqt import mw
 from aqt.operations import CollectionOp, QueryOp
-from aqt.qt import (
-    QApplication,
-    QCheckBox,
-    QDialog,
-    QDialogButtonBox,
-    QLabel,
-    QListWidget,
-    QListWidgetItem,
-    QMenu,
-    QPushButton,
-    QSpinBox,
-    Qt,
-    QTimer,
-    QVBoxLayout,
-    QWidgetAction,
-    qconnect,
-)
+from aqt.qt import QMenu, QPushButton, QSpinBox, QTimer, QWidgetAction, qconnect
 from aqt.utils import tooltip
 
 from .. import chung
 from .hop_thoai_chung import _hop_loc_dang_mo
 from .kanji import KanjiKem, _lien_quan, _nhom_tu, cach_lien_quan, co_uu_tien, theo_tu, uu_tien_he_thong
-from .loai import kieu_tu, ord_loai
+from .loai import cac_loai, kieu_tu, ord_loai
 from .nhom_cau import DON, NhomCau, _co_tag, _la_tu_don
 
 TRUONG = "Tu_KJ"  # mặc định vn_lq_truong
 SO = 3  # mặc định vn_lq_so: số từ mỗi chữ
 TOI_DA = 20
-LOP = "vn-kj"  # lớp khối của mỗi chữ trong trường (mẫu thẻ JP_VN)
-TEN_HOAN_TAC = "Từ liên quan JP_VN"
+LOP = "vn-kj"  # lớp khối của mỗi chữ trong trường (mẫu thẻ)
+TEN_HOAN_TAC = "Từ liên quan"
 _RE_KHOI = re.compile(r'<div class="' + LOP + r'" data-chu="([^"]*)"[^>]*>(.*?)(?=<div class="' + LOP + r'"|$)', re.S)
 _RE_DATA_NID = re.compile(r'\bdata-nid="([\d,]+)"')
 _RE_HTML = re.compile(r"<[^>]+>|&nbsp;")
@@ -72,15 +57,16 @@ def ten_truong(c):
     return str(c.get("vn_lq_truong") or TRUONG).strip()
 
 
-def note_jp_vn(col, c, cids):
-    """nid các note kiểu từ có thẻ JP_VN (loại tag_jp_vn) trong `cids`, theo thứ tự thẻ, không trùng."""
+def note_tu(col, c, cids):
+    """nid các note kiểu từ có thẻ từ (loại tag_jp_vn / tag_vn_jp / tag_jp_ls: mẫu nào cũng hiện bảng) trong `cids`,
+    theo thứ tự thẻ, không trùng."""
     m = col.models.by_name(kieu_tu(c))
-    o = ord_loai(c, col).get(c.get("tag_jp_vn") or "JP_VN")
-    if not m or o is None or not cids:
+    o = [d for d in (ord_loai(c, col).get(t) for t in cac_loai(c)) if d is not None]
+    if not m or not o or not cids:
         return []
     nid_cua = dict(col.db.all(
-        f"select c.id, c.nid from cards c join notes n on n.id = c.nid where c.id in {ids2str(cids)} and c.ord = ?"
-        " and n.mid = ?", o, m["id"]))
+        f"select c.id, c.nid from cards c join notes n on n.id = c.nid where c.id in {ids2str(cids)}"
+        f" and c.ord in {ids2str(o)} and n.mid = ?", m["id"]))
     return list(dict.fromkeys(nid_cua[cid] for cid in cids if cid in nid_cua))
 
 
@@ -297,16 +283,11 @@ def ghi(col, viec, ten):
     return col.merge_undo_entries(pos)
 
 
-def chay(nids, parent=None, c=None, im=False, xong=None):
-    """Tìm rồi ghi từ liên quan cho các note `nids` (chỉ từ đơn; chạy nền), báo bằng tooltip. im: không báo khi không
-    có từ đơn nào / số từ đang tắt (tự chạy sau khi Build / Rebuild bộ thẻ lọc). xong(): gọi sau khi ghi xong."""
-    c = c if c is not None else chung.cau_hinh("tuong_ung")
+def chay(nids, c):
+    """Tìm rồi ghi từ liên quan cho các note `nids` (chỉ từ đơn; chạy nền; tự chạy sau khi Build / Rebuild bộ thẻ
+    lọc), báo bằng tooltip khi có ghi / lỗi. Không có từ đơn nào / số từ đang tắt: im."""
     so = so_moi_chu(c)
-    if mw.col is None or not nids:
-        return
-    if not so:
-        if not im:
-            tooltip("◇ Từ liên quan JP_VN đang tắt (số từ mỗi chữ = 0).", parent=chung.song(parent))
+    if mw.col is None or not nids or not so:
         return
     ten = ten_truong(c)
 
@@ -315,30 +296,25 @@ def chay(nids, parent=None, c=None, im=False, xong=None):
         return ke_hoach(col, KanjiKem(c), don, so) if don else KeHoach([], 0, 0, 0)
 
     def da_tinh(kh):
-        cha = chung.song(parent)
         if kh is None:
-            tooltip("◇ Từ liên quan JP_VN: phần Thẻ kanji (Admin_GenZ/kanji) không nạp được.", parent=cha)
+            tooltip("◇ Từ liên quan: phần Thẻ kanji (Admin_GenZ/kanji) không nạp được.", parent=mw)
             return
         if kh.thieu_truong:
-            tooltip(f"◇ Từ liên quan JP_VN: kiểu note {kieu_tu(c)} chưa có trường <b>{html.escape(kh.thieu_truong)}"
-                    "</b> (nạp mẫu thẻ mới trước).", period=8000, parent=cha)
+            tooltip(f"◇ Từ liên quan: kiểu note {kieu_tu(c)} chưa có trường <b>{html.escape(kh.thieu_truong)}"
+                    "</b> (nạp mẫu thẻ mới trước).", period=8000, parent=mw)
             return
         if not kh.so_note:
-            if not im:
-                tooltip("◇ Từ liên quan JP_VN: không có từ đơn nào (thẻ JP_VN, tag từ đơn).", parent=cha)
             return
         thieu = f"; {kh.khong_co} từ không có từ liên quan" if kh.khong_co else ""
         if not kh.viec:
-            tooltip(f"◇ Từ liên quan JP_VN: {kh.so_note} từ đơn đã đúng, không đổi gì{thieu}.", parent=cha)
+            tooltip(f"◇ Từ liên quan: {kh.so_note} từ đơn đã đúng, không đổi gì{thieu}.", parent=mw)
             return
-        bao = (f"◇ Từ liên quan JP_VN: ghi {len(kh.viec)} / {kh.so_note} từ đơn ({kh.so_tu} từ liên quan, tối đa "
+        bao = (f"◇ Từ liên quan: ghi {len(kh.viec)} / {kh.so_note} từ đơn ({kh.so_tu} từ liên quan, tối đa "
                f"{so} từ mỗi chữ){thieu}. Hoàn tác: Edit > Undo.")
-        op = CollectionOp(mw, lambda col: ghi(col, kh.viec, ten)).success(
-            lambda _r: (tooltip(bao, period=7000, parent=chung.song(parent)), xong and xong()))
-        op.run_in_background()
+        CollectionOp(mw, lambda col: ghi(col, kh.viec, ten)).success(
+            lambda _r: tooltip(bao, period=7000, parent=mw)).run_in_background()
 
-    QueryOp(parent=chung.song(parent), op=tinh, success=da_tinh).with_progress(
-        "Đang tìm từ liên quan cho thẻ JP_VN…").run_in_background()
+    QueryOp(parent=mw, op=tinh, success=da_tinh).with_progress("Đang tìm từ liên quan…").run_in_background()
 
 
 _CHO = set()  # did các bộ thẻ lọc vừa Build / Rebuild, chờ làm mới từ liên quan
@@ -387,7 +363,7 @@ def _hen(ms=800):
 
 def _lam_moi():
     """Làm mới từ liên quan của các bộ đang chờ: đợi Anki rảnh (không còn thao tác nền, hộp bộ thẻ lọc đã đóng: tạo
-    nhiều bộ liền thì làm một lần cuối), rồi tính lại cho mọi từ đơn có thẻ JP_VN trong các bộ đó."""
+    nhiều bộ liền thì làm một lần cuối), rồi tính lại cho mọi từ đơn có thẻ JP_VN / VN_JP / JP_LS trong các bộ đó."""
     if not _CHO:
         return
     if mw.col is None:
@@ -401,13 +377,13 @@ def _lam_moi():
     c = chung.cau_hinh("tuong_ung")
     if not so_moi_chu(c):
         return
-    nids = [n for did in dids for n in note_jp_vn(mw.col, c, mw.col.find_cards(f"did:{did}"))]
+    nids = [n for did in dids for n in note_tu(mw.col, c, mw.col.find_cards(f"did:{did}"))]
     if nids:
-        chay(list(dict.fromkeys(nids)), None, c, im=True)
+        chay(list(dict.fromkeys(nids)), c)
 
 
 class NutSo(QPushButton):
-    """Nút "◇ JP_VN" ở các tab tạo bộ thẻ lọc: số từ liên quan mỗi chữ trên thẻ JP_VN (config vn_lq_so; 0 = tắt).
+    """Nút "◇ JP_VN" ở các tab tạo bộ thẻ lọc: số từ liên quan mỗi chữ trên thẻ từ (config vn_lq_so; 0 = tắt).
     Chung cho mọi tab của cửa sổ: đổi ở một tab thì nút ở tab khác theo, rồi lưu config (luu: hàm lưu config)."""
 
     def __init__(self, c, luu):
@@ -425,10 +401,10 @@ class NutSo(QPushButton):
         qconnect(self.o_so.valueChanged, self._dat)
         self.setMenu(menu)
         self.setToolTip(
-            f"Thẻ JP_VN của từ đơn (tag {', '.join(NhomCau(c).tag_don) or '-'}): mỗi chữ kanji của từ thêm vài từ đơn "
-            f"khác có chữ đó, ghi vào trường {ten_truong(c)}; mẫu thẻ JP_VN hiện thành ô ở cả hai mặt, bấm ô xem thẻ "
-            "gốc.\nLàm mới mỗi lần Build / Rebuild bộ thẻ lọc có thẻ JP_VN trên máy tính; bộ đang có: Admin_GenZ > Ôn "
-            "tập > Từ liên quan cho thẻ JP_VN.\nChọn từ như ★ của thẻ kanji (cách chọn, phủ âm, ưu tiên VN_JP / JP_LS, cờ): từ đã học "
+            f"Từ đơn (tag {', '.join(NhomCau(c).tag_don) or '-'}): mỗi chữ kanji của từ thêm vài từ đơn "
+            f"khác có chữ đó, ghi vào trường {ten_truong(c)}; mẫu thẻ hiện thành ô (JP_VN hai mặt, VN_JP / JP_LS mặt "
+            "sau), bấm ô xem thẻ gốc.\nTự làm mới mỗi lần Build / Rebuild bộ thẻ lọc có thẻ JP_VN / VN_JP / JP_LS trên "
+            "máy tính.\nChọn từ như ★ của thẻ kanji (cách chọn, phủ âm, ưu tiên VN_JP / JP_LS, cờ): từ đã học "
             "trước, thiếu thì thêm từ chưa học; không lặp một từ ở hai chữ. 0 = tắt.")
         self._hien()
 
@@ -444,72 +420,3 @@ class NutSo(QPushButton):
         for o in self.window().findChildren(NutSo):
             o._hien()
         self._luu(self.c)
-
-
-def _cac_bo(col, c):
-    """[(did, tên, nids từ đơn có thẻ JP_VN)] các bộ thẻ lọc có từ đơn như thế, theo tên."""
-    ra = []
-    for d in col.decks.all_names_and_ids():
-        bo = col.decks.get(d.id)
-        if not bo or not bo.get("dyn"):
-            continue
-        nids = note_jp_vn(col, c, col.find_cards(f"did:{d.id}"))
-        nids = tu_don(col, c, nids) if nids else []
-        if nids:
-            ra.append((d.id, d.name, nids))
-    return sorted(ra, key=lambda x: x[1])
-
-
-def mo(parent=None, c=None, luu=None):
-    """Hộp chọn các bộ thẻ lọc đang có rồi ghi từ liên quan (menu Ôn tập). c / luu: config đang dùng và hàm lưu."""
-    if mw.col is None:
-        return
-    c = c if c is not None else chung.cau_hinh("tuong_ung")
-    luu = luu or (lambda conf: chung.ghi_cau_hinh("tuong_ung", conf))
-    cac = _cac_bo(mw.col, c)
-    if not cac:
-        tooltip("Không có bộ thẻ lọc nào có thẻ JP_VN của từ đơn.", parent=chung.song(parent))
-        return
-    hop = QDialog(chung.song(parent))
-    hop.setWindowTitle("Từ liên quan cho thẻ JP_VN")
-    bo_cuc = QVBoxLayout(hop)
-    nhan = QLabel(
-        f"Ghi vào trường <b>{html.escape(ten_truong(c))}</b> của các từ đơn có thẻ JP_VN trong các bộ đã chọn: mỗi chữ "
-        "kanji vài từ đơn khác có chữ đó (chọn như ★ của thẻ kanji).")
-    nhan.setWordWrap(True)
-    bo_cuc.addWidget(nhan)
-    ds = QListWidget()
-    don = ("::" + NhomCau(c).ten_deck(DON) + "::").casefold()
-    for did, ten, nids in cac:
-        o = QListWidgetItem(f"{ten}  ({len(nids)} từ đơn)")
-        o.setData(Qt.ItemDataRole.UserRole, nids)
-        o.setFlags(o.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-        o.setCheckState(Qt.CheckState.Checked if don != "::::" and don in f"::{ten}::".casefold()
-                        else Qt.CheckState.Unchecked)
-        ds.addItem(o)
-    bo_cuc.addWidget(ds)
-    so = QSpinBox()
-    so.setRange(1, TOI_DA)
-    so.setPrefix("Số từ mỗi chữ: ")
-    so.setValue(so_moi_chu(c) or SO)
-    bo_cuc.addWidget(so)
-    tu_dong = QCheckBox("Tự làm mới mỗi lần Build / Rebuild bộ thẻ lọc (tắt = số từ 0)")
-    tu_dong.setChecked(bool(so_moi_chu(c)))
-    bo_cuc.addWidget(tu_dong)
-    nut = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-    nut.button(QDialogButtonBox.StandardButton.Ok).setText("Ghi")
-    qconnect(nut.accepted, hop.accept)
-    qconnect(nut.rejected, hop.reject)
-    bo_cuc.addWidget(nut)
-    hop.resize(560, 420)
-    if not hop.exec():
-        return
-    chon = [n for i in range(ds.count()) if ds.item(i).checkState() == Qt.CheckState.Checked
-            for n in ds.item(i).data(Qt.ItemDataRole.UserRole)]
-    c["vn_lq_so"] = so.value() if tu_dong.isChecked() else 0
-    luu(c)
-    for w in QApplication.topLevelWidgets():  # nút ◇ của cửa sổ Tạo bộ thẻ lọc đang mở (c là config của nó)
-        for o in w.findChildren(NutSo):
-            o._hien()
-    if chon:
-        chay(list(dict.fromkeys(chon)), parent, dict(c, vn_lq_so=so.value()))

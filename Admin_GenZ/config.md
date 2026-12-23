@@ -172,24 +172,28 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
     âm của nhóm này;
   - câu: chỉ đoạn ngắn có chữ, như trên (`kj_note_ngan`); bấm dòng cũng mở thẻ gốc;
   - không chữ nào khác để lấy (chữ chỉ có ở các từ đang ôn / từ mới) thì không có khối này.
-- **Từ liên quan trên thẻ JP_VN** (`tuong_ung/tu_lien_quan.py`; nút `◇ JP_VN` ở cả 3 tab, add-on tự lưu): mỗi từ
-  đơn (tag `tag_cau_don`, mặc định `漢字`; không có tag từ / câu thì phân loại theo chữ, như nhóm câu) có thẻ JP_VN,
-  mỗi chữ kanji của nó vài **từ đơn** khác có chữ đó, ghi vào trường `vn_lq_truong` của note từ. Mẫu thẻ JP_VN hiện ở
-  cả hai mặt: mỗi chữ một hàng ô, bấm ô xem thẻ gốc như Note_ thẻ JP_KJ (máy tính: cửa sổ Preview, Shift + bấm:
-  Browser; AnkiDroid: khung xem trước trong thẻ).
+- **Từ liên quan trên thẻ từ** (`tuong_ung/tu_lien_quan.py`; nút `◇ JP_VN` ở cả 3 tab, add-on tự lưu): mỗi từ
+  đơn (tag `tag_cau_don`, mặc định `漢字`; không có tag từ / câu thì phân loại theo chữ, như nhóm câu) có thẻ JP_VN /
+  VN_JP / JP_LS, mỗi chữ kanji của nó vài **từ đơn** khác có chữ đó, ghi vào trường `vn_lq_truong` của note từ. Mẫu
+  thẻ hiện thành bảng (JP_VN hai mặt, VN_JP / JP_LS mặt sau; máy tính mặt sau: bảng thế chỗ chữ preview, nút âm
+  thanh vẫn bên phải; không có từ nào thì giữ preview): mỗi chữ một hàng ô, bấm ô xem thẻ gốc như Note_ thẻ JP_KJ
+  (máy tính: cửa sổ Preview, Shift + bấm: Browser; AnkiDroid: khung xem trước trong thẻ).
   - `vn_lq_so` (mặc định `3`, tối đa `20`, `0` = tắt): số từ mỗi chữ;
   - `vn_lq_truong` (mặc định `Tu_KJ`): tên trường. Kiểu note từ chưa có trường này thì không ghi (báo);
   - chọn từ như nhóm liên quan `★` ở trên (`kj_lien_quan`, `kj_phu_am`, `kj_uu_tien_he_thong`, `kj_uu_tien_co`): từ
     đã học trước, thiếu thì thêm từ chưa học; không lấy chính từ đó (mọi note cùng chữ), không lặp một từ ở hai chữ,
     chỉ lấy note mang tag từ đơn;
-  - khi ghi: **mỗi lần Build / Rebuild** một bộ thẻ lọc có thẻ JP_VN trên máy tính (bộ add-on tạo ở cả 3 tab, hộp
+  - khi ghi: **mỗi lần Build / Rebuild** một bộ thẻ lọc có thẻ JP_VN / VN_JP / JP_LS trên máy tính (bộ add-on tạo ở cả 3 tab, hộp
     bộ thẻ lọc của Anki, nút Rebuild, Cập nhật nhóm câu…) thì làm mới từ liên quan của các từ đơn trong bộ đó (tạo
-    nhiều bộ liền: làm một lần, sau bộ cuối). Rebuild trên AnkiDroid không làm mới (Rebuild lại trên máy tính, hoặc
-    dùng menu). Bộ đang có: menu Admin_GenZ > Ôn tập > `Từ liên quan cho thẻ JP_VN...` (tích các bộ, bộ trong deck
-    chứa từ đơn tích sẵn); Browser > Admin_GenZ > `Từ liên quan cho thẻ JP_VN (note đã chọn)`. Mỗi lần ghi làm trống
-    trường rồi ghi mới, một bước hoàn tác;
+    nhiều bộ liền: làm một lần, sau bộ cuối). Chỉ tự động, không có mục menu. Rebuild trên AnkiDroid không làm mới
+    (Rebuild lại trên máy tính). Mỗi lần ghi làm trống trường rồi ghi mới, một bước hoàn tác;
   - dạng trường: mỗi chữ `<div class="vn-kj" data-chu="生">` + khối `<div class="kj-tu">` như Note_ thẻ kanji (mỗi
     từ một dòng `<span data-nid data-am data-on …>`); chữ không có từ nào thì không có khối.
+- **Thẻ nghe JP_LS, mặt trước** (`tuong_ung/thanh_nghe.py`): mẫu thẻ có thanh chạy thay nút phát: tự phát 3 lượt mọi
+  file của Audio_JP (vd hai giọng), nút dừng / phát, bấm hoặc kéo trên thanh để tua, "Lượt k/3"; phát xong bấm nút
+  hoặc phím R / F5 / Ctrl+R: nghe lại 1 lượt. Mặt trước không còn thẻ âm thanh của Anki: máy tính, add-on ghi tên file
+  vào thẻ lúc hiện (bộ thẻ cần bật tự phát âm thanh, như trước); AnkiDroid: mẫu tự lấy trường qua API (bật
+  `Globally allow dangerous JavaScript APIs`).
 - **Bộ JP_KJ từ danh sách** (tab Tạo thẻ mới, dưới bảng): dán từ vựng / câu (mỗi dòng một từ) hoặc chữ kanji vào ô,
   hoặc trong Browser > Admin_GenZ > `Tạo bộ JP_KJ từ note đã chọn` (mở tab này, thêm các note đó) -> nút `Tạo bộ
   JP_KJ…` tạo một bộ thẻ lọc riêng gồm thẻ kanji của mọi chữ kanji trong đó, chỉ thẻ thoả ô Điều kiện của tab (lần
