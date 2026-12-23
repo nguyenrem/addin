@@ -1,7 +1,7 @@
 """Từ liên quan trên thẻ từ (JP_VN, VN_JP, JP_LS): mỗi từ đơn trong bộ thẻ lọc, mỗi chữ kanji của nó vài từ đơn
 khác có chữ đó.
 
-Ghi vào trường vn_lq_truong (mặc định Tu_KJ) của note từ (kiểu note kieu_note_tu), làm trống rồi ghi mới mỗi lần. Mỗi
+Ghi vào trường vn_lq_truong (mặc định Tu_KJ) của note từ (các kiểu note kieu_note_tu), làm trống rồi ghi mới mỗi lần. Mỗi
 chữ một khối <div class="vn-kj" data-chu="生">, trong đó khối kj-tu như Note_ của thẻ JP-KJ (theo_tu.khoi_note: mỗi
 từ một dòng <span data-nid data-am data-on …>, data-nid = note của từ). Chữ không có từ nào: không có khối. Mẫu thẻ
 hiện mỗi chữ một hàng ô (JP_VN hai mặt, VN_JP / JP_LS mặt sau); bấm ô: máy tính pycmd("kjtu:<nid>") mở Preview
@@ -30,7 +30,7 @@ from aqt.utils import tooltip
 from .. import chung
 from .hop_thoai_chung import _hop_loc_dang_mo
 from .kanji import KanjiKem, _lien_quan, _nhom_tu, cach_lien_quan, co_uu_tien, theo_tu, uu_tien_he_thong
-from .loai import cac_loai, kieu_tu, ord_loai
+from .loai import cac_kieu, cac_loai, ord_theo_kieu, tim_kieu
 from .nhom_cau import DON, NhomCau, _co_tag, _la_tu_don
 
 TRUONG = "Tu_KJ"  # mặc định vn_lq_truong
@@ -60,13 +60,12 @@ def ten_truong(c):
 def note_tu(col, c, cids):
     """nid các note kiểu từ có thẻ từ (loại tag_jp_vn / tag_vn_jp / tag_jp_ls: mẫu nào cũng hiện bảng) trong `cids`,
     theo thứ tự thẻ, không trùng."""
-    m = col.models.by_name(kieu_tu(c))
-    o = [d for d in (ord_loai(c, col).get(t) for t in cac_loai(c)) if d is not None]
-    if not m or not o or not cids:
+    o = {mid: {d for d in (m.get(t) for t in cac_loai(c)) if d is not None} for mid, m in ord_theo_kieu(c, col).items()}
+    if not any(o.values()) or not cids:
         return []
-    nid_cua = dict(col.db.all(
-        f"select c.id, c.nid from cards c join notes n on n.id = c.nid where c.id in {ids2str(cids)}"
-        f" and c.ord in {ids2str(o)} and n.mid = ?", m["id"]))
+    nid_cua = {cid: nid for cid, nid, mid, od in col.db.all(
+        f"select c.id, c.nid, n.mid, c.ord from cards c join notes n on n.id = c.nid where c.id in {ids2str(cids)}"
+    ) if od in o.get(mid, ())}
     return list(dict.fromkeys(nid_cua[cid] for cid in cids if cid in nid_cua))
 
 
@@ -105,7 +104,7 @@ def _nids_don(col, c):
     if not tags:
         return set()
     tim = " or ".join('"tag:' + t.replace("\\", "\\\\").replace('"', '\\"') + '"' for t in tags)
-    return set(col.find_notes(f'"note:{kieu_tu(c)}" ({tim})'))
+    return set(col.find_notes(f"{tim_kieu(c, col)} ({tim})"))
 
 
 def _chuan(e):
@@ -173,7 +172,7 @@ class KeHoach(NamedTuple):
     so_note: int  # số từ đơn đã xét
     so_tu: int  # tổng số từ liên quan (mọi chữ, mọi note)
     khong_co: int  # số từ đơn không chữ nào có từ liên quan (kể cả từ không có chữ kanji)
-    thieu_truong: str = ""  # tên trường khi kiểu note từ chưa có trường đó ("" = có)
+    thieu_truong: str = ""  # tên trường khi không kiểu note từ nào có trường đó ("" = có)
 
 
 def ke_hoach(col, k, nids, so):
@@ -184,11 +183,11 @@ def ke_hoach(col, k, nids, so):
         return None
     c = k.c
     ten = ten_truong(c)
-    m = col.models.by_name(kieu_tu(c))
-    ten_cac = [f["name"] for f in m["flds"]] if m else []
-    if ten not in ten_cac:
+    # vị trí trường ghi theo kiểu note (kiểu nào không có trường đó: bỏ note của kiểu đó)
+    i_tr = {m["id"]: [f["name"] for f in m["flds"]].index(ten) for m in cac_kieu(c, col)
+            if ten in [f["name"] for f in m["flds"]]}
+    if not i_tr:
         return KeHoach([], 0, 0, 0, ten)
-    i_tr = ten_cac.index(ten)
     if k._the is None:
         k._doc_kanji()
     if k._hoc is None:
@@ -209,13 +208,14 @@ def ke_hoach(col, k, nids, so):
     def nhom(ds, ch, n):
         return _nhom_tu(k, tt, ch, None, [x for x in ds.get(ch, ()) if x in don and x != n])
 
-    hien = {nid: flds.split("\x1f") for nid, flds in col.db.all(
-        f"select id, flds from notes where id in {ids2str(nids)}")} if nids else {}
+    hien = {nid: (flds.split("\x1f"), i_tr[mid]) for nid, mid, flds in col.db.all(
+        f"select id, mid, flds from notes where id in {ids2str(nids)}") if mid in i_tr} if nids else {}
     viec, so_tu, khong_co = [], 0, 0
     for n in nids:
         if n not in hien:
             continue
-        cu_gt = hien[n][i_tr] if i_tr < len(hien[n]) else ""
+        truong, i = hien[n]
+        cu_gt = truong[i] if i < len(truong) else ""
         cu = _cu(cu_gt)
         e_n = k._doc_cua[n][0] or k._doc_cua[n][1]
         da_goc = set()  # từ gốc đã lấy ở các chữ trước: không lặp một từ ở hai chữ
@@ -300,7 +300,7 @@ def chay(nids, c):
             tooltip("◇ Từ liên quan: phần Thẻ kanji (Admin_GenZ/kanji) không nạp được.", parent=mw)
             return
         if kh.thieu_truong:
-            tooltip(f"◇ Từ liên quan: kiểu note {kieu_tu(c)} chưa có trường <b>{html.escape(kh.thieu_truong)}"
+            tooltip(f"◇ Từ liên quan: kiểu note từ chưa có trường <b>{html.escape(kh.thieu_truong)}"
                     "</b> (nạp mẫu thẻ mới trước).", period=8000, parent=mw)
             return
         if not kh.so_note:

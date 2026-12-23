@@ -4,7 +4,7 @@ Browser: nút "Sinh thẻ" trên thanh menu (trước Help) và chuột phải >
 các note đang chọn, chữ kanji của mọi note đó, kiểu note nào cũng được (vd Japanese_VB; chưa chọn gì: cả bộ sưu
 tập, chữ kanji chỉ của note từ).
 
-Một note từ (kiểu kieu_note_tu, mặc định Japanese_JP-VN; loai.py) là một câu, ba loại thẻ. Note cần sinh:
+Một note từ (các kiểu kieu_note_tu, mặc định Japanese_JP-VN + Japanese_BUN; loai.py) là một câu, ba loại thẻ. Note cần sinh:
 - note trong hệ thống (trường VN_JP / JP_LS có dữ liệu) còn thiếu thẻ loại nào;
 - note của kiểu đó mang tag loại (vd JP_VN: import mới gắn tag JP_VN), chưa vào hệ thống.
 Sinh = điền "1" vào trường điều khiển của loại thiếu (VN_JP, JP_LS; thẻ JP_VN luôn có), Anki tự sinh thẻ; bỏ tag loại
@@ -52,7 +52,7 @@ from .. import chung
 from ..chung.truong import vi_tri_nguon
 from .hop_thoai_chung import cac_loai, chu_thuan, cot_keo_duoc, du_ba_nut, luu_cot, mo_browser
 from .kanji import KanjiKem, addon_the_kanji
-from .loai import TRUONG_DK, dk_he_thong, kieu_tu, ord_loai
+from .loai import TRUONG_DK, cac_kieu, cac_kieu_tu, dk_he_thong, kieu_tu, mid_tu, ord_theo_kieu
 
 TEN_HOAN_TAC = "Sinh thẻ"
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung_sinh_the"
@@ -117,16 +117,17 @@ def la_tag_loai(tag, loai):
 
 def _the_cua(col, c, nids, loai):
     """{nid: {loại: (cid, did deck gốc)}} các thẻ thuộc `loai` của các note `nids` (thẻ đang trong bộ thẻ lọc: deck
-    trước khi vào bộ)."""
-    ord_ = {o: l for l, o in ord_loai(c, col).items() if l in loai}
+    trước khi vào bộ). ord của loại thẻ theo kiểu note của từng note."""
+    ord_ = {mid: {o: l for l, o in m.items() if l in loai} for mid, m in ord_theo_kieu(c, col).items()}
     kq = {n: {} for n in nids}
     if nids:
-        for cid, nid, o, did in col.db.all(
-            "select id, nid, ord, case when odid != 0 then odid else did end from cards"
-            f" where nid in {ids2str(nids)} order by nid, ord, id"
+        for cid, nid, mid, o, did in col.db.all(
+            "select c.id, c.nid, n.mid, c.ord, case when c.odid != 0 then c.odid else c.did end from cards c"
+            f" join notes n on n.id = c.nid where c.nid in {ids2str(nids)} order by c.nid, c.ord, c.id"
         ):
-            if o in ord_:
-                kq[nid].setdefault(ord_[o], (cid, did))
+            l = ord_.get(mid, {}).get(o)
+            if l:
+                kq[nid].setdefault(l, (cid, did))
     return kq
 
 
@@ -174,7 +175,7 @@ def _kanji_moi(col, c, nids):
 
 def _doc(col, c, loai):
     """(note trong hệ thống, {nid note kiểu từ mang tag loại: [tag loại]}, [nid note kiểu khác mang tag loại])."""
-    kieu = col.models.by_name(kieu_tu(c))
+    mids = set(mid_tu(c, col))
     he = set(col.find_notes(dk_he_thong(c, col)))
     tag, khac = {}, []
     if loai:
@@ -183,7 +184,7 @@ def _doc(col, c, loai):
             ds = [t for t in tags.split() if la_tag_loai(t, loai)]
             if not ds:
                 continue
-            if kieu and mid == kieu["id"]:
+            if mid in mids:
                 tag[nid] = ds
             else:
                 khac.append(nid)
@@ -195,15 +196,16 @@ def ke_hoach(col, c, chon=None):
     chon: nid các note đã chọn trong Browser (None = cả bộ sưu tập): chỉ các note đã chọn, chữ kanji của các note đó.
     Deck vẫn học theo cả bộ sưu tập."""
     loai = cac_loai(c)
-    ord_ = ord_loai(c, col)
-    kieu = col.models.by_name(kieu_tu(c))
-    if not kieu:
-        return KeHoach(loai, 0, [], [], "", [], f"Chưa có kiểu note {kieu_tu(c)} (kieu_note_tu).",
+    ord_ = ord_theo_kieu(c, col)  # {mid: {loại: ord}}
+    if not ord_:
+        return KeHoach(loai, 0, [], [], "", [], f"Chưa có kiểu note {' / '.join(cac_kieu_tu(c))} (kieu_note_tu).",
                        len(chon) if chon else 0)
-    truong = {f["name"] for f in kieu["flds"]}
-    loi_loai = {l: (f"kiểu note {kieu['name']} không có loại thẻ {l}" if l not in ord_ else
-                    f"kiểu note {kieu['name']} không có trường {l}" if ord_[l] and l not in truong else "")
-                for l in loai}
+    loi_loai = {}  # mid -> {loại: lý do không thêm được thẻ loại đó cho note kiểu này}
+    for kieu in cac_kieu(c, col):
+        o, truong = ord_[kieu["id"]], {f["name"] for f in kieu["flds"]}
+        loi_loai[kieu["id"]] = {l: (f"kiểu note {kieu['name']} không có loại thẻ {l}" if l not in o else
+                                    f"kiểu note {kieu['name']} không có trường {l}" if o[l] and l not in truong else "")
+                                for l in loai}
     he, tag, khac = _doc(col, c, loai)
     xet = he | tag.keys()
     if chon is not None:
@@ -211,6 +213,7 @@ def ke_hoach(col, c, chon=None):
         xet &= chon
         khac = [n for n in khac if n in chon]
     the = _the_cua(col, c, sorted(he | tag.keys()), loai)
+    mid_cua = dict(col.db.all(f"select id, mid from notes where id in {ids2str(xet)}")) if xet else {}
     dat = {str(t): str(d).strip() for t, d in (c.get("sinh_the_deck") or {}).items() if str(d or "").strip()}
     ten = {}
 
@@ -232,7 +235,7 @@ def ke_hoach(col, c, chon=None):
                       if did and col.decks.is_filtered(did) else "")
     cau = []
     for n in sorted(xet, reverse=True):
-        x = the.get(n, {})
+        x, mid = the.get(n, {}), mid_cua.get(n)
         co = [l for l in loai if l in x]
         them = []
         for l in loai:
@@ -243,10 +246,10 @@ def ke_hoach(col, c, chon=None):
                 # như các note đủ loại (theo thẻ có sẵn, loại đứng trước), không có note nào như thế thì deck chính
                 dem = next((hoc[k] for s in co if (k := (s, x[s][1], l)) in hoc), None)
                 deck = (ten_deck(dem.most_common(1)[0][0]) if dem else ()) or chinh[l]
-            loi = loi_loai[l] or loi or ("" if deck else "không biết deck")
+            loi = loi_loai[mid][l] or loi or ("" if deck else "không biết deck")
             them.append(Them(l, deck[0] if deck else 0, deck[1] if deck else "", loi))
         # bỏ tag loại chỉ khi note (đã / sẽ) trong hệ thống: không thì mất dấu note cần sinh
-        bo_t = tag.get(n, []) if n in he or any(not th.loi and ord_[th.tag] for th in them) else []
+        bo_t = tag.get(n, []) if n in he or any(not th.loi and ord_[mid][th.tag] for th in them) else []
         if them or bo_t:
             cau.append(Cau(n, co, them, _chu(col, c, n), bo_t))
     # chữ kanji: của các note từ đã xét; chọn trong Browser: của mọi note đã chọn, kiểu nào cũng được (vd Japanese_VB)
@@ -269,7 +272,7 @@ def ghi(col, c, viec, kanji):
     vừa thêm tay) hoặc đã xoá thì bỏ. Thẻ mới Anki tự sinh khi trường điều khiển có dữ liệu, rồi chuyển vào deck đã
     chọn. Một bước hoàn tác TEN_HOAN_TAC, gồm cả bước thêm thẻ kanji của add-on Thẻ kanji."""
     loai = cac_loai(c)
-    ord_ = ord_loai(c, col)
+    ord_ = ord_theo_kieu(c, col)  # {mid: {loại: ord}}
     con = set(col.db.list(f"select id from notes where id in {ids2str(n for n, _, _ in viec)}")) if viec else set()
     the = _the_cua(col, c, sorted(con), loai)
     notes, dat, dem, bo, so_tag = [], {}, Counter(), 0, 0  # dat: (nid, ord) -> Them
@@ -278,13 +281,14 @@ def ghi(col, c, viec, kanji):
             bo += len(them)
             continue
         note, doi = col.get_note(nid), False
+        o = ord_.get(note.mid, {})
         for th in them:
-            if th.tag in the[nid]:
+            if th.tag in the[nid] or th.tag not in o:
                 bo += 1
                 continue
-            if ord_[th.tag]:  # thẻ JP_VN (ord 0) luôn có: cập nhật note là Anki sinh lại
+            if o[th.tag]:  # thẻ JP_VN (ord 0) luôn có: cập nhật note là Anki sinh lại
                 note[th.tag] = "1"
-            dat[(nid, ord_[th.tag])] = th
+            dat[(nid, o[th.tag])] = th
             dem[th.tag] += 1
             doi = True
         trong_he = any(note[f] for f in TRUONG_DK if f in note)

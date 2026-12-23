@@ -57,7 +57,7 @@ from .. import chung
 from ..chung.truong import vi_tri as vi_tri_truong
 from ..chung.truong import vi_tri_nguon
 from .hop_thoai_chung import KJ_1, cac_loai
-from .loai import dk_he_thong, kieu_tu, loai_cua_the
+from .loai import dk_he_thong, loai_cua_the, mid_tu
 from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
 from .tieng_ngat import khoa as tieng_ngat
 
@@ -332,9 +332,8 @@ class KanjiKem:
             self._doc_cua.setdefault(n, ("", ""))
 
     def _kieu_note_tu(self):
-        """Kiểu note của note từ: [mid] của kiểu note từ (loai.kieu_tu); [] nếu không có."""
-        k = mw.col.models.by_name(kieu_tu(self.c))
-        return [k["id"]] if k else []
+        """Kiểu note của note từ: [mid] các kiểu note từ (loai.mid_tu: vd Japanese_JP-VN, Japanese_BUN); [] nếu không có."""
+        return mid_tu(self.c)
 
     def _doc_hoc(self):
         """Đọc các từ đã học trong cả bộ sưu tập (không chỉ bộ thẻ lọc): self._hoc {chữ kanji: [nid]}, self._on {nid:

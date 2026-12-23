@@ -38,7 +38,8 @@ def thong_so(div):
 
 
 def ngu_canh(col, note, tag, loai, so, truong):
-    """{ngay, ds} của note: so câu mang tag (cùng kiểu note, cùng ngày ghi) trước + sau nó theo số trong tên file; None:
+    """{ngay, ds} của note: so câu mang tag (cùng ngày ghi; kiểu note nào cũng được, như mẫu thẻ trên AnkiDroid: câu
+    nghe tách sang Japanese_BUN vẫn thấy từ 聴解 của Japanese_JP-VN) trước + sau nó theo số trong tên file; None:
     note không phải câu nghe (thiếu tag / loại / trường, tên file khác dạng) hoặc không có câu nào khác."""
     if truong not in note or not note.has_tag(tag) or (loai and not any(note.has_tag(x) for x in loai)):
         return None
@@ -48,20 +49,24 @@ def ngu_canh(col, note, tag, loai, so, truong):
         return None
     from .loai import thoat
 
-    nids = col.find_notes(f'"mid:{note.mid}" "tag:{thoat(tag)}" "{thoat(truong)}:*{thoat(k[0])}\\_*"')
+    nids = col.find_notes(f'"tag:{thoat(tag)}" "{thoat(truong)}:*{thoat(k[0])}\\_*"')
     if len(nids) < 2:
         return None
-    ten = [f["name"] for f in note.note_type()["flds"]]
-    i_am = ten.index(truong)
-    i_lay = {k_: ten.index(k_) for k_ in ("Expression", "Japan", "Mean_VI") if k_ in ten}
+    vi_tri = {}  # mid -> (vị trí trường âm thanh, {tên: vị trí} các trường lấy chữ)
     ds = []
-    for nid, flds in col.db.all(f"select id, flds from notes where id in {ids2str(nids)}"):
+    for nid, mid, flds in col.db.all(f"select id, mid, flds from notes where id in {ids2str(nids)}"):
+        if mid not in vi_tri:
+            kieu = col.models.get(mid)
+            ten = [f_["name"] for f_ in kieu["flds"]] if kieu else []
+            vi_tri[mid] = (ten.index(truong) if truong in ten else None,
+                           {k_: ten.index(k_) for k_ in ("Expression", "Japan", "Mean_VI") if k_ in ten})
+        i_am, i_lay = vi_tri[mid]
         f = flds.split("\x1f")
-        cac = RE_AM.findall(f[i_am]) if i_am < len(f) else []
+        cac = RE_AM.findall(f[i_am]) if i_am is not None and i_am < len(f) else []
         kk = khoa(cac[0]) if cac else None
         if not kk or kk[0] != k[0]:
             continue
-        lay = lambda t: f[i_lay[t]] if t in i_lay and i_lay[t] < len(f) else ""  # noqa: E731
+        lay = lambda t, f=f, i_lay=i_lay: f[i_lay[t]] if t in i_lay and i_lay[t] < len(f) else ""  # noqa: E731
         ds.append(((kk[2], kk[3], nid), {"nid": str(nid), "jp": lay("Expression") or lay("Japan"), "vi": lay("Mean_VI"),
                                          "am": cac, "la": nid == note.id}))
     ds.sort(key=lambda x: x[0])
