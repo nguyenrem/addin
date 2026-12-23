@@ -1,8 +1,11 @@
 """Tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS: ba loại thẻ của một note từ (loai.py), thẻ tương ứng = thẻ cùng note.
 
-Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 4 tab:
-- Tạo thẻ mới: chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào một bộ thẻ lọc; hàng "Từ thẻ
-  [loại] → kèm thẻ tương ứng" như tab Tìm tương ứng, vd từ thẻ JP_VN kèm VN_JP + JP_LS của chính các câu đó.
+Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 5 tab:
+- Tạo thẻ mới: chọn số thẻ từ (không lấy câu 単文 / 長文) theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào
+  một bộ thẻ lọc; hàng "Từ thẻ [loại] → kèm thẻ tương ứng" như tab Tìm tương ứng, vd từ thẻ JP_VN kèm VN_JP + JP_LS
+  của chính các câu đó.
+- Câu (tab_cau): như Tạo thẻ mới, chỉ lấy câu (tag 単文 / 長文), mỗi tag một bộ, vd 単文_長文::単文::JP_Câu_08:30;
+  ô "聴解 / Video lên trước".
 - Tìm tương ứng: chọn loại gốc (vd JP_VN, hoặc Mọi loại), các loại cần tìm (mặc định mọi loại khác),
   các ô điều kiện (ô chọn mẫu điền sẵn câu tìm: mặc định Again/Hard hôm nay; có hôm qua, 7 ngày, đã từng ôn), điểm quên
   trong một khoảng; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
@@ -10,7 +13,7 @@ Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 4 tab:
   .txt theo điểm quên (xem hop_thoai_chung.Diem).
 - Ngữ pháp (tab_ngu_phap): n điểm ngữ pháp (note gm_kieu_note) một bộ thẻ lọc, n câu ví dụ đã liên kết của chính
   các điểm đó (chia đều mỗi điểm một câu) một bộ riêng, trong deck chứa gm_deck, vd 文法::GM_08:30, 文法::EX_GM_08:30.
-2 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ
+3 tab đầu: ô tách bộ thẻ lọc có cả lựa chọn kèm kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ
 kanji trong các thẻ đã chọn luôn là một bộ thẻ lọc riêng (tab Nghe: thẻ JP_KJ khớp điều kiện cũng thành bộ riêng).
 Ô "✎ KJ" cạnh đó: bấm Build bộ thẻ kanji xong thì điền Expression
 (âm của chữ trong các từ đã chọn, vd 随分[ずいぶん] -> 随[ずい]) và Note_ (Expression các từ, thêm nhóm liên quan:

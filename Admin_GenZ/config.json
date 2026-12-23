@@ -111,8 +111,6 @@
         },
         "moi_dieu_kien": "is:new",
         "moi_thu_tu": "due",
-        "moi_uu_tien": true,
-        "moi_uu_tien_tag": ["聴解", "Video"],
         "moi_goc": "",
         "moi_kem": [],
         "moi_dong": [
@@ -158,6 +156,29 @@
             ]
         ],
         "moi_dien_kj": "ca",
+        "cau_dieu_kien": "is:new",
+        "cau_thu_tu": "due",
+        "cau_uu_tien": true,
+        "cau_uu_tien_tag": ["聴解", "Video"],
+        "cau_goc": "",
+        "cau_kem": [],
+        "cau_so_luong": {},
+        "cau_lay_het": [],
+        "cau_tach": [
+            [
+                "JP_VN"
+            ],
+            [
+                "VN_JP"
+            ],
+            [
+                "JP_LS"
+            ],
+            [
+                "JP_KJ"
+            ]
+        ],
+        "cau_dien_kj": "ca",
         "sinh_the_deck": {},
         "gm_deck": "文法",
         "gm_dong": [

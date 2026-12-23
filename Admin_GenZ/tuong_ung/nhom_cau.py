@@ -38,7 +38,7 @@ from aqt.utils import askUser, tooltip
 from .. import chung
 
 from .hop_thoai_chung import KJ_1, LOAI_KJ, VIEC_GM, cac_loai, deck_cha, doc_ten_bo_loc, gom_trong, ten_cac_gom
-from .hop_thoai_chung import ten_chuan
+from .hop_thoai_chung import VIEC_CAU, ten_chuan
 from .loai import dk_tu
 
 DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), thẻ kanji; None = thẻ khác
@@ -133,6 +133,10 @@ class NhomCau:
         """Deck chứa của nhóm (DON / GHEP / KANJI, sau deck_bo_loc); "" = thẳng trong deck_bo_loc (None, nhóm câu
         đang tắt, kanji_deck trống)."""
         return self.ten.get(nhom, "")
+
+    def ten_ngan(self, nhom):
+        """Tên nhóm trong dòng tổng của bảng chọn, vd "câu: JP 20"; "" = không ghi."""
+        return TEN_NGAN.get(nhom, "")
 
     def trong_nhom(self, nhom, ten):
         """Tên bộ thẻ lọc (sau deck_bo_loc) đặt trong deck chứa của nhóm, vd "漢字_語彙::JP_Tìm_08:30"."""
@@ -230,6 +234,47 @@ class NhomCau:
 # ---------- đưa các bộ đã tạo về đúng quy tắc hiện tại ----------
 
 
+class NhomCauTach(NhomCau):
+    """Nhóm của tab Câu (tab_cau): mỗi tag câu (tag_cau_ghep, mặc định 単文, 長文) một nhóm, một deck trong deck chứa
+    câu, vd "単文_長文::単文::JP_Câu_08:30", "単文_長文::長文::JP_Câu_08:30"; note mang nhiều tag đó vào nhóm của tag
+    sau cùng (câu có cả 単文 lẫn 長文: 長文). Thẻ kanji kèm theo vẫn vào deck chứa kanji. Bộ nằm sâu hai tầng nên
+    cap_nhat để yên."""
+
+    def __init__(self, c=None):
+        super().__init__(c)
+        self.chua_cau = self.ten.get(GHEP) or DECK_MAC_DINH[1]
+
+    def cac_nhom(self):
+        return [*self.tag_ghep, None]
+
+    def ten_deck(self, nhom):
+        return f"{self.chua_cau}::{nhom}" if nhom in self.tag_ghep else super().ten_deck(nhom)
+
+    def ten_ngan(self, nhom):
+        return nhom if nhom in self.tag_ghep else super().ten_ngan(nhom)
+
+    def goi_y(self):
+        if not self.tag_ghep:
+            return ""
+        return ("Câu chia theo tag, mỗi tag một bộ: " + ", ".join(f"{t} → {self.ten_deck(t)}" for t in self.tag_ghep)
+                + (f" (câu có nhiều tag: {self.tag_ghep[-1]})" if len(self.tag_ghep) > 1 else "") + ".")
+
+    def cua_the(self, cids):
+        """{cid: tag câu} theo tag của note; thẻ không có tag câu nào không có trong kết quả."""
+        if not (cids and self.tag_ghep):
+            return {}
+        tags = [t.casefold() for t in self.tag_ghep]
+        kq = {}
+        for cid, t in mw.col.db.all(
+            f"select c.id, n.tags from cards c join notes n on n.id = c.nid where c.id in {ids2str(cids)}"
+        ):
+            ds = [x.casefold() for x in t.split()]
+            g = next((self.tag_ghep[i] for i in reversed(range(len(tags))) if _co_tag(ds, [tags[i]])), None)
+            if g:
+                kq[cid] = g
+        return kq
+
+
 class _Bo(NamedTuple):
     """Một bộ thẻ lọc add-on đã tạo."""
 
@@ -264,7 +309,7 @@ def _cac_bo_loc(nc):
     deck_bo_loc hoặc trong một deck chứa (hiện tại hoặc kiểu cũ), có thể qua một deck gom (hop_thoai_chung.deck_gom,
     vd "漢字_語彙::VN+LS::VN_Mới_08:30": tên lá kèm deck gom "VN+LS::VN_Mới_08:30", các nhóm câu cùng tên đó một họ).
     Bộ tên khác, bộ nằm sâu hơn, bộ của tab Ngữ pháp (nhiệm vụ VIEC_GM, kể cả khi nằm thẳng trong deck_bo_loc: bộ
-    câu ví dụ có thẻ từ nhưng không chia nhóm câu): để yên."""
+    câu ví dụ có thẻ từ nhưng không chia nhóm câu) và tab Câu (VIEC_CAU, bộ nằm sâu hai tầng, NhomCauTach): để yên."""
     cha = deck_cha()
     tien_to = f"{cha}::" if cha else ""
     chua, gom = _chua(nc), {t.casefold() for t in ten_cac_gom()}
@@ -287,7 +332,7 @@ def _cac_bo_loc(nc):
         else:
             continue
         doc = doc_ten_bo_loc(phan[-1])
-        if doc is not None and doc[1] != VIEC_GM:
+        if doc is not None and doc[1] not in (VIEC_GM, VIEC_CAU):
             la = ten_chuan(phan[-1])
             kq.append(_Bo(d.id, d.name, nhom, f"{cha_gom}::{la}" if cha_gom else la, doc[0]))
     return tien_to, kq

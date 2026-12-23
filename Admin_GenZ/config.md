@@ -274,14 +274,10 @@ loại từ) thì như tab Tạo thẻ mới: nút thường "Tạo N bộ thẻ
 suspend / bury; phần không có thẻ thì không tạo bộ). Muốn chỉ thẻ gốc, chỉ thẻ tương ứng, thẻ không có cặp, theo
 điểm thì chọn lựa chọn thẻ từ gộp (chỉ có thể có `| JP_KJ`). Add-on tự lưu.
 
-**moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
+**moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`. Tab này chỉ lấy từ: note mang tag câu
+(**tag_cau_ghep**, mặc định `単文`, `長文`) để cho tab "Câu" (dưới).
 
 **moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
-
-**moi_uu_tien** (ô "聴解 / Video lên trước", mặc định bật), **moi_uu_tien_tag** (mặc định `["聴解", "Video"]`; trống: ẩn
-ô): thẻ của câu mang một trong các tag đó được chọn trước (theo **moi_thu_tu** trong từng phần), chưa đủ số thẻ mới lấy
-câu khác.
-Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS của nhóm).
 
 **moi_goc**, **moi_kem**: hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" của tab "Tạo thẻ mới", như tab Tìm tương
 ứng; add-on tự lưu. **moi_goc**: loại gốc, bảng chỉ chọn (và chỉ hiện cột) thẻ loại này, vd `"JP_VN"`; `"*"` = Mọi
@@ -321,6 +317,18 @@ Thẻ vẫn chọn như khi gộp (số Lấy tính chung các loại bảng đa
 thẻ VN_JP và JP_LS vào bộ thứ hai, nên số thẻ mỗi bộ tuỳ lần chọn (dòng tổng ghi rõ, vd `vào 2 bộ: JP 89, VN+LS 177`).
 Nút thành "Tạo 2 bộ thẻ lọc…": bấm Build ở hộp của bộ thứ nhất thì hộp của bộ thứ hai tự mở; huỷ hộp thứ nhất thì
 bộ thứ hai không tạo. Add-on tự lưu.
+
+**Tab "Câu"** (`tuong_ung/tab_cau.py`): như tab "Tạo thẻ mới" nhưng chỉ lấy câu (note mang tag **tag_cau_ghep**,
+mặc định `単文`, `長文`). Cùng các dòng (**moi_dong**); các khoá khác riêng của tab, đầu `cau_` thay `moi_`, cùng nghĩa,
+cùng mặc định: **cau_dieu_kien**, **cau_thu_tu**, **cau_goc**, **cau_kem**, **cau_so_luong**, **cau_lay_het**,
+**cau_tach**, **cau_dien_kj**. Mỗi tag câu một bộ, trong deck chứa câu (**nhom_cau_deck** thứ hai), vd
+`単文_長文::単文::JP_Câu_08:30` và `単文_長文::長文::JP_Câu_08:30` (câu có cả hai tag: `長文`); thẻ kanji kèm theo vào
+deck chứa kanji như tab "Tạo thẻ mới". Không có khung "Bộ JP_KJ từ danh sách". Cập nhật nhóm câu để yên các bộ này;
+hộp Xoá bộ thẻ lọc ghi tab `Câu`.
+
+**cau_uu_tien** (ô "聴解 / Video lên trước", mặc định bật), **cau_uu_tien_tag** (mặc định `["聴解", "Video"]`; trống:
+ẩn ô): thẻ của câu mang một trong các tag đó được chọn trước (theo **cau_thu_tu** trong từng phần), chưa đủ số thẻ mới
+lấy câu khác. Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS).
 
 **Tab "Ngữ pháp"** (`tuong_ung/tab_ngu_phap.py`): điểm ngữ pháp (note **gm_kieu_note**) một bộ thẻ lọc, câu ví dụ
 của chính các điểm đó một bộ riêng, cả hai trong deck chứa **gm_deck**, vd `文法::GM_08:30` + `文法::EX_GM_08:30`.

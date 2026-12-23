@@ -37,7 +37,7 @@ from .nhom_cau import DON, GHEP, KANJI, NhomCau, cap_nhat
 # nhiệm vụ trong tên bộ thẻ lọc (ten_bo_loc) -> tab tạo ra nó
 # "Điểm": bộ do tab Tìm theo điểm (đã gộp vào Tìm tương ứng) tạo, có thể còn
 TAB_CUA = {"Mới": "Tạo thẻ mới", "Tìm": "Tìm tương ứng", "Điểm": "Tìm theo điểm", "Nghe": "Tìm + Tạo (Nghe)",
-           "GM": "Ngữ pháp"}
+           "GM": "Ngữ pháp", "Câu": "Câu"}
 _COT_TICH, _COT_TEN, _COT_TAB, _COT_SO, _COT_TAO = range(5)
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung_xoa_bo_loc"
 

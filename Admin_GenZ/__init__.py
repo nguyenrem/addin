@@ -2,7 +2,7 @@
 
 Thư mục:
 - chung/: config chia phần (cau_hinh), menu Admin_GenZ trên thanh menu chính và trong Browser (menu).
-- tuong_ung/: bộ thẻ lọc (Tìm tương ứng, Tạo thẻ mới, Nghe), Sinh thẻ, ✎ KJ, xếp số nét, liên kết ngữ pháp.
+- tuong_ung/: bộ thẻ lọc (Tìm tương ứng, Tạo thẻ mới, Câu, Nghe), Sinh thẻ, ✎ KJ, xếp số nét, liên kết ngữ pháp.
 - phan_loai/: tag 漢字 (từ đơn) / 単文 (câu đơn) / 長文 (câu dài) cho note từ vựng, tự gắn khi thêm note và sau đồng bộ.
 - claude/: điền thẻ bằng Claude. kanji/: thẻ kanji JP_KJ (thêm note, điền Expression, dữ liệu âm KANJIDIC2).
 - audio/: tao (Google TTS), xoa_thua (xoá audio không dùng), mp4 (không tự phát video), audacity (mở âm thanh của

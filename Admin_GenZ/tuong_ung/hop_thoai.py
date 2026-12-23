@@ -1,6 +1,7 @@
-"""Cửa sổ "Tạo bộ thẻ lọc" (JP_VN ↔ VN_JP ↔ JP_LS), 4 tab:
-- "Tạo thẻ mới": chọn số thẻ theo tag N2–N5 × JP_VN/VN_JP/JP_LS, gom vào một bộ thẻ lọc; có thể kèm thẻ cùng câu
-  của các loại khác (vd chọn JP_VN, kèm VN_JP + JP_LS tương ứng).
+"""Cửa sổ "Tạo bộ thẻ lọc" (JP_VN ↔ VN_JP ↔ JP_LS), 5 tab:
+- "Tạo thẻ mới": chọn số thẻ từ (note không mang tag câu 単文 / 長文) theo tag N2–N5 × JP_VN/VN_JP/JP_LS, gom vào một
+  bộ thẻ lọc; có thể kèm thẻ cùng câu của các loại khác (vd chọn JP_VN, kèm VN_JP + JP_LS tương ứng).
+- "Câu" (tab_cau): như Tạo thẻ mới cho note câu (単文 / 長文), mỗi tag một bộ riêng; câu 聴解 / Video lấy trước.
 - "Tìm tương ứng": chọn loại gốc (hoặc "Mọi loại": mỗi loại tìm ở các loại còn lại, gộp chung), các loại
   cần tìm (mặc định mọi loại khác) + các điều kiện (ô chọn mẫu điền sẵn câu tìm, vd Again/Hard hôm nay, đã từng ôn),
   khoảng điểm quên; xem từng cặp, mở trong Browser, tạo bộ thẻ lọc.
@@ -9,9 +10,10 @@
 Thẻ tương ứng = thẻ cùng note (một note từ ba loại thẻ JP_VN / VN_JP / JP_LS, loai.py).
 Thẻ kanji (JP_KJ) thoả điều kiện ở tab Tìm tương ứng / Tìm + Tạo (Nghe): thay bằng các từ nhóm "Đang ôn" trong Note_
 của nó (kanji.tu_cua_kanji), điểm của từ = điểm thẻ kanji nếu cao hơn: chỉ ôn thẻ kanji vẫn tìm được thẻ từ.
-2 tab đầu: ô tách bộ thẻ lọc (tab_the_moi.ChonTach) có cả lựa chọn kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ:
+3 tab đầu: ô tách bộ thẻ lọc (tab_the_moi.ChonTach) có cả lựa chọn kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ:
 thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn (kanji.KanjiKem) luôn là một bộ thẻ lọc riêng.
-3 tab đầu: bộ thẻ từ chia tiếp theo nhóm câu (nhom_cau: từ đơn / câu đơn, câu dài), mỗi nhóm trong deck chứa của nó."""
+Tab Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe): bộ thẻ từ chia tiếp theo nhóm câu (nhom_cau: từ đơn / câu đơn, câu
+dài), mỗi nhóm trong deck chứa của nó; tab Câu: mỗi tag câu một deck trong deck chứa câu (nhom_cau.NhomCauTach)."""
 
 import html
 import re
@@ -55,6 +57,7 @@ from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, tom_tat, tu
 from .kanji import goi_y as goi_y_kanji
 from .loai import loai_cua_the, the_cung_cau, tim_loai
 from .nhom_cau import DON, GHEP, KANJI, TEN_NGAN, NhomCau
+from .tab_cau import TabCau
 from .tab_ngu_phap import TabNguPhap
 from .tab_on_hom_nay import TabOnHomNay, _chu_so, _gon, _so
 from .tab_the_moi import ChonDienKJ, ChonTach, LienQuan, TabTheMoi
@@ -71,7 +74,7 @@ _VAI_TRO_CID = Qt.ItemDataRole.UserRole
 _dang_mo = None
 
 
-TAB_MOI, TAB_TIM, TAB_ON, TAB_GM = 0, 1, 2, 3
+TAB_MOI, TAB_CAU, TAB_TIM, TAB_ON, TAB_GM = 0, 1, 2, 3, 4
 
 
 def mo(cau_hinh, luu_cau_hinh, tab=None):
@@ -321,14 +324,16 @@ class HopThoaiTimThe(QDialog):
         bo_cuc.addLayout(hang_nut)
 
         self.tab_moi = TabTheMoi(c, self.luu_cau_hinh)
+        self.tab_cau = TabCau(c, self.luu_cau_hinh)
         self.tab_on = TabOnHomNay(c, self.luu_cau_hinh)
         self.tab_gm = TabNguPhap(c, self.luu_cau_hinh)
         self.tabs = QTabWidget()
         self.tabs.addTab(self.tab_moi, "Tạo thẻ mới")
+        self.tabs.addTab(self.tab_cau, "Câu")
         self.tabs.addTab(trang_tim, "Tìm tương ứng")
         self.tabs.addTab(self.tab_on, "Tìm + Tạo (Nghe)")
         self.tabs.addTab(self.tab_gm, "Ngữ pháp")
-        self.da_loc_on = self.da_tim = self.da_dem_gm = False
+        self.da_loc_on = self.da_tim = self.da_dem_gm = self.da_dem_cau = False
         qconnect(self.tabs.currentChanged, self._doi_tab)
         self.tab_moi.dem()  # tab đầu tiên: đếm luôn
 
@@ -977,8 +982,11 @@ class HopThoaiTimThe(QDialog):
             _mo_browser(list(dict.fromkeys([cid, *self._cap().get(cid, [])])))
 
     def _doi_tab(self, i):
-        # lần đầu mở tab "Tìm tương ứng" / "Tìm + Tạo (Nghe)" / "Ngữ pháp" thì tự tìm / lọc / đếm luôn
-        if i == TAB_TIM and not self.da_tim:
+        # lần đầu mở tab "Câu" / "Tìm tương ứng" / "Tìm + Tạo (Nghe)" / "Ngữ pháp" thì tự tìm / lọc / đếm luôn
+        if i == TAB_CAU and not self.da_dem_cau:
+            self.da_dem_cau = True
+            self.tab_cau.dem()
+        elif i == TAB_TIM and not self.da_tim:
             self.da_tim = True
             if self.kq is None:
                 self._tim()
@@ -991,7 +999,7 @@ class HopThoaiTimThe(QDialog):
 
     def done(self, r):
         luu_cot(self.bang, self._khoa_cot)
-        for tab in (self.tab_moi, self.tab_on, self.tab_gm):
+        for tab in (self.tab_moi, self.tab_cau, self.tab_on, self.tab_gm):
             tab.luu_cot()
         saveGeom(self, _TEN_KICH_THUOC)
         super().done(r)
