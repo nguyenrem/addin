@@ -10,7 +10,9 @@ chuột phải > "Tạo bộ JP_KJ từ note đã chọn") -> một bộ thẻ l
 - Tạo bộ: như bộ thẻ kanji của các tab khác (tên "JP-KJ_1_Mới_08:30", Build xong tự thêm bộ đôi "JP-KJ_2_Mới_08:30")
   nhưng nằm riêng trong deck kanji_pick_deck (NhomCau.trong_pick, vd "JP_KJ-Pick::JP-KJ_1_Mới_08:30"); thẻ đang ở bộ thẻ lọc
   khác được đưa về deck gốc trước (mo_tao_bo_loc). ✎ KJ: theo ô ✎ KJ của tab (kể cả khi ô đó tắt vì ô tách không kèm
-  thẻ kanji); nhóm liên quan: theo nút ★ của tab."""
+  thẻ kanji); nhóm liên quan: theo nút ★ của tab.
+- Danh sách đã lưu (ds_kanji): nút "Lưu…" lưu nội dung ô thành danh sách có tên; "Đã lưu…" mở các danh sách đã lưu +
+  lịch sử (mỗi lần Tạo bộ JP_KJ… tự lưu các mục đã dùng): sửa, xoá, đưa vào ô, bốc ngẫu nhiên N mục."""
 
 import html
 import re
@@ -21,6 +23,8 @@ from anki.errors import SearchError
 from anki.utils import ids2str
 from aqt import mw
 from aqt.qt import QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QTimer, QVBoxLayout, QWidget, qconnect
+
+from . import ds_kanji
 
 from .hop_thoai_chung import KJ_1, KJ_2, cac_loai, so_the_doi, tao_nhieu_bo_loc, ten_bo_loc
 from .kanji import _RE_KANJI, _vi_tri, chu_kanji, ham_dien, ke_hoach, loc_dieu_kien, xem_truoc
@@ -100,7 +104,14 @@ class DanKanji(QWidget):
         self.nut_tao = QPushButton("Tạo bộ JP_KJ…")
         self.nut_xem = QPushButton("Xem")
         self.nut_xem.setToolTip("Mở trong Browser các thẻ kanji sẽ vào bộ thẻ lọc")
-        for nut, ham in ((self.nut_bo_browser, self._bo_browser), (self.nut_tao, self._tao), (self.nut_xem, self._xem)):
+        self.nut_luu = QPushButton("Lưu…")
+        self.nut_luu.setToolTip("Lưu nội dung ô thành một danh sách có tên")
+        self.nut_da_luu = QPushButton("Đã lưu…")
+        self.nut_da_luu.setToolTip("Danh sách đã lưu + lịch sử (tự lưu mỗi lần Tạo bộ JP_KJ…): sửa, xoá, đưa vào ô, "
+                                   "bốc ngẫu nhiên N mục")
+        for nut, ham in ((self.nut_bo_browser, self._bo_browser), (self.nut_tao, self._tao), (self.nut_xem, self._xem),
+                         (self.nut_luu, lambda: ds_kanji.hoi_luu(self.window(), self.o.toPlainText())),
+                         (self.nut_da_luu, self._da_luu)):
             nut.setAutoDefault(False)
             qconnect(nut.clicked, ham)
         self.tom = QLabel()
@@ -113,6 +124,10 @@ class DanKanji(QWidget):
         cot_nut = QVBoxLayout()
         cot_nut.addWidget(self.nut_tao)
         cot_nut.addWidget(self.nut_xem)
+        hang_luu = QHBoxLayout()
+        hang_luu.addWidget(self.nut_luu)
+        hang_luu.addWidget(self.nut_da_luu)
+        cot_nut.addLayout(hang_luu)
         cot_nut.addStretch()
         hang = QHBoxLayout()
         hang.addWidget(self.o, 1)
@@ -228,6 +243,28 @@ class DanKanji(QWidget):
         self.tom.setText(" · ".join(phan))
         self.tom.setToolTip("\n".join(dong_goi))
 
+    def noi_dung(self):
+        """Các mục đang dùng, mỗi dòng một mục (lưu lịch sử): chữ của note kanji, từ của note từ chọn trong Browser
+        (trường truong_tu, bỏ HTML / furigana), rồi các dòng của ô."""
+        dong = list(self.chu_browser)
+        ten = self.c.get("truong_tu") or "Japan"
+        for n in self.tu_browser:
+            try:
+                note = mw.col.get_note(n)
+            except Exception:  # note đã bị xoá
+                continue
+            if ten in note:
+                dong.append(khoa_dan(note[ten]))
+        return "\n".join([*dong, self.o.toPlainText()])
+
+    def _dat(self, noi_dung, them):
+        """Đặt danh sách vào ô (them: thêm vào cuối, giữ chữ đang có)."""
+        cu = self.o.toPlainText().rstrip()
+        self.o.setPlainText(f"{cu}\n{noi_dung}" if them and cu else noi_dung)
+
+    def _da_luu(self):
+        ds_kanji.HopDanhSach(self.window(), self.o.toPlainText, self._dat).exec()
+
     def _xem(self):
         cids = [c for _, t, _, _ in self.tinh()[4] for c in t]
         if cids:
@@ -240,6 +277,10 @@ class DanKanji(QWidget):
             k.lam_moi()
         self.lam_moi()
         _, tu, _, _, the = self.tinh()
+        try:
+            ds_kanji.them_lich_su(self.noi_dung())
+        except OSError:
+            pass  # không ghi được lịch sử: vẫn tạo bộ
         kieu, cac_bo = self.kieu(), []
         for k, t, _, _ in the:
             if t:
