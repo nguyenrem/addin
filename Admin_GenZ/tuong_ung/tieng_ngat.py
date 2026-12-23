@@ -1,7 +1,7 @@
 """Tiếng ngắt giữa các âm Audio_JP / Audio_VN của thẻ kanji (✎ KJ, kanji.ke_hoach): file TEP_NGAT trong media, dài
 GIAY giây: im lặng hoặc một tiếng "tinh" (add-on tự tạo, chỉ thư viện chuẩn). Chọn ở Admin_GenZ › Ôn tập › Tiếng ngắt
 giữa các từ (thẻ kanji) (config kj_tieng_ngat): đổi tiếng = ghi lại nội dung file, note không đổi; đồng bộ media
-mang file mới sang điện thoại. Khác kanji.TEP_IM (_kj_im.wav): luôn im lặng, mẫu thẻ JP-KJ bấm ngầm nó để dừng âm.
+mang file mới sang điện thoại. Khác kanji.TEP_IM (_kj_im.wav): luôn im lặng (ngắt của note bản trước).
 Note của bản trước (ngắt bằng _kj_im.wav): chọn tiếng thì hỏi đổi sang TEP_NGAT, một bước hoàn tác."""
 
 import math
@@ -21,7 +21,7 @@ TEP_NGAT = "_kj_ngat.wav"  # tên bắt đầu bằng "_": Check Media không co
 GIAY = 1.0  # độ dài cả file (giây)
 TRUOC = 0.3  # im lặng trước tiếng tinh (giây)
 TAN_SO = 22050
-NGAT = f'<span class="kj-im">[sound:{TEP_NGAT}]</span>'  # mẫu thẻ ẩn nút phát của .kj-im
+NGAT = f'<span class="kj-im">[sound:{TEP_NGAT}]</span>'  # .kj-im: trình phát của mẫu thẻ không tính là một từ
 NGAT_CU = '<span class="kj-im">[sound:_kj_im.wav]</span>'  # bản trước
 MENU = "Tiếng ngắt giữa các từ (thẻ kanji)"
 # (khoá, tên trong menu, (hoà âm [(Hz, biên độ)], tắt dần (s), độ dài tiếng (s), biên độ đỉnh)); "im": im lặng

@@ -92,17 +92,17 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
   thẻ**: trái sang phải, trên xuống dưới, kể cả cách xếp ô đặc biệt (đọc theo cụm, rồi biến âm, đứng đầu khối);
   ô gộp nhiều note (JP_VN + VN_JP của cùng một từ): note đầu tiên có âm thanh; tệp đã có thì không lặp lại. Mẫu thẻ
   JP_KJ: thẻ JP-KJ_1 mặt trước phát Audio_JP, mặt sau Audio_VN; thẻ JP-KJ_2 ngược lại, mặt trước Audio_VN, mặt sau
-  Audio_JP (mỗi từ một nút tròn như JP-VN, bấm nghe lại). Âm của mỗi ô bọc
-  trong `<span data-nid>` như dòng Note_: mẫu thẻ tô nút phát theo màu ô (màu âm, đỏ nhạt / cam của ô đặc biệt).
-  Giữa hai âm liền nhau: **tiếng ngắt** `_kj_ngat.wav` (1 giây; add-on tự ghi vào media; mẫu thẻ ẩn nút của nó) để
-  Anki tự phát ngắt từng từ.
+  Audio_JP (trình phát có thanh chạy, mỗi từ một đoạn, bấm đoạn nghe từ đó). Âm của mỗi ô bọc
+  trong `<span data-nid>` như dòng Note_: mẫu thẻ tô đoạn theo màu ô (màu âm, đỏ nhạt / cam của ô đặc biệt).
+  Giữa hai âm liền nhau: **tiếng ngắt** `_kj_ngat.wav` (1 giây; add-on tự ghi vào media; trình phát phát nó nhưng
+  không thành đoạn) để ngắt từng từ.
 - **Tiếng ngắt** (`kj_tieng_ngat`, mặc định `im`): `im` (im lặng) · `chuong` (chuông nhẹ) · `tinh` (tinh cao, ngắn) ·
   `tram` (trầm ấm); tiếng tinh do add-on tự tạo, 0,3 giây im rồi tiếng tinh, cả file 1 giây. Chọn: menu **Admin_GenZ** >
   Ôn tập > `Tiếng ngắt giữa các từ (thẻ kanji)`, chọn là phát thử. Đổi tiếng chỉ ghi lại file `_kj_ngat.wav`: mọi thẻ
   kanji đổi theo, không sửa note; đồng bộ media mang file mới sang điện thoại. Note của bản trước (ngắt bằng
   `_kj_im.wav`): chọn tiếng (khác Im lặng) thì hỏi đổi luôn, một bước Edit > Undo; không đổi thì note đổi dần khi ✎ KJ
-  ghi lại. `_kj_im.wav` giữ nguyên, luôn im lặng: mẫu thẻ dùng nó để dừng hẳn âm Anki đang phát khi khung xem trước
-  (bấm ô từ) phát âm.
+  ghi lại. `_kj_im.wav` giữ nguyên, luôn im lặng (note bản trước còn dùng). Trình phát của thẻ kanji phát tiếng ngắt
+  giữa hai từ nhưng không tính là một đoạn.
 - **Làm trống rồi ghi mới**: trường được ghi (Expression, Note_, Audio_JP / Audio_VN theo ô ✎ KJ) không giữ gì của nội dung cũ (âm cũ,
   chữ tự gõ trong Note_). Mọi thẻ kanji trong bộ thẻ lọc đều được ghi; chữ không có từ đang ôn (bộ JP_KJ từ danh
   sách, dưới) thì Note_ chỉ có nhóm liên quan, âm của nhóm đó là âm chính của Expression (không có `｜`).
@@ -191,9 +191,10 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
     từ một dòng `<span data-nid data-am data-on …>`); chữ không có từ nào thì không có khối.
 - **Trình phát có thanh chạy** (`tuong_ung/thanh_nghe.py`): mẫu thẻ có thanh chạy thay nút phát ở mọi mặt có một
   âm thanh: thẻ từ (JP_LS mặt trước: Audio_JP, 3 lượt; JP_VN / VN_JP mặt sau: Audio_JP; VN_JP mặt trước, JP_LS mặt
-  sau: Audio_VN) và GM (mặt trước Audio_GM, mặt sau Audio_Explain; cờ: nghe lại). Thẻ kanji (JP-KJ, nhiều âm thanh)
-  giữ nút cũ. Tự phát (mặc định 1 lượt, mọi file của trường, vd hai giọng), nút dừng / phát, bấm hoặc kéo trên thanh
-  để tua, "Lượt k/n"; phát xong bấm nút hoặc phím R / F5 / Ctrl+R: nghe lại 1 lượt. Nút đảo chiều (điện thoại) đưa nút
+  sau: Audio_VN), GM (mặt trước Audio_GM, mặt sau Audio_Explain; cờ: nghe lại) và thẻ kanji (JP-KJ_1 / JP-KJ_2,
+  Audio_JP / Audio_VN nhiều từ: thanh chia đoạn mỗi từ một đoạn màu theo ô Note_, bấm đoạn nghe từ đó, tiếng ngắt giữa
+  các từ không thành đoạn). Tự phát (mặc định 1 lượt, mọi file của trường, vd hai giọng), nút dừng / phát, bấm hoặc
+  kéo trên thanh để tua, "Lượt k/n" / "từ k/n"; phát xong bấm nút hoặc phím R / F5 / Ctrl+R: nghe lại 1 lượt. Nút đảo chiều (điện thoại) đưa nút
   ▶ sang phải. Có MP4: JP_VN / VN_JP mặt sau trên điện thoại để video tự phát thay (âm thanh cắt từ video); JP_LS mặt
   sau chờ video xong mới phát Audio_VN. Mặt đó không còn thẻ âm thanh của Anki cho trường này: máy tính, add-on ghi
   tên file vào thẻ lúc hiện và cho tự phát kể cả khi bộ thẻ tắt tự phát âm thanh; AnkiDroid: mẫu tự lấy trường qua API

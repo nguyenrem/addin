@@ -32,9 +32,9 @@ kanji đã tạo (bấm Build) thì ghi vào note kanji, một bước hoàn tá
 - Audio_JP / Audio_VN (config kj_audio_jp / kj_audio_vn; ghi cùng Note_) = âm thanh tiếng Nhật / tiếng Việt của các từ
   đang ôn (khối đầu của Note_; chữ không có từ đang ôn: nhóm liên quan), lấy ở trường cùng tên của note từ, theo đúng thứ tự ô
   trên thẻ (theo_tu.o_tren_the: ô đặc biệt đứng đầu); ô gộp nhiều note: note đầu tiên có âm thanh; không lặp lại.
-  Âm của mỗi ô bọc trong <span data-nid> như dòng Note_ (mẫu thẻ tô nút phát theo màu ô). Giữa hai âm liền nhau: tiếng
-  ngắt tieng_ngat.NGAT (1 giây: im lặng hoặc tiếng "tinh", config kj_tieng_ngat; <span class="kj-im">; mẫu thẻ ẩn nút
-  phát của nó) để Anki tự phát ngắt từng từ. Mẫu thẻ: JP-KJ_1 mặt trước phát Audio_JP, mặt sau Audio_VN;
+  Âm của mỗi ô bọc trong <span data-nid> như dòng Note_ (trình phát của mẫu thẻ: mỗi từ một đoạn màu theo ô). Giữa hai
+  âm liền nhau: tiếng ngắt tieng_ngat.NGAT (1 giây: im lặng hoặc tiếng "tinh", config kj_tieng_ngat; <span
+  class="kj-im">: trình phát phát nó nhưng không tính là một từ) để ngắt từng từ. Mẫu thẻ: JP-KJ_1 mặt trước phát Audio_JP, mặt sau Audio_VN;
   JP-KJ_2 ngược lại.
 Trường được ghi thì làm trống rồi ghi mới: không giữ gì của nội dung cũ (âm cũ, chữ cũ trong Note_)."""
 
@@ -63,9 +63,9 @@ from .tieng_ngat import khoa as tieng_ngat
 _RE_KANJI = re.compile("[㐀-䶿一-鿿豈-﫿\U00020000-\U0003134f]")
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_AM_THANH = re.compile(r"\[sound:[^\]]+\]")
-# Âm im lặng (file trong media, add-on tự ghi): mẫu thẻ JP-KJ có một thẻ âm này (ẩn) để dừng âm Anki đang phát khi
-# khung xem trước phát âm (Anki bỏ cả hàng đang phát để phát nó); luôn im lặng. Giữa các âm Audio_JP / Audio_VN: tiếng
-# ngắt riêng (tieng_ngat.TEP_NGAT). Tên bắt đầu bằng "_": Check Media không coi là file thừa.
+# Âm im lặng (file trong media, add-on tự ghi): tiếng ngắt của note bản trước (tieng_ngat.NGAT_CU), luôn im lặng.
+# Giữa các âm Audio_JP / Audio_VN bây giờ: tiếng ngắt riêng (tieng_ngat.TEP_NGAT). Tên bắt đầu bằng "_": Check Media
+# không coi là file thừa.
 TEP_IM = "_kj_im.wav"
 GIAY_IM = 1  # độ dài âm im lặng (giây)
 
@@ -900,7 +900,7 @@ def xem_truoc(kh):
 
 def _ghi(col, viec, tieng="im"):
     """Ghi `viec` [(nid, {trường: giá trị})], một bước hoàn tác TEN_HOAN_TAC. Có tiếng ngắt: ghi file của nó (tiếng
-    `tieng`, tieng_ngat) và âm im lặng TEP_IM của mẫu thẻ vào media nếu chưa có."""
+    `tieng`, tieng_ngat) và âm im lặng TEP_IM (ngắt bản trước) vào media nếu chưa có."""
     if any(TEP_NGAT in gt for _, moi in viec for gt in moi.values()):
         dam_bao_tep_im(col)
         dam_bao(col, tieng)

@@ -1,9 +1,10 @@
 """Trình phát có thanh chạy (#ls-thanh) của các mẫu thẻ (thẻ từ: JP_LS mặt trước, JP_VN / VN_JP mặt sau, VN_JP mặt
-trước, JP_LS mặt sau; GM): mẫu không chứa thẻ âm thanh của Anki cho trường đó (Anki tự phát thì mẫu không biết đang
-phát tới đâu) mà tự phát bằng <audio>, nên cần tên file.
+trước, JP_LS mặt sau; GM; JP-KJ, nhiều âm thanh: thanh chia đoạn mỗi từ): mẫu không chứa thẻ âm thanh của Anki cho
+trường đó (Anki tự phát thì mẫu không biết đang phát tới đâu) mà tự phát bằng <audio>, nên cần nội dung trường.
 
-- card_will_show: mặt thẻ có <div id="ls-thanh" data-truong="…"> thì ghi tên các file âm thanh của trường đó (theo
-  thứ tự, không trùng) vào data-am (JSON) của chính div đó. AnkiDroid không có add-on: mẫu tự lấy qua JS API.
+- card_will_show: mặt thẻ có <div id="ls-thanh" data-truong="…"> thì ghi vào chính div đó nội dung trường (data-am-goc:
+  mẫu tách file, nid của từ, tiếng ngắt) và tên các file theo thứ tự, không trùng (data-am, JSON: cho mẫu cũ).
+  AnkiDroid không có add-on: mẫu tự lấy trường qua JS API.
 - Luôn tự phát: ở màn ôn, Anki chỉ cho trang tự phát khi bộ thẻ bật tự phát âm thanh (setPlaybackRequiresGesture ở
   _showQuestion, trước card_will_show; mặt sau giữ như mặt trước); mặt có trình phát thì add-on cho phép luôn.
 - data-video="cho" (mặt sau JP_LS: phát sau video): Anki đang tự phát (video MP4) lúc hiện thì ghi data-cho-anki; mẫu
@@ -33,8 +34,9 @@ def ten_file(note, truong):
 
 
 def ghi_ten(text, note, anki_ban=False):
-    """HTML thẻ có #ls-thanh: thêm data-am = JSON tên file của trường data-truong (mặc định Audio_JP); anki_ban: Anki
-    đang tự phát gì đó, trình phát data-video="cho" thì thêm data-cho-anki (chờ lsBatDau)."""
+    """HTML thẻ có #ls-thanh: thêm data-am-goc = nội dung trường data-truong (mặc định Audio_JP), data-am = JSON tên
+    file của trường đó; anki_ban: Anki đang tự phát gì đó, trình phát data-video="cho" thì thêm data-cho-anki (chờ
+    lsBatDau)."""
     if MOC not in text:
         return text
     m = _RE_THANH.search(text)
@@ -43,10 +45,11 @@ def ghi_ten(text, note, anki_ban=False):
     t = _RE_TRUONG.search(m.group(0))
     truong = html.unescape(t.group(1)) if t else "Audio_JP"
     try:
-        ds = ten_file(note, truong)
+        ds, goc = ten_file(note, truong), (note[truong] if truong in note else "")
     except Exception:  # note lỗi / không đọc được: mẫu báo "không có file"
-        ds = []
-    them = f' data-am="{html.escape(json.dumps(ds, ensure_ascii=False), quote=True)}"'
+        ds, goc = [], ""
+    them = (f' data-am-goc="{html.escape(goc, quote=True)}"'
+            f' data-am="{html.escape(json.dumps(ds, ensure_ascii=False), quote=True)}"')
     if anki_ban and _RE_CHO.search(m.group(0)):
         them += " data-cho-anki"
     return text[: m.end() - 1] + them + text[m.end() - 1:]
