@@ -56,7 +56,7 @@
         ],
         "tag_cau_don": [
             "漢字",
-            "語彙"
+            "単文"
         ],
         "tag_cau_ghep": [
             "長文"
@@ -158,6 +158,19 @@
         "sinh_the_deck": {},
         "gm_kieu_note": "Japanese_GM",
         "gm_truong_vd": "Note_"
+    },
+    "phan_loai": {
+        "bat": true,
+        "kieu_note": "Japanese_JP-VN",
+        "tag_tu_don": "漢字",
+        "tag_cau_don": "単文",
+        "tag_cau_dai": "長文",
+        "giu_tag": [
+            "聴解"
+        ],
+        "xoa_tag_nhat": true,
+        "cau_dai_chu": 25,
+        "tu_dong_toi_da": 300
     },
     "claude": {
         "api_key": "",

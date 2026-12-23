@@ -7,4 +7,6 @@
 meta.json
 user_files/
 __pycache__/
+# Bộ tách từ + bảng JMdict của phần phan_loai (~250 MB, cài theo config.md)
+/Admin_GenZ/phan_loai/thu_vien/
 *.pyc

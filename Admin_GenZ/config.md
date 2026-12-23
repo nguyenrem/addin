@@ -5,7 +5,7 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 
 **Menu Admin_GenZ** (thanh menu chính, trước Help):
 
-- Tạo thẻ: Sinh thẻ... · Điền thẻ bằng Claude... · Thẻ kanji: thêm note, điền Expression · Tạo audio...
+- Tạo thẻ: Sinh thẻ... · Phân loại tag từ vựng (漢字 / 単文 / 長文)... · Điền thẻ bằng Claude... · Thẻ kanji: thêm note, điền Expression · Tạo audio...
 - Ôn tập: Tạo bộ thẻ lọc... · Cập nhật nhóm câu của bộ thẻ lọc... · Liên kết ngữ pháp... · Tiếng ngắt giữa các từ
   (thẻ kanji) › (Im lặng / Chuông nhẹ / Tinh cao, ngắn / Trầm ấm)
 - Kiểm tra: Kiểm tra thiếu / trùng... · Tìm note trùng hệt... ·
@@ -14,7 +14,7 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 - Cài đặt… (hộp này)
 
 Ngay sau menu: nút **Ghi âm** (add-on Trình sửa âm thanh nhanh: ghi đè âm thanh của thẻ đang ôn, Ctrl+R) và **Luyện nói** (nghe âm mẫu của thẻ, nói theo, chấm ngữ điệu + nhịp trên máy, Y). **Browser**: menu Admin_GenZ (cũng ở chuột phải > Admin_GenZ): Sinh thẻ cho
-note đã chọn · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
+note đã chọn · Phân loại tag note đã chọn · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
 pháp... | Mở âm thanh thẻ đã chọn bằng Audacity · … theo trường…; nút Sinh thẻ trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
 
 Dữ liệu riêng: `Admin_GenZ/user_files/<phần>/` (giọng đã tải, bộ đếm Google TTS, báo cáo gộp kiểu note).
@@ -356,14 +356,16 @@ vựng, hoặc chọn note trong Browser > "Tạo bộ JP_KJ từ note đã ch�
 `""` = thẳng trong deck_bo_loc. Trùng tên một deck chứa nhóm câu thì bỏ (bộ thẻ kanji ra ngoài cùng).
 Nhóm của một note, xét lần lượt:
 1. có tag **tag_cau_ghep** (mặc định `["長文"]`) → câu ghép;
-2. có tag **tag_cau_don** (mặc định `["漢字", "語彙"]`: 漢字 = từ đơn lẻ, 語彙 = câu đơn) → từ, câu đơn;
+2. có tag **tag_cau_don** (mặc định `["漢字", "単文"]`: 漢字 = từ đơn lẻ, 単文 = câu đơn; config còn mặc định cũ
+   `["漢字", "語彙"]` thì tự dùng mặc định mới) → từ, câu đơn;
 3. không có các tag đó: đoán theo chữ trường **truong_tu** (không tính dấu câu, dấu cách): từ **cau_ghep_chu**
    (mặc định 20) chữ trở lên; hoặc từ 12 chữ có 2 câu trở lên (ngăn bởi 。！？, xuống dòng); hoặc từ 15 chữ có 、 sau
    vế nối câu (…て、 …で、 …たら、 …ば、 …が、 …けど、 …ので、 …から、 …のに、 …し、 …ても、 …ながら、 …と、) → câu ghép;
    còn lại → từ, câu đơn.
 
 Note cùng câu (JP_VN, VN_JP, JP_LS cùng chữ ở truong_tu) luôn chung nhóm: gắn tag ở một note là đủ. Đoán sai thì gắn
-`長文` (thành câu ghép) hoặc `語彙` (thành câu đơn); tag con (`語彙::N4`) cũng tính.
+`長文` (thành câu ghép) hoặc `単文` (thành câu đơn); tag con (`単文::N4`) cũng tính. Phần **phan_loai** tự gắn
+các tag này cho note từ vựng (`Japanese_JP-VN`).
 
 **Cập nhật nhóm câu** (menu **Admin_GenZ** > Ôn tập > "Cập nhật nhóm câu của bộ thẻ lọc...", hoặc nút trong hộp Xoá bộ thẻ lọc):
 đưa các bộ thẻ lọc đã tạo về đúng quy tắc hiện tại, không phải xoá rồi tạo lại bộ. Hỏi trước, liệt kê việc sẽ làm:
@@ -427,6 +429,45 @@ Admin_GenZ > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện các 
   - Mỗi biến thể tối đa 12 ký tự (không tính khoảng trắng, chú thích trong ngoặc); xếp theo thứ tự trong mẫu.
 
 Dùng: menu **Admin_GenZ** > Ôn tập > "Tạo bộ thẻ lọc..." (3 tab: Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe)). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+
+## `phan_loai`: Phân loại tag từ vựng (漢字 / 単文 / 長文)
+
+Mỗi note kiểu **kieu_note** (mặc định `Japanese_JP-VN`) mang đúng một tag phân loại:
+
+- **tag_tu_don** (mặc định `漢字`): từ đơn: từ gốc, từ đã chia (割れます, 触って), từ ghép không trợ từ (研究室), て +
+  động từ phụ (急いでいる), câu chào / cụm cố định (いらっしゃいませ), từ có trong JMdict dù có trợ từ (いつでも, 女の人),
+  số đếm / giờ (四十二, 七時), katakana. Không phải: cụm có trợ từ (約束を破る), danh từ + です (学生です), mảnh ngữ pháp
+  (ましょうか), cụm số lượng (水2杯).
+- **tag_cau_dai** (mặc định `長文`): câu dài: từ hai câu có vị ngữ (。！？, xuống dòng), câu hai vế (nối bằng て, から,
+  たら, ば, が, けど, ので, し, ながら, と…, 嫌いで、, 連用中止 開け、; vế có vị ngữ + 、: 疲れていないかどうか、…), hoặc có vị
+  ngữ và dài từ **cau_dai_chu** (mặc định 25) chữ (không tính dấu câu, dấu cách; `0` = không xét độ dài). Không tính
+  vế: てもいい, てはいけない, なければならない, について / として, liên từ đầu câu (だから, でも, なので).
+- **tag_cau_don** (mặc định `単文`): còn lại: câu một vế (猫がいます, 待ってください), mảnh / mẫu ngữ pháp (〜なら).
+
+Chữ để xét: trường `Japan` (chữ đọc TTS); `Japan` trống hoặc chỉ là cách đọc kana của `Expression` có kanji: `Expression`.
+Không có chữ Nhật: để yên. **xoa_tag_nhat** (mặc định `true`): xoá các tag có chữ Nhật khác (文法, 語彙, 問題…), trừ
+**giu_tag** (mặc định `["聴解"]`, cả tag con `聴解::…`); tag không có chữ Nhật (`JP_VN`, `N3`) giữ nguyên.
+
+- **Tự động khi thêm note** (hộp Add, add-on khác, AnkiConnect): gắn tag ngay lúc thêm. Hộp Add giữ tag của note vừa
+  thêm cho note sau (như mọi tag), nên hộp tag hiện tag phân loại của note trước; note sau vẫn được xét lại khi thêm.
+- **Tự động sau mỗi lần đồng bộ**: note chưa có tag phân loại nào (vd thêm trên điện thoại) thì gắn, báo số note; nhiều
+  hơn **tu_dong_toi_da** (mặc định 300) note thì chỉ báo, chạy tay.
+- **Chạy tay**: menu **Admin_GenZ** > Tạo thẻ > "Phân loại tag từ vựng (漢字 / 単文 / 長文)..." (mọi note), Browser >
+  Admin_GenZ > "Phân loại tag note đã chọn" (cả note đã có tag: vd sửa chữ xong). Hỏi trước, liệt kê số note đổi; Edit >
+  Undo được. Note nhập từ file (.apkg / .csv) không qua hook: chạy tay.
+- Muốn đổi tay một note: sửa tag sau khi thêm (tự động chỉ xét note mới / chưa có tag; chạy tay thì xét lại cả note đó).
+- **bat** (mặc định `true`): `false` = tắt phần tự động (menu vẫn chạy).
+
+Cần bộ tách từ (fugashi + unidic-lite, ~250 MB) và bảng JMdict trong `Admin_GenZ/phan_loai/thu_vien/` (không đưa lên git).
+Máy mới thì cài (Python 3.13 như Anki):
+
+```
+py -3.13 -m pip install --target "%APPDATA%\Anki2\addons21\Admin_GenZ\phan_loai\thu_vien" fugashi unidic-lite
+py -3.13 -I "%APPDATA%\Anki2\addons21\Admin_GenZ\tools\doc_jmdict.py" JMdict_e.gz "%APPDATA%\Anki2\addons21\Admin_GenZ\phan_loai\thu_vien\jmdict.tsv"
+```
+
+(`JMdict_e.gz`: tải ở trang JMdict của EDRDG, giấy phép CC BY-SA 4.0.) Thiếu thì phần tự động báo một lần mỗi phiên, note
+vẫn được thêm.
 
 ## `claude`: Điền thẻ bằng Claude
 

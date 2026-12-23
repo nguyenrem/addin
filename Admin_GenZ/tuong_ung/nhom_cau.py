@@ -1,8 +1,8 @@
 """Deck chứa của các bộ thẻ lọc add-on tạo trong deck_bo_loc, và nhóm câu của thẻ từ (JP_VN / VN_JP / JP_LS).
 
 Thẻ từ chia 2 nhóm câu, mỗi nhóm một deck chứa (config nhom_cau_deck): "漢字_語彙" = từ đơn lẻ, câu đơn; "長文" = câu
-ghép, câu dài. Trong mỗi deck chứa, các bộ thẻ lọc vẫn chia như cũ theo ô tách (vd JP | VN+LS). Thẻ kanji (tag_jp_kj)
-nằm trong deck chứa kanji_deck (mặc định "JP_KJ"); thẻ khác (không phải thẻ từ, không phải kanji) nằm thẳng trong
+ghép, câu dài (tag do phần phan_loai gắn: 漢字 / 単文 / 長文). Trong mỗi deck chứa, các bộ thẻ lọc vẫn chia như cũ theo
+ô tách (vd JP | VN+LS). Thẻ kanji (tag_jp_kj) nằm trong deck chứa kanji_deck (mặc định "JP_KJ"); thẻ khác (không phải thẻ từ, không phải kanji) nằm thẳng trong
 deck_bo_loc. Vd Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30, …::長文::VN+LS_Mới_08:30, …::JP_KJ::JP-KJ_1_Mới_08:30
 (và bộ đôi …::JP_KJ::JP-KJ_2_Mới_08:30, hop_thoai_chung.tao_bo_doi). Bộ thẻ kanji tạo từ danh sách dán / note chọn
 trong Browser (dan_kanji) nằm riêng trong kanji_pick_deck (mặc định "JP_KJ-Pick", vd …::JP_KJ-Pick::JP-KJ_1_Mới_08:30);
@@ -10,7 +10,7 @@ Cập nhật nhóm câu để yên các bộ đó.
 
 Nhóm câu của một note, xét lần lượt:
 1. có tag câu ghép (tag_cau_ghep, mặc định 長文) -> ghép;
-2. có tag từ / câu đơn (tag_cau_don, mặc định 漢字, 語彙) -> đơn;
+2. có tag từ / câu đơn (tag_cau_don, mặc định 漢字, 単文) -> đơn;
 3. không có các tag đó: đoán theo chữ tiếng Nhật (doan_nhom) của trường truong_tu (mặc định Japan; kiểu note không có
    trường đó: trường sắp xếp).
 Ba thẻ JP_VN, VN_JP, JP_LS của một câu là một note: chung tag, chung nhóm. Các note cùng chữ trong trường đó (vd hai
@@ -48,6 +48,8 @@ MAC_DINH_CU = (["1 Từ, câu đơn", "2 Câu ghép"], ["漢字,語彙", "長文
 # deck chứa nhóm câu của các bản trước: cap_nhat chuyển bộ sang deck chứa hiện tại, deck chứa trống thì xoá
 DECK_CU = {"1 Từ, câu đơn": DON, "2 Câu ghép": GHEP, "漢字,語彙": DON}
 CHU_GHEP = 20  # cau_ghep_chu mặc định
+TAG_DON_MAC_DINH = ["漢字", "単文"]  # tag_cau_don mặc định
+TAG_DON_CU = (["漢字", "語彙"],)  # tag_cau_don mặc định của các bản trước: config đã lưu còn giá trị đó thì dùng mặc định mới
 
 _RE_RT = re.compile(r"<(rt|rp)\b[^>]*>.*?</\1\s*>", re.I | re.S)
 _RE_DONG = re.compile(r"<br\s*/?>|</?(?:div|p|li)\b[^>]*>", re.I)
@@ -175,7 +177,8 @@ class NhomCau:
         self.kj = (c.get("tag_jp_kj") or "").strip()
         self.kj_ngan = KJ_1 if self.kj else ""  # tên loại của bộ thẻ kanji (bộ đôi: KJ_2)
         self.truong = (c.get("truong_tu") or "").strip()
-        self.tag_don = _ds_tag(c.get("tag_cau_don", ["漢字", "語彙"]))
+        tag_don = c.get("tag_cau_don", TAG_DON_MAC_DINH)
+        self.tag_don = _ds_tag(TAG_DON_MAC_DINH if tag_don in TAG_DON_CU else tag_don)
         self.tag_ghep = _ds_tag(c.get("tag_cau_ghep", ["長文"]))
         try:
             self.nguong = max(1, int(c.get("cau_ghep_chu") or CHU_GHEP))

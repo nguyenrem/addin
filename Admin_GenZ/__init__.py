@@ -3,12 +3,13 @@
 Thư mục:
 - chung/: config chia phần (cau_hinh), menu Admin_GenZ trên thanh menu chính và trong Browser (menu).
 - tuong_ung/: bộ thẻ lọc (Tìm tương ứng, Tạo thẻ mới, Nghe), Sinh thẻ, ✎ KJ, xếp số nét, liên kết ngữ pháp.
+- phan_loai/: tag 漢字 (từ đơn) / 単文 (câu đơn) / 長文 (câu dài) cho note từ vựng, tự gắn khi thêm note và sau đồng bộ.
 - claude/: điền thẻ bằng Claude. kanji/: thẻ kanji JP_KJ (thêm note, điền Expression, dữ liệu âm KANJIDIC2).
 - audio/: tao (Google TTS), xoa_thua (xoá audio không dùng), mp4 (không tự phát video), audacity (mở âm thanh của
   thẻ bằng Audacity).
 - gif/: GIF thứ tự nét chữ (Nhật / Trung / Đài Loan).
 - kiem_tra/: thieu_trung (thẻ thiếu / trùng), note_trung (note trùng hệt).
-- tools/: script tạo dữ liệu (am_on_kun.tsv, so_net.tsv) từ KANJIDIC2, chạy ngoài Anki.
+- tools/: script tạo dữ liệu (am_on_kun.tsv, so_net.tsv từ KANJIDIC2; jmdict.tsv cho phan_loai), chạy ngoài Anki.
 Config: config.json (mỗi phần một khoá), giải thích ở config.md. Dữ liệu riêng: user_files/<phần>/.
 
 Mỗi phần nạp riêng: phần nào lỗi thì báo khi mở hồ sơ, các phần khác vẫn chạy.
@@ -21,7 +22,7 @@ from aqt import gui_hooks
 
 from . import chung
 
-CAC_PHAN = ("tuong_ung", "claude", "kanji", "audio.tao", "kiem_tra.thieu_trung", "kiem_tra.note_trung",
+CAC_PHAN = ("tuong_ung", "phan_loai", "claude", "kanji", "audio.tao", "kiem_tra.thieu_trung", "kiem_tra.note_trung",
             "audio.xoa_thua", "audio.mp4", "audio.audacity", "gif")
 _LOI = []  # [(phần, traceback)] của các phần không nạp được
 
