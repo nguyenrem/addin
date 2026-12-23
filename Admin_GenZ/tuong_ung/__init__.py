@@ -34,7 +34,8 @@ Browser có nút "Sinh thẻ" như thế (thanh menu, sau menu Admin_GenZ; Admin
 các câu có note đang chọn.
 Liên kết ngữ pháp (hop_lien_ket, ngu_phap): nối câu ví dụ với điểm ngữ pháp (note Japanese_GM) bằng tay, ghi vào Note_
 của note ngữ pháp. Mở từ Browser > Admin_GenZ, màn ôn > chuột phải, menu Admin_GenZ > Ôn tập > "Liên kết
-ngữ pháp...".
+ngữ pháp...". Câu gồm note từ và note mang tag gm_tag_vd (EX_GM: câu ví dụ nhập sẵn). Ghép hàng loạt: Admin_GenZ > Ôn
+tập > "Ghép câu ví dụ ngữ pháp theo tag..." (trường Tag của note ngữ pháp = T <-> tag câu EX_GM::…::T-<cột>).
 Từ liên quan trên thẻ từ (tu_lien_quan): mỗi từ đơn, mỗi chữ kanji vài từ đơn khác có chữ đó (chọn như ★), ghi vào
 trường Tu_KJ; tự làm mới mỗi lần bộ thẻ lọc có thẻ JP_VN / VN_JP / JP_LS được Build / Rebuild trên máy tính (số từ: nút
 "◇ JP_VN" ở các tab; 0 = tắt). Mẫu thẻ (JP_VN hai mặt, VN_JP / JP_LS mặt sau) bấm ô như thẻ JP_KJ.
@@ -294,6 +295,37 @@ def _lien_ket(chon=None, parent=None):
     mo(_cau_hinh(), chon, parent)
 
 
+def _ghep_tag():
+    """Admin_GenZ > Ôn tập > "Ghép câu ví dụ ngữ pháp theo tag...": mọi note ngữ pháp nhận các câu mang tag gm_tag_vd
+    khớp trường gm_truong_tag (ngu_phap.ghep_theo_tag), hỏi trước, một bước hoàn tác."""
+    if mw.col is None:
+        return
+    from aqt.operations import CollectionOp
+    from aqt.utils import askUser, showInfo, tooltip
+
+    from . import ngu_phap
+
+    c = _cau_hinh()
+    kieu = c.get("gm_kieu_note") or ngu_phap.KIEU_NOTE
+    if ngu_phap.kieu_gm(mw.col, c) is None:
+        tooltip(f"Chưa có kiểu note {kieu} (config gm_kieu_note).")
+        return
+    tag, truong = ngu_phap.tag_vd(c), c.get("gm_truong_tag") or ngu_phap.TRUONG_TAG
+    if not tag:
+        tooltip("Config gm_tag_vd trống: không biết câu ví dụ mang tag nào.")
+        return
+    if not askUser(
+        f"Ghép mọi note {kieu} với câu ví dụ theo tag?\n\nNote có trường {truong} = T (vd N3-G001) nhận các câu mang tag "
+        f"{tag}::…::T-<số cột> (vd {tag}::N3::N3-G001-2a), biến thể tự điền. Câu đã liên kết giữ nguyên, không bỏ "
+        f"liên kết nào. Một bước hoàn tác \"{ngu_phap.TEN_GHEP}\".",
+        parent=mw,
+    ):
+        return
+    CollectionOp(parent=mw, op=lambda col: ngu_phap.ghep_theo_tag(col, c)).success(
+        lambda kq: showInfo(ngu_phap.bao_cao_ghep(kq), parent=mw, title=ngu_phap.TEN_GHEP)
+    ).run_in_background()
+
+
 def _on_chuot_phai(reviewer, menu):
     """Màn ôn > chuột phải > "Liên kết ngữ pháp...": câu (hoặc điểm ngữ pháp) đang ôn."""
     card = reviewer.card
@@ -307,6 +339,7 @@ def _them_menu():
     for i, (chu, ham) in enumerate((("Tạo bộ thẻ lọc...", _mo), ("Cập nhật nhóm câu của bộ thẻ lọc...", _cap_nhat_nhom),
                                     ("Liên kết ngữ pháp...", lambda: _lien_ket()))):
         chung.them_menu("on_tap", chu, ham, thu_tu=10 * (i + 1))
+    chung.them_menu("on_tap", "Ghép câu ví dụ ngữ pháp theo tag...", _ghep_tag, thu_tu=35)
     a = chung.them_menu("on_tap", tieng_ngat.MENU, lambda: None, thu_tu=40)
     a.setMenu(tieng_ngat.menu(_cau_hinh_dang_dung, _luu_cau_hinh))
     chung.them_browser("Sinh thẻ cho note đã chọn", _sinh_the, thu_tu=10)

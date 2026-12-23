@@ -171,7 +171,9 @@
         "gm_lay_het": [],
         "gm_so_vd": 0,
         "gm_kieu_note": "Japanese_GM",
-        "gm_truong_vd": "Note_"
+        "gm_truong_vd": "Note_",
+        "gm_tag_vd": "EX_GM",
+        "gm_truong_tag": "Tag"
     },
     "phan_loai": {
         "bat": true,

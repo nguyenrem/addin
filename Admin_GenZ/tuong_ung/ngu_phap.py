@@ -4,12 +4,16 @@ Phần lõi, không giao diện (hộp liên kết: hop_lien_ket.py).
 Liên kết chỉ lưu trong trường gm_truong_vd (mặc định Note_) của note ngữ pháp: khối <div class="gm-vd"> do add-on
 ghi (chữ người dùng tự ghi ngoài khối giữ nguyên), mỗi câu một dòng
   <span data-nid="1,2,3" data-bt="ちゅう">Expression của câu, furigana thành <ruby></span>
-- data-nid: note của câu (note từ trong hệ thống: ba thẻ JP_VN / VN_JP / JP_LS, loai.py; liên kết ghi trước khi gộp ba
-  kiểu note có ba nid, bản gộp đổi về một): mẫu thẻ bấm dòng thì pycmd("kjtu:1,2,3") mở Preview như Note_ thẻ JP_KJ;
-  còn một note là tìm lại được câu.
+- data-nid: note của câu (note từ trong hệ thống: ba thẻ JP_VN / VN_JP / JP_LS, loai.py; hoặc note mang tag gm_tag_vd,
+  mặc định EX_GM: câu ví dụ ngữ pháp nhập sẵn, chỉ có thẻ JP_VN; liên kết ghi trước khi gộp ba kiểu note có ba nid,
+  bản gộp đổi về một): mẫu thẻ bấm dòng thì pycmd("kjtu:1,2,3") mở Preview như Note_ thẻ JP_KJ; còn một note là tìm
+  lại được câu.
 - data-bt: biến thể (không bắt buộc), vd ちゅう / じゅう của "N + 中 (ちゅう / じゅう)": mẫu thẻ tô màu, lọc theo biến thể.
 Không gắn tag, không sửa note câu. Mỗi lần ghi một note ngữ pháp thì dựng lại cả khối: chữ theo Expression hiện tại
 của câu, nid theo câu hiện tại, câu trùng gộp một dòng, câu đã xoá hết note thì bỏ.
+Ghép theo tag (ghep_theo_tag): mọi note ngữ pháp có trường gm_truong_tag (mặc định Tag) = T, vd N3-G001, nhận các câu
+mang tag con của gm_tag_vd có phần cuối T-<số cột Ví dụ><a, b…>, vd EX_GM::N3::N3-G001-2a; biến thể tự điền
+(bt_tu_dong). Câu đã liên kết giữ nguyên, không bỏ liên kết nào.
 """
 
 import html
@@ -22,12 +26,15 @@ from anki.utils import ids2str
 
 from .hop_thoai_chung import chu_thuan
 from .kanji import addon_the_kanji
-from .loai import dk_tu
+from .loai import dk_tu, thoat
 
 LOP = "gm-vd"  # lớp khối add-on ghi trong Note_ của note ngữ pháp
 TEN_HOAN_TAC = "Liên kết ngữ pháp"
+TEN_GHEP = "Ghép câu ví dụ ngữ pháp theo tag"
 KIEU_NOTE = "Japanese_GM"  # mặc định gm_kieu_note
 TRUONG_VD = "Note_"  # mặc định gm_truong_vd
+TAG_VD = "EX_GM"  # mặc định gm_tag_vd
+TRUONG_TAG = "Tag"  # mặc định gm_truong_tag
 TRUONG_NGHIA = "Mean_VI"  # nghĩa của điểm ngữ pháp: hiện trong hộp liên kết
 _RE_MO = re.compile(r'<div class="' + LOP + r'"[^>]*>', re.IGNORECASE)
 _RE_DIV = re.compile(r"<div\b[^>]*>|</div\s*>", re.IGNORECASE)
@@ -48,6 +55,11 @@ _RE_BO_DOC = re.compile(r"([々㐀-䶿一-鿿豈-﫿])\[[^\[\]]*\]")
 # furigana 漢字[かんじ] -> <ruby> khi không có add-on Thẻ kanji (theo_tu.ruby kỹ hơn: kana đầu cách đọc, dấu câu dính)
 _RE_FURI = re.compile(r" ?([々㐀-䶿一-鿿豈-﫿]+)\[([^\[\]]+)\]")
 _RE_KHOI = re.compile(r"<br\s*/?>|</?(?:div|p|li|ul|ol)\b[^>]*>", re.IGNORECASE)
+# bt_tu_dong: chú thích có chữ Latin trong ngoặc ("で (nơi chốn)"), chỗ trống (N, V-る, Aな-で), dấu
+_RE_CHU_THICH = re.compile(r"[(（][^()（）]*[A-Za-zÀ-ɏḀ-ỿ][^()（）]*[)）]")
+_RE_CHO_TRONG = re.compile(r"[A-Za-zＡ-Ｚａ-ｚ]+[-ー]?[^\s+＋/／〜～()（）]*")
+_RE_DAU_BT = re.compile(r"[\s〜～~…‥⋯・･()（）+＋/／]")
+_RE_TAG_CAU = re.compile(r"^(.+)-(\d+)([a-z]*)$", re.IGNORECASE)  # phần cuối tag câu: N3-G001-2a
 
 
 def _vi_tri_khoi(noi_dung):
@@ -325,9 +337,20 @@ class Cau(NamedTuple):
     chu: str  # trường từ (truong_tu) của note đầu, chữ thuần
 
 
+def tag_vd(c):
+    """Tag của câu ví dụ ngữ pháp nhập sẵn (gm_tag_vd, mặc định EX_GM); "" = không dùng."""
+    return str(c.get("gm_tag_vd", TAG_VD) or "").strip()
+
+
+def dk_cau(c, col=None):
+    """Câu tìm các note câu: note từ (loai.dk_tu) và note mang tag gm_tag_vd (cả tag con)."""
+    dk, tag = dk_tu(c, col), tag_vd(c)
+    return f'({dk} OR "tag:{thoat(tag)}")' if tag else dk
+
+
 def chia(col, c):
-    """{nid: (nid,)}: mọi note từ (loai.dk_tu), mỗi note một câu."""
-    return {n: (n,) for n in col.find_notes(dk_tu(c, col))}
+    """{nid: (nid,)}: mọi note câu (dk_cau), mỗi note một câu."""
+    return {n: (n,) for n in col.find_notes(dk_cau(c, col))}
 
 
 def doc_cau(col, c):
@@ -417,3 +440,114 @@ def sua(col, c, viec):
     pos = col.add_custom_undo_entry(TEN_HOAN_TAC)
     col.update_notes(notes)
     return KetQua(col.merge_undo_entries(pos), so_them, so_doi, so_bo, len(notes))
+
+
+def chu_co_dinh(bt):
+    """Phần chữ cố định của biến thể, để tìm trong câu: bỏ cách đọc [かな], chú thích có chữ Latin trong ngoặc
+    ("で (nơi chốn)" -> で), chỗ trống ("N じゃありません" -> じゃありません; "Aな-で" -> trống), dấu, khoảng trắng."""
+    t = _RE_CHU_THICH.sub("", _RE_BO_DOC.sub(r"\1", bt or ""))
+    return _RE_DAU_BT.sub("", _RE_CHO_TRONG.sub("", t))
+
+
+def bt_tu_dong(goi_y, cau, cot=0):
+    """Biến thể của câu `cau` (chữ thuần, không cách đọc) trong các biến thể gợi ý `goi_y` của điểm ngữ pháp (bien_the_goi_y):
+    các biến thể có chữ cố định (chu_co_dinh) nằm trong câu, bỏ biến thể có chữ cố định nằm gọn trong chữ cố định của
+    một biến thể khác cũng khớp (でした trong じゃありませんでした). Còn một: biến thể đó; nhiều: biến thể thứ `cot` (cột
+    Ví dụ, từ 1) nếu nó nằm trong số đó. Còn lại, hoặc gợi ý dưới 2 biến thể: "" (sửa tay ở hộp Liên kết ngữ pháp)."""
+    if len(goi_y) < 2:
+        return ""
+    khop = [(b, l) for b in goi_y for l in (chu_co_dinh(b),) if l and l in cau]
+    khop = [b for b, l in khop if not any(l != l2 and l in l2 for _, l2 in khop)]
+    if len(khop) == 1:
+        return khop[0]
+    if len(khop) > 1 and 0 < cot <= len(goi_y) and goi_y[cot - 1] in khop:
+        return goi_y[cot - 1]
+    return ""
+
+
+class KetQuaGhep(NamedTuple):
+    changes: OpChanges
+    so_diem: int  # số note ngữ pháp đã ghi
+    them: int  # số câu thêm liên kết
+    co_bt: int  # trong đó: số câu tự điền biến thể
+    thieu: list  # Tag của các note ngữ pháp không có câu nào
+    le: list  # T của các câu (tag …::T-<cột>) không note ngữ pháp nào có Tag = T
+
+
+def ghep_theo_tag(col, c, hoan_tac=True):
+    """Ghép mọi note ngữ pháp với câu ví dụ theo tag: note ngữ pháp có trường gm_truong_tag (mặc định Tag) = T (vd
+    N3-G001) nhận các note mang tag con của gm_tag_vd (mặc định EX_GM) có phần cuối T-<số cột Ví dụ><a, b…> (vd
+    EX_GM::N3::N3-G001-2a; so tag không phân biệt hoa thường). Câu mới thêm vào cuối khối theo cột rồi a, b; câu đã liên
+    kết giữ nguyên (cả biến thể), không bỏ liên kết nào; biến thể câu mới: bt_tu_dong theo tên điểm (truong_tu).
+    hoan_tac: một bước hoàn tác TEN_GHEP; False: chỉ ghi, người gọi lo bước hoàn tác. Note không đổi gì thì không ghi."""
+    kieu = kieu_gm(col, c)
+    if not kieu:
+        raise Exception(f"Chưa có kiểu note {c.get('gm_kieu_note') or KIEU_NOTE} (config gm_kieu_note).")
+    tag = tag_vd(c)
+    if not tag:
+        raise Exception("Config gm_tag_vd trống: không biết câu ví dụ mang tag nào.")
+    ten_vd, ten_tag = c.get("gm_truong_vd") or TRUONG_VD, c.get("gm_truong_tag") or TRUONG_TAG
+    ten_tu = c.get("truong_tu") or "Japan"
+    for t, k in ((ten_vd, "gm_truong_vd"), (ten_tag, "gm_truong_tag")):
+        if _vi_tri(kieu, t) is None:
+            raise Exception(f"Kiểu note {kieu['name']} không có trường {t} (config {k}).")
+    # câu: {T (casefold): [(cột, a b, nid)]}; ten_t: T như trong tag
+    goc, cau, ten_t = tag.casefold() + "::", {}, {}
+    nids_cau = list(col.find_notes(f'"tag:{thoat(tag)}"'))
+    for i in range(0, len(nids_cau), 5000):
+        for nid, tags in col.db.all(f"select id, tags from notes where id in {ids2str(nids_cau[i:i + 5000])}"):
+            for t in tags.split():
+                m = _RE_TAG_CAU.match(t.rsplit("::", 1)[-1]) if t.casefold().startswith(goc) else None
+                if m:
+                    k = m.group(1).casefold()
+                    cau.setdefault(k, []).append((int(m.group(2)), m.group(3).casefold(), nid))
+                    ten_t.setdefault(k, m.group(1))
+    chu = {n: _RE_BO_DOC.sub(r"\1", chu_thuan(x)) for n, x in doc_truong(col, nids_cau, ten_tu).items()}
+    gm_nids = col.models.nids(kieu["id"])
+    the = doc_truong(col, gm_nids, ten_tag)
+    cua = chia(col, c)
+    notes, so_them, so_bt, thieu, co_the = [], 0, 0, [], set()
+    for gm in gm_nids:
+        t = chu_thuan(the.get(gm, ""))
+        if not t:
+            continue
+        co_the.add(t.casefold())
+        ds = sorted(set(cau.get(t.casefold(), [])))
+        if not ds:
+            thieu.append(t)
+            continue
+        note = col.get_note(gm)
+        lk = _chuan(col, doc_lien_ket(note[ten_vd]), cua)
+        goi_y = bien_the_goi_y(note[ten_tu]) if ten_tu in note else []
+        da = {n for nids, _ in lk for n in nids}
+        for cot, _, n in ds:
+            x = cua.get(n, (n,))
+            if da & set(x):
+                continue
+            bt = bt_tu_dong(goi_y, chu.get(n, ""), cot)
+            lk.append((x, bt))
+            da |= set(x)
+            so_them += 1
+            so_bt += bool(bt)
+        moi = gop(note[ten_vd], dung_khoi(col, c, lk, cua))
+        if moi != note[ten_vd]:
+            note[ten_vd] = moi
+            notes.append(note)
+    le = sorted(ten_t[k] for k in cau if k not in co_the)
+    thieu.sort()
+    if not notes:
+        return KetQuaGhep(OpChanges(), 0, so_them, so_bt, thieu, le)
+    if not hoan_tac:
+        return KetQuaGhep(col.update_notes(notes), len(notes), so_them, so_bt, thieu, le)
+    pos = col.add_custom_undo_entry(TEN_GHEP)
+    col.update_notes(notes)
+    return KetQuaGhep(col.merge_undo_entries(pos), len(notes), so_them, so_bt, thieu, le)
+
+
+def bao_cao_ghep(kq, toi_da=20):
+    """Chữ báo kết quả ghep_theo_tag (KetQuaGhep)."""
+    dong = [f"Đã ghi {kq.so_diem} note ngữ pháp: thêm {kq.them} câu ví dụ ({kq.co_bt} câu tự điền biến thể)."]
+    for ten, ds in (("Note ngữ pháp không có câu nào", kq.thieu), ("Câu không khớp note ngữ pháp nào (theo tag)", kq.le)):
+        if ds:
+            dong.append(f"{ten} ({len(ds)}): " + ", ".join(ds[:toi_da]) + (" …" if len(ds) > toi_da else ""))
+    return "\n\n".join(dong)

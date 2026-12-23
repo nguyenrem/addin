@@ -463,6 +463,17 @@ lúc hiện thẻ (`tuong_ung/ngu_phap_nguoc.py`); AnkiDroid: mẫu tự tìm. K
 - **gm_truong_vd** (mặc định `Note_`): add-on ghi các câu đã liên kết vào trường này của note ngữ pháp, khối
   `<div class="gm-vd">`, mỗi câu một dòng `<span data-nid="…" data-bt="biến thể">` (Expression của câu, furigana sẵn).
   Chữ tự ghi ngoài khối giữ nguyên. Không gắn tag, không sửa note câu.
+- **gm_tag_vd** (mặc định `EX_GM`): note mang tag này (cả tag con) cũng là câu ví dụ, dù ngoài hệ thống (câu ví dụ
+  ngữ pháp nhập sẵn: note `Japanese_JP-VN` chỉ có thẻ JP_VN); để trống thì chỉ note từ trong hệ thống.
+- **gm_truong_tag** (mặc định `Tag`): trường mã của điểm ngữ pháp, vd `N3-G001`. Menu **Admin_GenZ** > Ôn tập >
+  "Ghép câu ví dụ ngữ pháp theo tag...": mỗi note ngữ pháp có trường này = T nhận mọi câu mang tag
+  `<gm_tag_vd>::…::T-<số cột Ví dụ><a, b…>` (vd `EX_GM::N3::N3-G001-2a`), xếp theo cột rồi a, b; câu đã liên kết giữ
+  nguyên (cả biến thể), không bỏ liên kết nào; hỏi trước, một bước hoàn tác `Ghép câu ví dụ ngữ pháp theo tag`, xong
+  báo note không có câu nào, câu không khớp note nào. Biến thể câu mới tự điền khi tên điểm có từ 2 biến thể gợi ý
+  (luật dưới đây): biến thể có chữ cố định nằm trong câu (bỏ cách đọc, chỗ trống `N` `V-る`, chú thích trong ngoặc
+  có chữ Latin), bỏ biến thể nằm gọn trong biến thể dài hơn cũng khớp (`でした` trong `じゃありませんでした`); còn
+  một thì lấy, còn nhiều thì lấy biến thể thứ k nếu câu ở cột Ví dụ k và biến thể đó khớp; không thì để trống (sửa
+  tay ở hộp Liên kết).
 - Hộp: trái là các câu (Câu đã chọn / Câu chưa liên kết / Mọi câu, ô lọc), chọn nhiều; phải là các điểm đã liên kết
   với câu đang chọn (Bỏ liên kết), ô tìm điểm ngữ pháp, ô biến thể, nút Liên kết (câu đã liên kết: đổi biến thể).
   Bấm là ghi ngay, mỗi lần một bước hoàn tác `Liên kết ngữ pháp`. "Thêm điểm ngữ pháp..." mở cửa sổ Add với tên lấy
