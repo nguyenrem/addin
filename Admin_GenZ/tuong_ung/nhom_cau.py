@@ -1,25 +1,27 @@
 """Deck chứa của các bộ thẻ lọc add-on tạo trong deck_bo_loc, và nhóm câu của thẻ từ (JP_VN / VN_JP / JP_LS).
 
-Thẻ từ chia 2 nhóm câu, mỗi nhóm một deck chứa (config nhom_cau_deck): "漢字_語彙" = từ đơn lẻ, câu đơn; "長文" = câu
-ghép, câu dài (tag do phần phan_loai gắn: 漢字 / 単文 / 長文). Trong mỗi deck chứa, các bộ thẻ lọc vẫn chia như cũ theo
-ô tách (vd JP | VN+LS). Thẻ kanji (tag_jp_kj) nằm trong deck chứa kanji_deck (mặc định "JP_KJ"); thẻ khác (không phải thẻ từ, không phải kanji) nằm thẳng trong
-deck_bo_loc. Vd Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30, …::長文::VN+LS_Mới_08:30, …::JP_KJ::JP-KJ_1_Mới_08:30
+Thẻ từ chia 2 nhóm, mỗi nhóm một deck chứa (config nhom_cau_deck): "漢字_語彙" = từ đơn; "単文_長文" = câu đơn, câu
+dài (tag do phần phan_loai gắn: 漢字 / 単文 / 長文). Trong mỗi deck chứa, các bộ thẻ lọc vẫn chia như cũ theo ô tách
+(vd JP | VN+LS). Thẻ kanji (tag_jp_kj) nằm trong deck chứa kanji_deck (mặc định "JP_KJ"); thẻ khác (không phải thẻ từ,
+không phải kanji) nằm thẳng trong deck_bo_loc. Vd Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30,
+…::単文_長文::VN+LS_Mới_08:30, …::JP_KJ::JP-KJ_1_Mới_08:30
 (và bộ đôi …::JP_KJ::JP-KJ_2_Mới_08:30, hop_thoai_chung.tao_bo_doi). Bộ thẻ kanji tạo từ danh sách dán / note chọn
 trong Browser (dan_kanji) nằm riêng trong kanji_pick_deck (mặc định "JP_KJ-Pick", vd …::JP_KJ-Pick::JP-KJ_1_Mới_08:30);
 Cập nhật nhóm câu để yên các bộ đó.
 
-Nhóm câu của một note, xét lần lượt:
-1. có tag câu ghép (tag_cau_ghep, mặc định 長文) -> ghép;
-2. có tag từ / câu đơn (tag_cau_don, mặc định 漢字, 単文) -> đơn;
-3. không có các tag đó: đoán theo chữ tiếng Nhật (doan_nhom) của trường truong_tu (mặc định Japan; kiểu note không có
-   trường đó: trường sắp xếp).
+Nhóm của một note (tên trong code: DON = từ, GHEP = câu), xét lần lượt:
+1. có tag câu (tag_cau_ghep, mặc định 単文, 長文) -> câu;
+2. có tag từ (tag_cau_don, mặc định 漢字) -> từ;
+3. không có các tag đó: phân loại chữ của trường truong_tu (mặc định Japan; kiểu note không có trường đó: trường sắp
+   xếp) bằng phần phan_loai: từ đơn -> từ; còn lại, không phân loại được (thiếu bộ tách từ, không có chữ Nhật) -> câu
+   (deck từ chỉ có từ đơn).
 Ba thẻ JP_VN, VN_JP, JP_LS của một câu là một note: chung tag, chung nhóm. Các note cùng chữ trong trường đó (vd hai
 note cùng một từ) cũng chung một nhóm: gắn tag ở một note là đủ.
 
 cap_nhat (menu Admin_GenZ > Ôn tập > "Cập nhật nhóm câu của bộ thẻ lọc…", nút trong hộp Xoá bộ thẻ lọc) đưa các bộ đã tạo về đúng
 quy tắc hiện tại, không phải xoá rồi tạo lại: thẻ nằm sai nhóm (vd vừa gắn tag) sang bộ cùng họ ở deck chứa đúng; bộ
-tên kiểu cũ đổi tên; bộ nằm sai deck chứa (deck chứa kiểu cũ DECK_CU, vd "1 Từ, câu đơn", "漢字,語彙"; bộ kanji ngoài
-cùng) chuyển vào đúng deck chứa; deck chứa kiểu cũ đã trống thì xoá."""
+tên kiểu cũ đổi tên; bộ nằm sai deck chứa (deck chứa kiểu cũ DECK_CU, vd "1 Từ, câu đơn", "漢字,語彙", "長文"; bộ kanji
+ngoài cùng) chuyển vào đúng deck chứa; deck chứa kiểu cũ đã trống thì xoá."""
 
 import html
 import re
@@ -39,100 +41,30 @@ from .hop_thoai_chung import KJ_1, LOAI_KJ, cac_loai, deck_cha, doc_ten_bo_loc, 
 from .loai import dk_tu
 
 DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), thẻ kanji; None = thẻ khác
-TEN_NGAN = {DON: "đơn", GHEP: "ghép"}
-DECK_MAC_DINH = ["漢字_語彙", "長文"]  # nhom_cau_deck mặc định
+TEN_NGAN = {DON: "từ", GHEP: "câu"}
+DECK_MAC_DINH = ["漢字_語彙", "単文_長文"]  # nhom_cau_deck mặc định
 KANJI_MAC_DINH = "JP_KJ"  # kanji_deck mặc định
 PICK_MAC_DINH = "JP_KJ-Pick"  # kanji_pick_deck mặc định
 # nhom_cau_deck mặc định của các bản trước: config đã lưu còn giá trị đó thì dùng mặc định mới
-MAC_DINH_CU = (["1 Từ, câu đơn", "2 Câu ghép"], ["漢字,語彙", "長文"])
+MAC_DINH_CU = (["1 Từ, câu đơn", "2 Câu ghép"], ["漢字,語彙", "長文"], ["漢字_語彙", "長文"])
 # deck chứa nhóm câu của các bản trước: cap_nhat chuyển bộ sang deck chứa hiện tại, deck chứa trống thì xoá
-DECK_CU = {"1 Từ, câu đơn": DON, "2 Câu ghép": GHEP, "漢字,語彙": DON}
-CHU_GHEP = 20  # cau_ghep_chu mặc định
-TAG_DON_MAC_DINH = ["漢字", "単文"]  # tag_cau_don mặc định
-TAG_DON_CU = (["漢字", "語彙"],)  # tag_cau_don mặc định của các bản trước: config đã lưu còn giá trị đó thì dùng mặc định mới
+DECK_CU = {"1 Từ, câu đơn": DON, "2 Câu ghép": GHEP, "漢字,語彙": DON, "長文": GHEP}
+TAG_DON_MAC_DINH = ["漢字"]  # tag_cau_don mặc định
+TAG_GHEP_MAC_DINH = ["単文", "長文"]  # tag_cau_ghep mặc định
+# tag mặc định của các bản trước: config đã lưu còn giá trị đó thì dùng mặc định mới
+TAG_DON_CU = (["漢字", "語彙"], ["漢字", "単文"])
+TAG_GHEP_CU = (["長文"],)
 
 _RE_RT = re.compile(r"<(rt|rp)\b[^>]*>.*?</\1\s*>", re.I | re.S)
 _RE_DONG = re.compile(r"<br\s*/?>|</?(?:div|p|li)\b[^>]*>", re.I)
 _RE_THE = re.compile(r"<[^>]*>")
 _RE_DOC = re.compile(r"\[[^\]]*\]")  # cách đọc furigana kiểu Anki (漢字[かんじ]), [sound:…]
-_KET_CAU = ".!?。\n"  # sau NFKC: ！？ thành !?, … thành ..., ． thành .
-_PHAY = "、,"  # ， thành ,
-_MO, _DONG = "「『(【", "」』)】"
-# vế trước của câu ghép: kết thúc bằng trợ từ / dạng nối câu
-_NOI = ("て", "で", "たら", "だら", "ば", "が", "けど", "けれど", "けれども", "ので", "のに", "から", "し", "ても", "でも",
-        "ながら", "たり", "だり", "なら", "ず", "ずに")
-_TRUOC_TO = "うくすつぬふむゆるぐずづぶぷいだ"  # と nối câu (曲がると, 忙しいと, だと) đứng sau các chữ này; こと thì không
-# từ nối đầu câu (でも、だから、…): một mình không phải một vế
-_TU_NOI = {"だから", "ですから", "それから", "でも", "だけど", "けど", "けれど", "けれども", "しかし", "それで", "そして",
-           "それに", "なので", "では", "じゃあ", "じゃ", "ところが", "所が", "それでも", "すると", "そこで", "また", "さらに",
-           "つまり", "例えば", "実は", "それなら", "だったら", "もし"}
-
-
 def chu_nhat(noi_dung):
     """Chữ thuần của một trường: bỏ HTML (xuống dòng giữ là \\n), furigana <rt>, cách đọc [ ], [sound:…]; NFKC
     (？ -> ?, số rộng -> hẹp)."""
     s = _RE_RT.sub("", "" if noi_dung is None else str(noi_dung))  # sfld toàn chữ số: Anki lưu số nguyên
     s = html.unescape(_RE_THE.sub("", _RE_DONG.sub("\n", s)))
     return unicodedata.normalize("NFKC", _RE_DOC.sub("", s)).strip()
-
-
-def _chu(s):
-    """Chỉ chữ (chữ cái, kana, kanji, số): bỏ dấu câu, dấu cách, ký hiệu."""
-    return "".join(ch for ch in s if unicodedata.category(ch)[0] in "LN")
-
-
-def _cau_ve(chu):
-    """[[vế, …] của từng câu]: câu ngăn bởi . ! ? 。 xuống dòng, vế ngăn bởi 、 ,; không ngăn trong ngoặc 「」『』()【】, ở
-    dấu chấm / phẩy giữa hai chữ số (1.5, 7,600). Bỏ vế, câu không có chữ."""
-    cau, ve, hien, sau = [], [], [], 0
-    for i, ch in enumerate(chu):
-        if ch in _MO:
-            sau += 1
-        elif ch in _DONG:
-            sau = max(0, sau - 1)
-        giua_so = 0 < i < len(chu) - 1 and chu[i - 1].isdigit() and chu[i + 1].isdigit()
-        if sau or giua_so or ch not in _KET_CAU + _PHAY:
-            hien.append(ch)
-            continue
-        ve.append("".join(hien))
-        hien = []
-        if ch in _KET_CAU:
-            cau.append(ve)
-            ve = []
-    cau.append(ve + ["".join(hien)])
-    return [c for c in ([v for v in c if _chu(v)] for c in cau) if c]
-
-
-def _ve_noi(ve):
-    """Vế kết thúc bằng trợ từ / dạng nối câu (vế trước của câu ghép), vd 新入生で, 見たので, 曲がると."""
-    v = _chu(ve)
-    if len(v) < 3 or v in _TU_NOI:
-        return False
-    if v.endswith("と"):
-        return v[-2] in _TRUOC_TO
-    return v.endswith(_NOI)
-
-
-def doan_nhom(chu, nguong=CHU_GHEP):
-    """Đoán nhóm của một từ / câu tiếng Nhật (chu_nhat) khi note không có tag nhóm. Ghép khi:
-    - từ `nguong` chữ trở lên (mặc định 20; chữ = chữ cái, kana, kanji, số, không tính dấu câu, dấu cách);
-    - hoặc từ 12 chữ, có 2 câu trở lên mỗi câu ≥ 4 chữ (câu ngăn bởi 。！？, xuống dòng; はい。 chỉ 2 chữ: không tính);
-    - hoặc từ 15 chữ, có 、 sau một vế nối câu (≥ 3 chữ, kết thúc bằng て/で, たら, ば, が, けど, ので, から, のに, し,
-      ても, ながら, たり, なら, ず, と sau động từ / tính từ; từ nối đầu câu như でも、だから、 không tính) mà phần sau
-      còn ≥ 5 chữ, vd 私は新入生で、今日は入学手続きに来ました。
-    Còn lại (từ, cụm từ, câu đơn) là đơn."""
-    n = len(_chu(chu))
-    if n >= nguong:
-        return GHEP
-    cau = _cau_ve(chu)
-    if n >= 12 and sum(len(_chu("".join(c))) >= 4 for c in cau) >= 2:
-        return GHEP
-    if n >= 15:
-        for c in cau:
-            for i in range(len(c) - 1):
-                if _ve_noi(c[i]) and len(_chu("".join(c[i + 1:]))) >= 5:
-                    return GHEP
-    return DON
 
 
 def _ds_tag(gia_tri):
@@ -145,6 +77,17 @@ def _ds_tag(gia_tri):
 def _co_tag(tags, cac):
     """Một trong các tag `cac` (đã casefold) có trong `tags` (list tag của note); tag con (語彙::N4) cũng tính."""
     return any(t == c or t.startswith(c + "::") for t in tags for c in cac)
+
+
+def _la_tu_don(chu):
+    """Chữ (của trường, còn HTML / furigana) là từ đơn theo phần phan_loai; thiếu bộ tách từ, lỗi: False."""
+    try:
+        from ..phan_loai import core
+
+        ch = core.CauHinh(chung.cau_hinh("phan_loai"))
+        return core.tag_cua(chu, ch) == ch.tu_don
+    except Exception:
+        return False
 
 
 def _ten_chua(t):
@@ -177,13 +120,9 @@ class NhomCau:
         self.kj = (c.get("tag_jp_kj") or "").strip()
         self.kj_ngan = KJ_1 if self.kj else ""  # tên loại của bộ thẻ kanji (bộ đôi: KJ_2)
         self.truong = (c.get("truong_tu") or "").strip()
-        tag_don = c.get("tag_cau_don", TAG_DON_MAC_DINH)
+        tag_don, tag_ghep = c.get("tag_cau_don", TAG_DON_MAC_DINH), c.get("tag_cau_ghep", TAG_GHEP_MAC_DINH)
         self.tag_don = _ds_tag(TAG_DON_MAC_DINH if tag_don in TAG_DON_CU else tag_don)
-        self.tag_ghep = _ds_tag(c.get("tag_cau_ghep", ["長文"]))
-        try:
-            self.nguong = max(1, int(c.get("cau_ghep_chu") or CHU_GHEP))
-        except (TypeError, ValueError):
-            self.nguong = CHU_GHEP
+        self.tag_ghep = _ds_tag(TAG_GHEP_MAC_DINH if tag_ghep in TAG_GHEP_CU else tag_ghep)
 
     def cac_nhom(self):
         """Các nhóm của thẻ từ khi chia bộ, theo thứ tự tạo: đơn, ghép, rồi None (thẻ không phải thẻ từ)."""
@@ -208,10 +147,10 @@ class NhomCau:
         """Một dòng giải thích cho chú thích các ô / nút tạo bộ thẻ lọc; "" khi tắt."""
         if not self.bat:
             return ""
-        return (f"Thẻ từ chia tiếp 2 nhóm câu, mỗi nhóm một deck trong deck chứa bộ thẻ lọc: {self.ten[DON]} (từ, câu "
-                f"đơn; tag {', '.join(self.tag_don) or '-'}) và {self.ten[GHEP]} (câu ghép, câu dài; tag "
-                f"{', '.join(self.tag_ghep) or '-'}); không có tag thì đoán theo chữ. Gắn tag sau khi tạo: menu Admin_GenZ > Ôn tập > "
-                "Cập nhật nhóm câu.")
+        return (f"Thẻ từ chia tiếp 2 nhóm, mỗi nhóm một deck trong deck chứa bộ thẻ lọc: {self.ten[DON]} (từ đơn; tag "
+                f"{', '.join(self.tag_don) or '-'}) và {self.ten[GHEP]} (câu đơn, câu dài; tag "
+                f"{', '.join(self.tag_ghep) or '-'}); không có tag thì phân loại theo chữ. Gắn tag sau khi tạo: menu "
+                "Admin_GenZ > Ôn tập > Cập nhật nhóm câu.")
 
     def _tim_tu(self):
         """Câu tìm các thẻ từ (loai.dk_tu), không có tag kanji."""
@@ -231,7 +170,7 @@ class NhomCau:
             return {}
         ghep, don = [t.casefold() for t in self.tag_ghep], [t.casefold() for t in self.tag_don]
         vi_tri, khoa_cua = {}, {}
-        co = defaultdict(lambda: [False, False, ""])  # khoá câu -> [có tag ghép, có tag đơn, chữ]
+        co = defaultdict(lambda: [False, False, ""])  # khoá câu -> [có tag câu, có tag từ, chữ của trường]
         for nid, mid, flds, sfld, tags in mw.col.db.all(
             f"select id, mid, flds, sfld, tags from notes where id in {ids2str(tu)}"
         ):
@@ -241,14 +180,15 @@ class NhomCau:
                 vi_tri[mid] = ten.index(self.truong.casefold()) if self.truong.casefold() in ten else None
             truong = flds.split("\x1f")
             i = vi_tri[mid]
-            chu = chu_nhat(truong[i] if i is not None and i < len(truong) else sfld)
+            goc = truong[i] if i is not None and i < len(truong) else str(sfld)
+            chu = chu_nhat(goc)
             khoa = re.sub(r"\s+", "", chu) or f"#{nid}"  # trường trống: không gộp các note trống với nhau
             khoa_cua[nid] = khoa
             ds_tag = [t.casefold() for t in tags.split()]
             x = co[khoa]
             x[0] = x[0] or _co_tag(ds_tag, ghep)
             x[1] = x[1] or _co_tag(ds_tag, don)
-            x[2] = x[2] or chu
+            x[2] = x[2] or goc
         doan = {}
         kq = {}
         for nid in can:
@@ -262,7 +202,7 @@ class NhomCau:
                 kq[nid] = DON
             else:
                 if k not in doan:
-                    doan[k] = doan_nhom(chu, self.nguong)
+                    doan[k] = DON if _la_tu_don(chu) else GHEP
                 kq[nid] = doan[k]
         return kq
 
@@ -353,7 +293,8 @@ def _cac_bo_loc(nc):
 
 def _chua_cu_trong(col, tien_to, nc, bo_di=()):
     """[(did, tên)] các deck chứa kiểu cũ (DECK_CU, trừ tên đang dùng làm deck chứa) trong deck_bo_loc không còn thẻ
-    nào, không còn deck con nào ngoài các bộ `bo_di` (did sẽ đổi tên đi / xoá)."""
+    nào; deck con (mọi tầng) chỉ còn các bộ `bo_di` (did sẽ đổi tên đi / xoá) và deck thường không có thẻ (deck gom
+    VN+LS đã hết bộ)."""
     cu = {t.casefold() for t in DECK_CU} - {t.casefold() for t in nc.ten.values()}
     ds = col.decks.all_names_and_ids(include_filtered=True)
     kq = []
@@ -363,7 +304,8 @@ def _chua_cu_trong(col, tien_to, nc, bo_di=()):
         if col.decks.is_filtered(d.id):
             continue
         con = [x.id for x in ds if x.name.casefold().startswith(d.name.casefold() + "::")]
-        if all(x in bo_di for x in con) and not col.decks.card_count(DeckId(d.id), include_subdecks=False):
+        if all(x in bo_di or not col.decks.is_filtered(x) and not col.decks.card_count(DeckId(x), include_subdecks=False)
+               for x in con) and not col.decks.card_count(DeckId(d.id), include_subdecks=False):
             kq.append((d.id, d.name[len(tien_to):]))
     return kq
 
@@ -438,7 +380,7 @@ def _ten_nhom(nc, g):
 
 def mo_ta(nc, tien_to, viec, chua_xoa=(), toi_da=12):
     """Chữ (không HTML) cho hộp hỏi: mỗi họ một dòng tên, dưới là từng việc, vd "• JP_Mới_08:30" / "    1 Từ, câu
-    đơn::Mới JP N2-5 08:30 → 漢字_語彙::JP_Mới_08:30" / "    3 thẻ 漢字_語彙 → 長文 (bộ mới)"; quá toi_da họ thì
+    đơn::Mới JP N2-5 08:30 → 漢字_語彙::JP_Mới_08:30" / "    3 thẻ 漢字_語彙 → 単文_長文 (bộ mới)"; quá toi_da họ thì
     gọn lại; cuối là các bộ, deck chứa sẽ xoá."""
     dong, xoa, so_ho = [], [], 0
     for v in viec:
@@ -526,8 +468,8 @@ def cap_nhat(parent=None, c=None, xong=None):
     phan = ([f"chuyển {so} thẻ sang đúng nhóm"] if so else []) + ([f"đổi tên / chỗ {doi} bộ"] if doi else [])
     hoi = (
         f"Cập nhật bộ thẻ lọc theo quy tắc hiện tại: {', '.join(phan) or 'xoá deck chứa kiểu cũ đã trống'}.\n"
-        f"Nhóm câu: tag {', '.join(nc.tag_ghep) or '-'} = câu ghép; tag {', '.join(nc.tag_don) or '-'} = từ, câu đơn; "
-        "không có tag: đoán theo chữ; note cùng câu chung nhóm.\n\n"
+        f"Nhóm: tag {', '.join(nc.tag_don) or '-'} = từ đơn ({nc.ten_deck(DON)}); tag {', '.join(nc.tag_ghep) or '-'} = "
+        f"câu đơn, câu dài ({nc.ten_deck(GHEP)}); không có tag: phân loại theo chữ; note cùng câu chung nhóm.\n\n"
         f"{mo_ta(nc, tien_to, viec, chua_xoa)}\n\nThẻ không đổi lịch ôn. Hoàn tác: Edit > Undo. Làm?"
     )
     if not askUser(hoi, parent=parent, title="Cập nhật nhóm câu"):

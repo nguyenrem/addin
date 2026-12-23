@@ -334,7 +334,7 @@ chỉ gồm loại của nhóm, thì các bộ đó nằm chung một deck thư�
   VN+LS
     LS_Mới_20:19
     VN_Mới_20:19
-長文
+単文_長文
   JP_Mới_20:19
   VN+LS
     …
@@ -342,11 +342,13 @@ chỉ gồm loại của nhóm, thì các bộ đó nằm chung một deck thư�
 (Anki xếp theo tên). Nhóm gộp một bộ (`VN+LS_Mới_20:19`) hoặc phần lẫn loại ngoài nhóm (`JP_VN + VN_JP | JP_LS`):
 không gom. Xoá bộ thẻ lọc / Cập nhật nhóm câu xoá luôn deck gom không còn bộ nào, không có thẻ. `[]` = tắt.
 
-**nhom_cau_deck** (mặc định `["漢字_語彙", "長文"]`): thẻ JP_VN / VN_JP / JP_LS (cả 3 tab) chia tiếp 2 nhóm câu, mỗi
-nhóm một deck chứa trong **deck_bo_loc**: `漢字_語彙` = từ, câu đơn; `長文` = câu ghép. Trong mỗi deck chứa vẫn tách như
-ô tách, vd `Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30`, `…::漢字_語彙::VN+LS::VN_Mới_08:30` (deck gom),
-`…::長文::JP_Mới_08:30`, `…::長文::VN+LS::LS_Mới_08:30`. Thẻ không phải thẻ từ (tab Nghe, vd thẻ ngữ pháp) nằm thẳng trong deck_bo_loc. `[]` = tắt.
-Config còn mặc định của bản trước (`["1 Từ, câu đơn", "2 Câu ghép"]`, `["漢字,語彙", "長文"]`) thì tự dùng mặc định mới.
+**nhom_cau_deck** (mặc định `["漢字_語彙", "単文_長文"]`): thẻ JP_VN / VN_JP / JP_LS (cả 3 tab) chia tiếp 2 nhóm, mỗi
+nhóm một deck chứa trong **deck_bo_loc**: `漢字_語彙` = chỉ từ đơn; `単文_長文` = câu đơn, câu dài. Trong mỗi deck chứa
+vẫn tách như ô tách, vd `Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30`, `…::漢字_語彙::VN+LS::VN_Mới_08:30` (deck
+gom), `…::単文_長文::JP_Mới_08:30`, `…::単文_長文::VN+LS::LS_Mới_08:30`. Thẻ không phải thẻ từ (tab Nghe, vd thẻ ngữ
+pháp) nằm thẳng trong deck_bo_loc. `[]` = tắt. Config còn mặc định của bản trước (`["1 Từ, câu đơn", "2 Câu ghép"]`,
+`["漢字,語彙", "長文"]`, `["漢字_語彙", "長文"]`) thì tự dùng mặc định mới; **Cập nhật nhóm câu** chuyển các bộ trong deck
+chứa cũ `長文` sang `単文_長文`.
 
 **kanji_deck** (mặc định `JP_KJ`): deck chứa các bộ thẻ kanji trong **deck_bo_loc**, vd `…::JP_KJ::JP-KJ_1_Mới_08:30`.
 
@@ -355,25 +357,23 @@ vựng, hoặc chọn note trong Browser > "Tạo bộ JP_KJ từ note đã ch�
 `…::JP_KJ-Pick::JP-KJ_2_Mới_22:37`. Cập nhật nhóm câu để yên các bộ trong đó. `""` = như bộ thẻ kanji khác (**kanji_deck**).
 `""` = thẳng trong deck_bo_loc. Trùng tên một deck chứa nhóm câu thì bỏ (bộ thẻ kanji ra ngoài cùng).
 Nhóm của một note, xét lần lượt:
-1. có tag **tag_cau_ghep** (mặc định `["長文"]`) → câu ghép;
-2. có tag **tag_cau_don** (mặc định `["漢字", "単文"]`: 漢字 = từ đơn lẻ, 単文 = câu đơn; config còn mặc định cũ
-   `["漢字", "語彙"]` thì tự dùng mặc định mới) → từ, câu đơn;
-3. không có các tag đó: đoán theo chữ trường **truong_tu** (không tính dấu câu, dấu cách): từ **cau_ghep_chu**
-   (mặc định 20) chữ trở lên; hoặc từ 12 chữ có 2 câu trở lên (ngăn bởi 。！？, xuống dòng); hoặc từ 15 chữ có 、 sau
-   vế nối câu (…て、 …で、 …たら、 …ば、 …が、 …けど、 …ので、 …から、 …のに、 …し、 …ても、 …ながら、 …と、) → câu ghép;
-   còn lại → từ, câu đơn.
+1. có tag **tag_cau_ghep** (mặc định `["単文", "長文"]`) → câu (`単文_長文`);
+2. có tag **tag_cau_don** (mặc định `["漢字"]`) → từ (`漢字_語彙`);
+3. không có các tag đó: phân loại chữ trường **truong_tu** bằng phần **phan_loai**: từ đơn → từ; còn lại, hoặc không
+   phân loại được (thiếu bộ tách từ, không có chữ Nhật) → câu. Deck từ chỉ có từ đơn.
+Config còn mặc định cũ (`tag_cau_don` `["漢字", "語彙"]` / `["漢字", "単文"]`, `tag_cau_ghep` `["長文"]`) thì tự dùng
+mặc định mới.
 
-Note cùng câu (JP_VN, VN_JP, JP_LS cùng chữ ở truong_tu) luôn chung nhóm: gắn tag ở một note là đủ. Đoán sai thì gắn
-`長文` (thành câu ghép) hoặc `単文` (thành câu đơn); tag con (`単文::N4`) cũng tính. Phần **phan_loai** tự gắn
-các tag này cho note từ vựng (`Japanese_JP-VN`).
+Note cùng câu (JP_VN, VN_JP, JP_LS cùng chữ ở truong_tu) luôn chung nhóm: gắn tag ở một note là đủ. Phần **phan_loai**
+tự gắn 漢字 / 単文 / 長文 cho note từ vựng (`Japanese_JP-VN`); sửa tay thì đổi tag (tag con `単文::N4` cũng tính).
 
 **Cập nhật nhóm câu** (menu **Admin_GenZ** > Ôn tập > "Cập nhật nhóm câu của bộ thẻ lọc...", hoặc nút trong hộp Xoá bộ thẻ lọc):
 đưa các bộ thẻ lọc đã tạo về đúng quy tắc hiện tại, không phải xoá rồi tạo lại bộ. Hỏi trước, liệt kê việc sẽ làm:
 - gắn tag sau khi đã tạo bộ (vd trên điện thoại, đồng bộ về máy): thẻ nằm sai nhóm chuyển sang bộ cùng tên ở deck
   chứa của nhóm kia (chưa có thì tạo, tuỳ chọn chép từ bộ cùng tên), bộ hết thẻ thì xoá;
 - bộ tên kiểu cũ (`Mới JP N2-5 08:30`) đổi tên theo quy tắc trên (`JP_Mới_08:30`); các bộ cùng loại, nhiệm vụ, giờ là
-  một họ; bộ trong deck chứa kiểu cũ (`1 Từ, câu đơn`, `2 Câu ghép`, `漢字,語彙`) chuyển sang `漢字_語彙` / `長文`, bộ
-  thẻ kanji ngoài cùng vào `JP_KJ`; deck chứa kiểu cũ đã trống thì xoá;
+  một họ; bộ trong deck chứa kiểu cũ (`1 Từ, câu đơn`, `2 Câu ghép`, `漢字,語彙`, `長文`) chuyển sang `漢字_語彙` /
+  `単文_長文`, bộ thẻ kanji ngoài cùng vào `JP_KJ`; deck chứa kiểu cũ đã trống thì xoá;
 - bộ tạo trước khi có nhóm câu (thẳng trong deck_bo_loc) được chia vào 2 deck chứa.
 Thẻ không đổi lịch ôn; bộ tự đặt tên khác, deck ngoài deck_bo_loc không bị đụng. Hoàn tác: Edit > Undo.
 

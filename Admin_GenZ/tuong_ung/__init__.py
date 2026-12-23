@@ -18,10 +18,10 @@ Browser > Admin_GenZ > "Tạo bộ JP_KJ từ note đã chọn") -> bộ thẻ k
 Build xong thì chữ nhiều nét ra trước (so_net; lệnh tay: bánh răng của bộ thẻ lọc ở danh sách deck, hoặc nút "Xếp
 theo số nét" cạnh Rebuild / Empty ở màn hình của bộ).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
-Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "漢字_語彙" (từ, câu đơn;
-tag 漢字, 語彙) và "長文" (câu ghép; tag 長文; không có tag: đoán theo chữ), trong mỗi deck vẫn tách như ô tách; bộ thẻ
-kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<nhiệm vụ>_<giờ>, vd 漢字_語彙::JP_Mới_08:30,
-長文::VN+LS_Mới_08:30, JP_KJ::KJ_Mới_08:30. Gắn tag sau khi tạo, bộ tạo bằng bản trước: Admin_GenZ > Ôn tập >
+Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "漢字_語彙" (từ đơn; tag
+漢字) và "単文_長文" (câu đơn, câu dài; tag 単文, 長文; không có tag: phân loại theo chữ), trong mỗi deck vẫn tách như
+ô tách; bộ thẻ kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<nhiệm vụ>_<giờ>, vd
+漢字_語彙::JP_Mới_08:30, 単文_長文::VN+LS_Mới_08:30, JP_KJ::KJ_Mới_08:30. Gắn tag sau khi tạo, bộ tạo bằng bản trước: Admin_GenZ > Ôn tập >
 "Cập nhật nhóm câu của bộ thẻ lọc..." (hoặc nút trong hộp Xoá) đưa thẻ về đúng nhóm, bộ về đúng tên, đúng deck chứa.
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
 gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc. Mặt trước: pycmd("kjtu:j:<nid>", cb)
@@ -67,7 +67,7 @@ def _cau_hinh():
 def _doi_ten_cu(conf):
     """Config cũ: dòng "… không tag cấp" giờ tên "… khác"; bảng suspend đã bỏ;
     khoảng gợi ý của cách tính điểm cũ đổi sang khoảng mới (giữ tên file); thẻ VN_KJ đã bỏ; deck chứa nhóm câu mặc
-    định của các bản trước (nhom_cau.MAC_DINH_CU, vd "1 Từ, câu đơn", "漢字,語彙") đổi sang mặc định mới; ô tích "Loại"
+    định của các bản trước (nhom_cau.MAC_DINH_CU, vd "1 Từ, câu đơn", "漢字,語彙", "長文") đổi sang mặc định mới; ô tích "Loại"
     cũ của tab Tạo thẻ mới (moi_loai) nay là ô "Từ thẻ" (moi_goc): đúng một loại thì loại đó, không thì Mọi loại; tab
     Tìm theo điểm đã gộp vào Tìm tương ứng (hàng điểm, khoá tim_diem_…): bỏ các khoá diem_… của nó; ô Đã ôn / Bấm của
     bản trước đổi lại thành điều kiện (_hang_loc_sang_dk); khoá của bản trước khi gộp ba kiểu note từ (truong_ghep: ghép

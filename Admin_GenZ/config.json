@@ -44,7 +44,7 @@
         "deck_bo_loc": "Daily_JP::復習::Filter",
         "nhom_cau_deck": [
             "漢字_語彙",
-            "長文"
+            "単文_長文"
         ],
         "kanji_deck": "JP_KJ",
         "kanji_pick_deck": "JP_KJ-Pick",
@@ -55,13 +55,12 @@
             ]
         ],
         "tag_cau_don": [
-            "漢字",
-            "単文"
+            "漢字"
         ],
         "tag_cau_ghep": [
+            "単文",
             "長文"
         ],
-        "cau_ghep_chu": 20,
         "on_dieu_kien": "rated:1",
         "on_tach": [
             [

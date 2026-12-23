@@ -123,8 +123,8 @@ class HopThoaiXoaBoLoc(QDialog):
         nut_nhom = _nut("Cập nhật nhóm câu…", lambda: cap_nhat(self, xong=lambda: chung.con_song(self) and self._nap()))
         nut_nhom.setToolTip(
             "Đưa các bộ đã tạo về đúng quy tắc hiện tại, không phải xoá rồi tạo lại bộ:\n"
-            + (f"• sau khi gắn tag {', '.join(nc.tag_ghep) or '-'} (câu ghép) hoặc {', '.join(nc.tag_don) or '-'} "
-               f"(từ, câu đơn): thẻ nằm sai nhóm chuyển sang bộ cùng tên trong {nc.ten_deck(DON)} / "
+            + (f"• sau khi gắn tag {', '.join(nc.tag_don) or '-'} (từ đơn) hoặc {', '.join(nc.tag_ghep) or '-'} "
+               f"(câu đơn, câu dài): thẻ nằm sai nhóm chuyển sang bộ cùng tên trong {nc.ten_deck(DON)} / "
                f"{nc.ten_deck(GHEP)};\n" if nc.bat else "")
             + "• bộ tên kiểu cũ (Mới JP N2-5 08:30) đổi tên: JP_Mới_08:30"
             + (f";\n• bộ thẻ kanji vào {nc.ten_deck(KANJI)}." if nc.ten_deck(KANJI) else ".")

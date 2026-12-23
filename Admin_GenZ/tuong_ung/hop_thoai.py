@@ -10,7 +10,7 @@ Thẻ kanji (JP_KJ) thoả điều kiện ở tab Tìm tương ứng / Tìm + T�
 của nó (kanji.tu_cua_kanji), điểm của từ = điểm thẻ kanji nếu cao hơn: chỉ ôn thẻ kanji vẫn tìm được thẻ từ.
 2 tab đầu: ô tách bộ thẻ lọc (tab_the_moi.ChonTach) có cả lựa chọn kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ:
 thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn (kanji.KanjiKem) luôn là một bộ thẻ lọc riêng.
-Cả 3 tab: bộ thẻ từ chia tiếp theo nhóm câu (nhom_cau: từ, câu đơn / câu ghép), mỗi nhóm trong deck chứa của nó."""
+Cả 3 tab: bộ thẻ từ chia tiếp theo nhóm câu (nhom_cau: từ đơn / câu đơn, câu dài), mỗi nhóm trong deck chứa của nó."""
 
 import html
 import re
@@ -139,7 +139,7 @@ class HopThoaiTimThe(QDialog):
         self.luu_cau_hinh = luu_cau_hinh
         self.cac_loai = cac_loai(cau_hinh)
         self.kanji = cac_kanji(cau_hinh)  # JP_KJ
-        self.nhom_cau = NhomCau(cau_hinh)  # bộ thẻ từ chia theo nhóm câu (đơn / ghép)
+        self.nhom_cau = NhomCau(cau_hinh)  # bộ thẻ từ chia theo nhóm câu (từ / câu)
         self.kq = None  # {loại gốc: {loại đích: _KetQua}} của lần tìm gần nhất
         # lần tìm gần nhất: loại gốc đã chọn (hoặc _MOI_LOAI), các loại đích, câu điều kiện đã gộp,
         # các loại thực sự làm gốc (một loại, hoặc mọi loại khi tìm chéo)
@@ -761,8 +761,8 @@ class HopThoaiTimThe(QDialog):
 
     def _cap_nhat_bo_loc(self):
         """Nút tạo bộ thẻ lọc theo ô tách. Thẻ từ tách theo loại: như tab Tạo thẻ mới, nút "Tạo N bộ thẻ lọc…" (bấm là
-        tạo, _tao_tat_ca) và dòng tong_bo, vd "Sẽ lấy 438 thẻ + 209 thẻ JP_KJ (…) vào 8 bộ: đơn: JP 146, VN 146, LS 146
-        · ghép: … · JP-KJ_1 209, JP-KJ_2 209"; rê chuột: tên và số thẻ từng loại của từng bộ (_chu_thich), chữ kanji
+        tạo, _tao_tat_ca) và dòng tong_bo, vd "Sẽ lấy 438 thẻ + 209 thẻ JP_KJ (…) vào 8 bộ: từ: JP 146, VN 146, LS 146
+        · câu: … · JP-KJ_1 209, JP-KJ_2 209"; rê chuột: tên và số thẻ từng loại của từng bộ (_chu_thich), chữ kanji
         chưa có thẻ, ✎ KJ. Gộp 1 bộ: nút có menu (_dung_menu_bo_loc), không có dòng tổng."""
         nut, tach = self.nut_bo_loc, self.chon_tach.tach()
         nut.setMenu(None if tach else self.menu_bo_loc)
@@ -794,7 +794,7 @@ class HopThoaiTimThe(QDialog):
     def _dung_menu_bo_loc(self):
         """Menu khi thẻ từ gộp 1 bộ (ô tách chỉ có thể có | JP_KJ), theo đúng loại gốc / loại đích đang chọn: mọi tổ
         hợp lấy được từ chúng; mục nào có kèm thẻ kanji (bộ riêng) thì ghi thêm "| số thẻ kanji".
-        Chia nhóm câu (nhom_cau): mục ghi thêm số thẻ mỗi nhóm, vd "(40 thẻ: đơn 25, ghép 15 | 52 JP_KJ)".
+        Chia nhóm câu (nhom_cau): mục ghi thêm số thẻ mỗi nhóm, vd "(40 thẻ: từ 25, câu 15 | 52 JP_KJ)".
         Chữ luôn đủ, không "…"; rê chuột vào một mục: tên và số thẻ từng loại của các bộ sẽ tạo (_chu_thich)."""
         self._tim_neu_doi()
         menu = self.menu_bo_loc
@@ -873,7 +873,7 @@ class HopThoaiTimThe(QDialog):
 
     def _cac_bo(self, cids, loai_cua=None, kem_=None, nc_cua=None):
         """Các bộ thẻ lọc sẽ tạo từ các thẻ `cids`: [(cids của bộ, [(KanjiKem, [cid thẻ kanji])], [loại có trong bộ],
-        tên loại ở đầu tên bộ, nhóm câu)]. Thẻ từ chia theo nhóm câu (nhom_cau: đơn trước, rồi ghép; tắt = một nhóm
+        tên loại ở đầu tên bộ, nhóm câu)]. Thẻ từ chia theo nhóm câu (nhom_cau: từ trước, rồi câu; tắt = một nhóm
         None), trong mỗi nhóm: thẻ từ gộp 1 bộ; tách theo loại (ô tách có | giữa các loại từ): mỗi phần một bộ (bỏ
         phần rỗng). Tên loại: các loại có trong cả `cids` thuộc phần tách của bộ, vd "JP+VN" (JP_VN gốc + VN_JP tương
         ứng), "VN+LS": các nhóm câu cùng tên (nhom_cau.cap_nhat ghép thành một họ), kèm deck gom ở đầu (deck_gom, vd
@@ -901,7 +901,7 @@ class HopThoaiTimThe(QDialog):
         return kq + [([], [(k, t)], [], k.ngan, KANJI) for k, _, t, _ in kem_ if t]
 
     def _chu_nhom(self, cac_bo):
-        """Số thẻ mỗi nhóm câu trong các bộ thẻ từ (_cac_bo), vd ": đơn 25, ghép 15" (bỏ nhóm không có thẻ); không chia
+        """Số thẻ mỗi nhóm câu trong các bộ thẻ từ (_cac_bo), vd ": từ 25, câu 15" (bỏ nhóm không có thẻ); không chia
         nhóm: ""."""
         dem = Counter()
         for ns, _, _, _, nc in cac_bo:
@@ -911,8 +911,8 @@ class HopThoaiTimThe(QDialog):
 
     @staticmethod
     def _chu_bo(cac_bo, so):
-        """Số thẻ từng bộ sẽ tạo (_cac_bo) như dòng tổng tab Tạo thẻ mới, gom theo nhóm câu, vd "đơn: <b>JP 300</b>,
-        <b>VN+LS 900</b> · ghép: <b>JP 200</b>, <b>VN+LS 600</b> · <b>JP-KJ_1 541</b>, <b>JP-KJ_2 541</b>" (bộ thẻ
+        """Số thẻ từng bộ sẽ tạo (_cac_bo) như dòng tổng tab Tạo thẻ mới, gom theo nhóm câu, vd "từ: <b>JP 300</b>,
+        <b>VN+LS 900</b> · câu: <b>JP 200</b>, <b>VN+LS 600</b> · <b>JP-KJ_1 541</b>, <b>JP-KJ_2 541</b>" (bộ thẻ
         kanji rồi bộ đôi của nó; bỏ deck gom ở đầu); so: {cid: số thẻ vào bộ} (_so_the)."""
         gom = []  # [(nhóm câu, [chữ từng bộ])], các bộ liền nhau cùng nhóm câu
         for ns, kj, _, ten, nc in cac_bo:
@@ -946,7 +946,7 @@ class HopThoaiTimThe(QDialog):
 
     def _tao_bo_loc(self, cids):
         """Tạo các bộ thẻ lọc từ các thẻ `cids` (_cac_bo), mở lần lượt hộp tạo của từng bộ, vd
-        "漢字_語彙::JP+VN_Tìm_08:30", "長文::JP+VN_Tìm_08:30", "JP_KJ::JP-KJ_1_Tìm_08:30" (Build xong tự thêm bộ đôi
+        "漢字_語彙::JP+VN_Tìm_08:30", "単文_長文::JP+VN_Tìm_08:30", "JP_KJ::JP-KJ_1_Tìm_08:30" (Build xong tự thêm bộ đôi
         "JP_KJ::JP-KJ_2_Tìm_08:30")."""
         if mw.col is None or not cids:
             return

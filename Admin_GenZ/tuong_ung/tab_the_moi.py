@@ -999,7 +999,7 @@ class BangChon(QWidget):
         return bo + [(KANJI, [], [(k, t)], k.ngan) for k, _, t, _ in kj if t]
 
     def _chu_bo(self, bo):
-        """Số thẻ từng bộ (_bo), gom theo nhóm câu: "đơn: <b>JP 50</b>, <b>VN+LS 80</b> · ghép: <b>JP 20</b> ·
+        """Số thẻ từng bộ (_bo), gom theo nhóm câu: "từ: <b>JP 50</b>, <b>VN+LS 80</b> · câu: <b>JP 20</b> ·
         <b>JP-KJ_1 75</b>, <b>JP-KJ_2 75</b>" (bộ thẻ kanji: phần nhóm rỗng, rồi bộ đôi của nó; bỏ deck gom ở đầu)."""
         gom = []  # [(nhóm câu, [chữ từng bộ])], các bộ liền nhau cùng nhóm câu
         for nc, p, kj_bo, ten in bo:
@@ -1060,7 +1060,7 @@ class BangChon(QWidget):
             phan.append(chu)
         chia = ""
         if so_bo > 1 or any(b[0] in TEN_NGAN for b in bo):
-            # số thẻ từng bộ, vd "vào 6 bộ: đơn: JP 50, VN+LS 80 · ghép: JP 20, VN+LS 30 · JP-KJ_1 75, JP-KJ_2 75"
+            # số thẻ từng bộ, vd "vào 6 bộ: từ: JP 50, VN+LS 80 · câu: JP 20, VN+LS 30 · JP-KJ_1 75, JP-KJ_2 75"
             chia = f" vào {so_bo} bộ: " + self._chu_bo(bo)
         dich = self._dich_kem()
         # kèm thẻ tương ứng từ một loại gốc: ghi loại đó, vd "20 thẻ JP_VN + 38 thẻ tương ứng (VN_JP 20, JP_LS 18)"
@@ -1089,7 +1089,7 @@ class BangChon(QWidget):
         # "VN+LS_Mới_08:30", "JP-KJ_1_Mới_08:30" (Build xong tự thêm bộ đôi "JP-KJ_2_Mới_08:30"); JP_VN | VN_JP | JP_LS:
         # "JP_Mới_08:30", "VN+LS::VN_Mới_08:30", "VN+LS::LS_Mới_08:30" (deck_gom); bộ thẻ từ nằm trong
         # deck chứa nhóm câu của nó, bộ thẻ kanji trong deck chứa kanji, vd "漢字_語彙::JP_Mới_08:30",
-        # "長文::JP_Mới_08:30", "JP_KJ::JP-KJ_1_Mới_08:30"
+        # "単文_長文::JP_Mới_08:30", "JP_KJ::JP-KJ_1_Mới_08:30"
         kieu = self.dien_kj() if self.dien_kj else "khong"
         cids_tu = [cid for _, ds in lay for cid in ds]  # âm / Note_ của thẻ kanji: mọi thẻ từ sẽ lấy
         cac_bo = []
