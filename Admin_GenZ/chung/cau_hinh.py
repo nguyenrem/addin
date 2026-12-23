@@ -29,12 +29,6 @@ def ghi_cau_hinh(phan, c):
     mw.addonManager.writeConfig(ADDON, conf)
 
 
-def ghi_ca_config(conf):
-    """Lưu cả config Admin_GenZ ({phần: config}) rồi báo các phần như khi lưu ở Tools > Add-ons > Config."""
-    mw.addonManager.writeConfig(ADDON, conf)
-    _da_doi_config(conf)
-
-
 def thu_muc_rieng(phan):
     """Thư mục dữ liệu riêng của phần `phan` (Admin_GenZ/user_files/<phan>), tạo nếu chưa có."""
     d = os.path.join(mw.addonManager.addonsFolder(ADDON), "user_files", phan)

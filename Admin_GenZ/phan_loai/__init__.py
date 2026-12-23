@@ -7,19 +7,17 @@ Tự động:
   note thì chỉ báo, chạy tay.
 Tay (hỏi trước, Edit > Undo được): menu Admin_GenZ > Tạo thẻ > "Phân loại tag từ vựng..." (mọi note), Browser >
 Admin_GenZ > "Phân loại tag note đã chọn" (cả note đã có tag: sửa chữ xong muốn xét lại). Note nhập từ file
-(.apkg / .csv) không qua hook: dùng menu.
-Tách câu (tach_cau.py, hỏi trước, Edit > Undo được): Admin_GenZ > Tạo thẻ > "Tách câu (単文 / 長文) sang kiểu note câu..."
-chuyển note câu của kiểu note từ sang kieu_note_cau (chưa có thì tạo bằng bản sao), thêm kiểu đó vào config."""
+(.apkg / .csv) không qua hook: dùng menu."""
 
 import traceback
 
 from anki import hooks
 from aqt import gui_hooks, mw
 from aqt.operations import CollectionOp, QueryOp
-from aqt.utils import askUser, showInfo, showWarning, tooltip
+from aqt.utils import askUser, showWarning, tooltip
 
 from .. import chung
-from . import core, tach_cau
+from . import core
 
 PHAN = "phan_loai"
 TIEU_DE = "Phân loại tag từ vựng"
@@ -158,57 +156,6 @@ def _da_chon(browser):
     _chay(browser, nids)
 
 
-# ---- tách câu ----
-
-def _tach():
-    ch = _cau_hinh()
-    QueryOp(parent=mw, op=lambda col: tach_cau.ke_hoach(col, ch), success=lambda kh: _hoi_tach(kh, ch)).failure(
-        _loi).run_in_background()
-
-
-def _hoi_tach(kh, ch):
-    if kh is None:
-        showWarning(f"Không có kiểu note từ nào ({' / '.join(tach_cau.nguon(ch)) or 'trống'}; config phan_loai > "
-                    "kieu_note, trừ kieu_note_cau).", title=TIEU_DE)
-        return
-    moi, doi = tach_cau.sua_config(mw.addonManager.getConfig(chung.ADDON) or {}, tach_cau.nguon(ch), kh.dich)
-    nguon = " / ".join(tach_cau.nguon(ch))
-    if not kh.co_viec() and not doi:
-        tooltip(f"Không còn câu ({ch.cau_don} / {ch.cau_dai}) nào trong {nguon}; config đã có {kh.dich}.", period=6000)
-        return
-    dong = []
-    if kh.mau:
-        dong.append(f"Tạo kiểu note <b>{kh.dich}</b>: bản sao của {kh.mau} (cùng trường, loại thẻ, mẫu thẻ).")
-    for _, ten, nids in kh.theo_kieu:
-        dong.append(f"Chuyển <b>{len(nids)}</b> note {ch.cau_don} / {ch.cau_dai} từ {ten} sang {kh.dich}.")
-    if kh.theo_kieu:
-        dong.append(f"{kh.so_the} thẻ giữ nguyên lịch ôn, deck, tag.")
-    if doi:
-        dong.append("Config Admin_GenZ:<br>" + "<br>".join(f"&nbsp;&nbsp;{d}" for d in doi))
-    chu = "<br>".join(dong)
-    if kh.theo_kieu:
-        chu += ("<br><br><b>Đổi kiểu note = đổi cấu trúc bộ sưu tập.</b> Đồng bộ điện thoại lên trước khi chạy. Lần đồng "
-                "bộ sau, máy tính chọn <b>Upload to AnkiWeb</b> (tải lên), điện thoại chọn tải xuống.")
-    if not askUser(chu + ("<br><br>Edit > Undo được (trừ config). " if kh.co_viec() else "<br><br>") + "Làm ngay?",
-                   title=TIEU_DE, defaultno=True):
-        return
-
-    def xong(_=None):
-        if doi:
-            chung.ghi_ca_config(moi)
-        if kh.co_viec():
-            showInfo(f"Xong: {kh.so_note} note câu ở {kh.dich}" + (f" ({kh.so_the} thẻ)" if kh.so_the else "")
-                     + (". Nhớ đồng bộ một chiều: máy tính tải lên, điện thoại tải xuống." if kh.theo_kieu else "."),
-                     title=TIEU_DE)
-        else:
-            tooltip(f"Đã thêm {kh.dich} vào config.", period=5000)
-
-    if kh.co_viec():
-        CollectionOp(mw, lambda col: tach_cau.ap_dung(col, kh)).success(xong).failure(_loi).run_in_background()
-    else:
-        xong()
-
-
 def _mo_ho_so():
     global _dang_dong, _ch
     _dang_dong, _ch = False, None
@@ -226,5 +173,4 @@ gui_hooks.profile_did_open.append(_mo_ho_so)
 gui_hooks.profile_will_close.append(_dong_ho_so)
 chung.khi_doi_config(PHAN, _doi_config)
 chung.them_menu("tao_the", "Phân loại tag từ vựng (漢字 / 単文 / 長文)...", _tat_ca, thu_tu=15)
-chung.them_menu("tao_the", "Tách câu (単文 / 長文) sang kiểu note câu...", _tach, thu_tu=16)
 chung.them_browser("Phân loại tag note đã chọn (漢字 / 単文 / 長文)", _da_chon, thu_tu=15)
