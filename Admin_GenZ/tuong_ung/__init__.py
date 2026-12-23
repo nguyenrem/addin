@@ -34,8 +34,8 @@ Liên kết ngữ pháp (hop_lien_ket, ngu_phap): nối câu ví dụ với đi�
 của note ngữ pháp. Mở từ Browser > Admin_GenZ, màn ôn > chuột phải, menu Admin_GenZ > Ôn tập > "Liên kết
 ngữ pháp...".
 Từ liên quan trên thẻ JP_VN (tu_lien_quan): mỗi từ đơn, mỗi chữ kanji vài từ đơn khác có chữ đó (chọn như ★), ghi vào
-trường Tu_KJ; tự ghi khi bộ thẻ lọc có thẻ JP_VN đã Build (số từ: nút "◇ JP_VN" ở các tab; 0 = tắt), bộ đang có: menu
-Admin_GenZ > Ôn tập > "Từ liên quan cho thẻ JP_VN...", Browser: note đã chọn. Mẫu thẻ JP_VN bấm ô như thẻ JP_KJ.
+trường Tu_KJ; làm mới mỗi lần bộ thẻ lọc có thẻ JP_VN được Build / Rebuild trên máy tính (số từ: nút "◇ JP_VN" ở các
+tab; 0 = tắt), bộ đang có: menu Admin_GenZ > Ôn tập > "Từ liên quan cho thẻ JP_VN...", Browser: note đã chọn. Mẫu thẻ JP_VN bấm ô như thẻ JP_KJ.
 Tiếng ngắt giữa các âm Audio_JP / Audio_VN của thẻ kanji (tieng_ngat): menu Admin_GenZ > Ôn tập > "Tiếng ngắt giữa các
 từ (thẻ kanji)": im lặng hoặc một tiếng tinh.
 Config: phần "tuong_ung" (mặc định và giải thích từng khoá: config.json, config.md của Admin_GenZ).
@@ -48,6 +48,7 @@ from aqt.qt import QAction, qconnect
 
 from .. import chung
 from . import tieng_ngat
+from .tu_lien_quan import theo_doi_bo_loc
 
 PHAN = "tuong_ung"
 
@@ -376,3 +377,4 @@ gui_hooks.browser_menus_did_init.append(_browser_nut)
 gui_hooks.reviewer_will_show_context_menu.append(_on_chuot_phai)
 gui_hooks.deck_browser_will_show_options_menu.append(_menu_bo)
 gui_hooks.overview_will_render_bottom.append(_nut_duoi)
+theo_doi_bo_loc()  # Build / Rebuild bộ thẻ lọc: làm mới từ liên quan của thẻ JP_VN

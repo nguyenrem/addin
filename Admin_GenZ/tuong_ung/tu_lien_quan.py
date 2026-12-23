@@ -12,8 +12,9 @@ kj_uu_tien_he_thong / kj_uu_tien_co): từ đã học trước, thiếu thì th�
 đơn), không lấy chính từ đó (mọi note cùng chữ), không lặp một từ ở hai chữ. Số từ mỗi chữ: vn_lq_so (0 = tắt; nút
 "◇ JP_VN" ở các tab, NutSo).
 
-Khi ghi: bộ thẻ lọc add-on tạo vừa Build xong có thẻ JP_VN (dien_bo, gọi từ hop_thoai_chung._mo_hop_loc); menu
-Admin_GenZ > Ôn tập > "Từ liên quan cho thẻ JP_VN..." (mo: các bộ thẻ lọc đang có); Browser: note đã chọn (chay)."""
+Khi ghi: mỗi lần một bộ thẻ lọc được Build / Rebuild trên máy tính (hộp của Anki, nút Rebuild, các bộ add-on tạo, Cập
+nhật nhóm câu: theo_doi_bo_loc) thì làm mới từ liên quan của các từ đơn có thẻ JP_VN trong bộ đó; menu Admin_GenZ >
+Ôn tập > "Từ liên quan cho thẻ JP_VN..." (mo: các bộ thẻ lọc đang có); Browser: note đã chọn (chay)."""
 
 import html
 import re
@@ -34,6 +35,7 @@ from aqt.qt import (
     QPushButton,
     QSpinBox,
     Qt,
+    QTimer,
     QVBoxLayout,
     QWidgetAction,
     qconnect,
@@ -41,6 +43,7 @@ from aqt.qt import (
 from aqt.utils import tooltip
 
 from .. import chung
+from .hop_thoai_chung import _hop_loc_dang_mo
 from .kanji import KanjiKem, _lien_quan, _nhom_tu, cach_lien_quan, co_uu_tien, theo_tu, uu_tien_he_thong
 from .loai import kieu_tu, ord_loai
 from .nhom_cau import DON, NhomCau, _co_tag, _la_tu_don
@@ -296,7 +299,7 @@ def ghi(col, viec, ten):
 
 def chay(nids, parent=None, c=None, im=False, xong=None):
     """Tìm rồi ghi từ liên quan cho các note `nids` (chỉ từ đơn; chạy nền), báo bằng tooltip. im: không báo khi không
-    có từ đơn nào / số từ đang tắt (tự chạy sau khi tạo bộ thẻ lọc). xong(): gọi sau khi ghi xong."""
+    có từ đơn nào / số từ đang tắt (tự chạy sau khi Build / Rebuild bộ thẻ lọc). xong(): gọi sau khi ghi xong."""
     c = c if c is not None else chung.cau_hinh("tuong_ung")
     so = so_moi_chu(c)
     if mw.col is None or not nids:
@@ -308,7 +311,8 @@ def chay(nids, parent=None, c=None, im=False, xong=None):
     ten = ten_truong(c)
 
     def tinh(col):
-        return ke_hoach(col, KanjiKem(c), tu_don(col, c, list(nids)), so)
+        don = tu_don(col, c, list(nids))
+        return ke_hoach(col, KanjiKem(c), don, so) if don else KeHoach([], 0, 0, 0)
 
     def da_tinh(kh):
         cha = chung.song(parent)
@@ -337,17 +341,69 @@ def chay(nids, parent=None, c=None, im=False, xong=None):
         "Đang tìm từ liên quan cho thẻ JP_VN…").run_in_background()
 
 
-def dien_bo(did, parent=None):
-    """Sau khi bộ thẻ lọc `did` add-on tạo đã Build: ghi từ liên quan cho các từ đơn có thẻ JP_VN trong bộ (không có thì
-    thôi, không báo)."""
-    if mw.col is None or not did:
+_CHO = set()  # did các bộ thẻ lọc vừa Build / Rebuild, chờ làm mới từ liên quan
+_HEN = []  # QTimer chờ (một cái)
+
+
+def theo_doi_bo_loc():
+    """Bọc SchedulerBase.rebuild_filtered_deck / add_or_update_filtered_deck (mọi đường Build / Rebuild bộ thẻ lọc trên
+    máy tính đều qua hai hàm này): xong thì hẹn làm mới từ liên quan của bộ đó (_lam_moi). Gọi một lần khi nạp."""
+    from anki.scheduler.base import SchedulerBase
+
+    if getattr(SchedulerBase, "_vn_lq", False):
         return
+    rebuild, them = SchedulerBase.rebuild_filtered_deck, SchedulerBase.add_or_update_filtered_deck
+
+    def rebuild_moi(self, deck_id, *a, **k):
+        kq = rebuild(self, deck_id, *a, **k)
+        _bao_bo(deck_id)
+        return kq
+
+    def them_moi(self, deck, *a, **k):
+        kq = them(self, deck, *a, **k)
+        _bao_bo(getattr(kq, "id", 0))
+        return kq
+
+    SchedulerBase.rebuild_filtered_deck = rebuild_moi
+    SchedulerBase.add_or_update_filtered_deck = them_moi
+    SchedulerBase._vn_lq = True
+
+
+def _bao_bo(did):
+    """Bộ `did` vừa Build / Rebuild (có thể từ luồng nền): ghi vào chỗ chờ, hẹn trên luồng chính."""
+    if did:
+        _CHO.add(int(did))
+        mw.taskman.run_on_main(_hen)
+
+
+def _hen(ms=800):
+    if not _HEN:
+        t = QTimer(mw)
+        t.setSingleShot(True)
+        qconnect(t.timeout, _lam_moi)
+        _HEN.append(t)
+    _HEN[0].start(ms)
+
+
+def _lam_moi():
+    """Làm mới từ liên quan của các bộ đang chờ: đợi Anki rảnh (không còn thao tác nền, hộp bộ thẻ lọc đã đóng: tạo
+    nhiều bộ liền thì làm một lần cuối), rồi tính lại cho mọi từ đơn có thẻ JP_VN trong các bộ đó."""
+    if not _CHO:
+        return
+    if mw.col is None:
+        _CHO.clear()
+        return
+    if getattr(mw, "_background_op_count", 0) or _hop_loc_dang_mo():
+        _hen()
+        return
+    dids = list(_CHO)
+    _CHO.clear()
     c = chung.cau_hinh("tuong_ung")
     if not so_moi_chu(c):
         return
-    nids = note_jp_vn(mw.col, c, mw.col.find_cards(f"did:{did}"))
+    nids = [n for did in dids for n in note_jp_vn(mw.col, c, mw.col.find_cards(f"did:{did}"))]
     if nids:
-        chay(nids, parent, c, im=True)
+        chay(list(dict.fromkeys(nids)), None, c, im=True)
 
 
 class NutSo(QPushButton):
@@ -371,8 +427,8 @@ class NutSo(QPushButton):
         self.setToolTip(
             f"Thẻ JP_VN của từ đơn (tag {', '.join(NhomCau(c).tag_don) or '-'}): mỗi chữ kanji của từ thêm vài từ đơn "
             f"khác có chữ đó, ghi vào trường {ten_truong(c)}; mẫu thẻ JP_VN hiện thành ô ở cả hai mặt, bấm ô xem thẻ "
-            "gốc.\nGhi khi bộ thẻ lọc có thẻ JP_VN đã tạo (bấm Build); bộ đang có: Admin_GenZ > Ôn tập > Từ liên quan "
-            "cho thẻ JP_VN.\nChọn từ như ★ của thẻ kanji (cách chọn, phủ âm, ưu tiên VN_JP / JP_LS, cờ): từ đã học "
+            "gốc.\nLàm mới mỗi lần Build / Rebuild bộ thẻ lọc có thẻ JP_VN trên máy tính; bộ đang có: Admin_GenZ > Ôn "
+            "tập > Từ liên quan cho thẻ JP_VN.\nChọn từ như ★ của thẻ kanji (cách chọn, phủ âm, ưu tiên VN_JP / JP_LS, cờ): từ đã học "
             "trước, thiếu thì thêm từ chưa học; không lặp một từ ở hai chữ. 0 = tắt.")
         self._hien()
 
@@ -437,7 +493,7 @@ def mo(parent=None, c=None, luu=None):
     so.setPrefix("Số từ mỗi chữ: ")
     so.setValue(so_moi_chu(c) or SO)
     bo_cuc.addWidget(so)
-    tu_dong = QCheckBox("Tự ghi khi tạo bộ thẻ lọc (tắt = số từ 0)")
+    tu_dong = QCheckBox("Tự làm mới mỗi lần Build / Rebuild bộ thẻ lọc (tắt = số từ 0)")
     tu_dong.setChecked(bool(so_moi_chu(c)))
     bo_cuc.addWidget(tu_dong)
     nut = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)

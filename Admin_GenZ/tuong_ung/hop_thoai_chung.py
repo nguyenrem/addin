@@ -580,17 +580,12 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi=False, noi_
         def sau_xep():
             if khi_tao:
                 khi_tao()
-            if moi.get("did") and mw.col is not None:  # bộ có thẻ JP_VN của từ đơn: ghi từ liên quan (tu_lien_quan)
-                from .tu_lien_quan import dien_bo
-
-                dien_bo(moi["did"], noi_mo)
             if tiep:
                 tiep(True)
 
         # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X:
         # reject. Làm tiếp sau khi hộp đóng hẳn, để hộp kế tiếp mở được: bộ có thẻ kanji thì xếp theo số nét
-        # (config kj_xep_net), bộ JP-KJ_1 thì tạo bộ đôi theo thứ tự đã xếp, rồi khi_tao, từ liên quan của thẻ JP_VN
-        # (tu_lien_quan.dien_bo), tiep.
+        # (config kj_xep_net), bộ JP-KJ_1 thì tạo bộ đôi theo thứ tự đã xếp, rồi khi_tao, tiep.
         def da_tao():
             c = chung.cau_hinh("tuong_ung")
             did = moi.get("did") if mw.col is not None else None

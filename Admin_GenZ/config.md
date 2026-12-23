@@ -182,8 +182,10 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
   - chọn từ như nhóm liên quan `★` ở trên (`kj_lien_quan`, `kj_phu_am`, `kj_uu_tien_he_thong`, `kj_uu_tien_co`): từ
     đã học trước, thiếu thì thêm từ chưa học; không lấy chính từ đó (mọi note cùng chữ), không lặp một từ ở hai chữ,
     chỉ lấy note mang tag từ đơn;
-  - khi ghi: bộ thẻ lọc add-on tạo (cả 3 tab, bộ JP_KJ từ danh sách…) có thẻ JP_VN, ngay sau khi bấm Build (chỉ từ
-    đơn của bộ đó); bộ đang có: menu Admin_GenZ > Ôn tập > `Từ liên quan cho thẻ JP_VN...` (tích các bộ, bộ trong deck
+  - khi ghi: **mỗi lần Build / Rebuild** một bộ thẻ lọc có thẻ JP_VN trên máy tính (bộ add-on tạo ở cả 3 tab, hộp
+    bộ thẻ lọc của Anki, nút Rebuild, Cập nhật nhóm câu…) thì làm mới từ liên quan của các từ đơn trong bộ đó (tạo
+    nhiều bộ liền: làm một lần, sau bộ cuối). Rebuild trên AnkiDroid không làm mới (Rebuild lại trên máy tính, hoặc
+    dùng menu). Bộ đang có: menu Admin_GenZ > Ôn tập > `Từ liên quan cho thẻ JP_VN...` (tích các bộ, bộ trong deck
     chứa từ đơn tích sẵn); Browser > Admin_GenZ > `Từ liên quan cho thẻ JP_VN (note đã chọn)`. Mỗi lần ghi làm trống
     trường rồi ghi mới, một bước hoàn tác;
   - dạng trường: mỗi chữ `<div class="vn-kj" data-chu="生">` + khối `<div class="kj-tu">` như Note_ thẻ kanji (mỗi
