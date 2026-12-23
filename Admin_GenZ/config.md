@@ -277,6 +277,10 @@ suspend / bury; phần không có thẻ thì không tạo bộ). Muốn chỉ th
 **moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`.
 
 **moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
+
+**moi_uu_tien** (ô "聴解 / Video lên trước", mặc định bật), **moi_uu_tien_tag** (mặc định `["聴解", "Video"]`; trống: ẩn
+ô): thẻ của câu mang một trong các tag đó được chọn trước (theo **moi_thu_tu** trong từng phần), chưa đủ số thẻ mới lấy
+câu khác.
 Áp dụng chung cho mọi loại đang tích của một nhóm (vd ngẫu nhiên: xáo chung thẻ JP_VN, VN_JP, JP_LS của nhóm).
 
 **moi_goc**, **moi_kem**: hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" của tab "Tạo thẻ mới", như tab Tìm tương

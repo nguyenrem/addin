@@ -111,6 +111,8 @@
         },
         "moi_dieu_kien": "is:new",
         "moi_thu_tu": "due",
+        "moi_uu_tien": true,
+        "moi_uu_tien_tag": ["聴解", "Video"],
         "moi_goc": "",
         "moi_kem": [],
         "moi_dong": [
