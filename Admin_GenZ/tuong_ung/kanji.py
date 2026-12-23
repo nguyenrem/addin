@@ -54,6 +54,8 @@ from aqt.operations import CollectionOp
 from aqt.utils import tooltip
 
 from .. import chung
+from ..chung.truong import vi_tri as vi_tri_truong
+from ..chung.truong import vi_tri_nguon
 from .hop_thoai_chung import KJ_1, cac_loai
 from .loai import dk_he_thong, kieu_tu, loai_cua_the
 from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
@@ -160,11 +162,7 @@ def chu_kanji(noi_dung):
 
 def _vi_tri(mid, ten):
     """Vị trí trường `ten` (không phân biệt hoa thường) trong kiểu note `mid`; None nếu không có."""
-    kieu = mw.col.models.get(mid)
-    if not kieu or not ten:
-        return None
-    ten = ten.casefold()
-    return next((i for i, f in enumerate(kieu["flds"]) if f["name"].casefold() == ten), None)
+    return vi_tri_truong(mw.col.models.get(mid), ten)
 
 
 def _doc_am_thanh(nids, cac_ten):
@@ -311,7 +309,8 @@ class KanjiKem:
                 self._the.setdefault(chu_note[nid], []).append(cid)
 
     def _doc_tu(self, nids):
-        """Đọc (và nhớ) các chữ kanji trong trường từ (truong_tu; kiểu note không có thì trường sắp xếp)."""
+        """Đọc (và nhớ) các chữ kanji trong trường từ (truong_tu; kiểu note không có thì trường sắp xếp, chung.truong) và
+        cách đọc (furigana của truong_doc_tu; kiểu note không có thì của trường từ, vd V-辞 của Japanese_VB: 会[あ]う)."""
         can = [n for n in nids if n not in self._chu_cua]
         if not can:
             return
@@ -320,7 +319,10 @@ class KanjiKem:
             f"select id, mid, flds, sfld from notes where id in {ids2str(can)}"
         ):
             if mid not in vi_tri:
-                vi_tri[mid] = (_vi_tri(mid, self.truong_tu), _vi_tri(mid, self.truong_doc_tu))
+                kieu = mw.col.models.get(mid)
+                i = (vi_tri_nguon(kieu, self.truong_tu) or [None])[0]
+                i_doc = vi_tri_truong(kieu, self.truong_doc_tu)
+                vi_tri[mid] = (i, i if i_doc is None else i_doc)
             cac, (i, i_doc) = flds.split("\x1f"), vi_tri[mid]
             tu = cac[i] if i is not None and i < len(cac) else str(sfld)
             self._chu_cua[nid] = chu_kanji(tu)

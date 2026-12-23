@@ -40,6 +40,9 @@ class Kieu:
     def luu_tuy_chon(self, **tuy_chon):
         tien_ich.luu_tuy_chon(self.phan, **tuy_chon)
 
+    def cac_nguon(self, note, cfg):
+        return tien_ich.cac_nguon(note, cfg["truong_nguon"])
+
     def lay_nguon(self, note, cfg):
         return tien_ich.lay_nguon(note, cfg["truong_nguon"])
 

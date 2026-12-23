@@ -1,7 +1,8 @@
 """Admin_GenZ > Tạo thẻ > "Sinh thẻ...": thêm thẻ JP_VN / VN_JP / JP_LS còn thiếu của mỗi note từ, kèm note thẻ
 kanji (JP_KJ) cho chữ kanji chưa có thẻ.
 Browser: nút "Sinh thẻ" trên thanh menu (trước Help) và chuột phải > "Sinh thẻ cho note đã chọn": như trên nhưng chỉ
-các note đang chọn, chữ kanji của các note đó (chưa chọn gì: cả bộ sưu tập).
+các note đang chọn, chữ kanji của mọi note đó, kiểu note nào cũng được (vd Japanese_VB; chưa chọn gì: cả bộ sưu
+tập, chữ kanji chỉ của note từ).
 
 Một note từ (kiểu kieu_note_tu, mặc định Japanese_JP-VN; loai.py) là một câu, ba loại thẻ. Note cần sinh:
 - note trong hệ thống (trường VN_JP / JP_LS có dữ liệu) còn thiếu thẻ loại nào;
@@ -12,13 +13,15 @@ các note đủ loại đang xếp: thẻ có sẵn của note ở deck nào th�
 loại có thẻ cùng loại, cùng deck với nó (vd JP_VN ở N2-N3 -> VN_JP vào N2-N3, JP_LS vào Japanese_LS); không có note
 nào như thế thì deck nhiều thẻ nhất của loại đó.
 Không sinh, chỉ báo (bấm để xem trong Browser): note kiểu khác mang tag loại (import vào kiểu note từ thì sinh được).
-Chữ kanji trong trường từ (truong_tu) của các note đó chưa có note thẻ kanji: thêm bằng add-on Thẻ kanji
+Chữ kanji trong trường từ (truong_tu; kiểu note không có thì trường sắp xếp, chung.truong, vd V-辞 của
+Japanese_VB) của các note đó chưa có note thẻ kanji: thêm bằng add-on Thẻ kanji
 (kanji.them.ghi: Japan = chữ, Expression, tag, deck theo config của add-on đó), Expression đề xuất theo âm
 KANJIDIC2, sửa được trong bảng. Tất cả một bước hoàn tác "Sinh thẻ". Không có gì để làm thì chỉ báo, không mở hộp.
 Import: import vào kiểu note từ, gắn tag JP_VN, rồi bấm Sinh thẻ.
 """
 
 import html
+import re
 from collections import Counter
 from typing import NamedTuple
 
@@ -46,6 +49,7 @@ from aqt.theme import theme_manager
 from aqt.utils import restoreGeom, saveGeom, tooltip
 
 from .. import chung
+from ..chung.truong import vi_tri_nguon
 from .hop_thoai_chung import cac_loai, chu_thuan, cot_keo_duoc, du_ba_nut, luu_cot, mo_browser
 from .kanji import KanjiKem, addon_the_kanji
 from .loai import TRUONG_DK, dk_he_thong, kieu_tu, ord_loai
@@ -54,6 +58,7 @@ TEN_HOAN_TAC = "Sinh thẻ"
 _TEN_KICH_THUOC = "tim_vn_jp_tuong_ung_sinh_the"
 _LOI_ADDON_KJ = "Phần Thẻ kanji (Admin_GenZ/kanji) không nạp được: không thêm được note thẻ kanji."
 _DO = QColor("#e53935")  # chữ đỏ như tab Nghe
+_RE_FURI = re.compile(r"\[[^\]]*\]")  # furigana 会[あ]う
 
 
 class Them(NamedTuple):
@@ -89,6 +94,7 @@ class KeHoach(NamedTuple):
     khac_kieu: list  # [nid] note kiểu khác mang tag loại
     loi: str = ""  # lỗi chung (vd chưa có kiểu note từ): không sinh được gì
     chon: int = 0  # số note đã chọn trong Browser; 0 = cả bộ sưu tập
+    so_chu: int = 0  # số chữ kanji khác nhau trong các note đã xét (có thẻ hay chưa)
 
     def co_viec(self):
         """Có gì để sinh hoặc để báo (mở hộp) không."""
@@ -96,10 +102,11 @@ class KeHoach(NamedTuple):
 
 
 def _chu(col, c, nid):
-    """Trường từ (truong_tu, kiểu note không có thì trường đầu) của note, chữ thuần."""
+    """Trường từ của note (truong_tu; kiểu note không có thì trường sắp xếp, chung.truong), chữ thuần, bỏ furigana
+    (vd V-辞 của Japanese_VB: 会[あ]う -> 会う)."""
     note = col.get_note(nid)
-    ten = c.get("truong_tu") or ""
-    return chu_thuan(note[ten] if ten in note else note.fields[0])
+    i = (vi_tri_nguon(note.note_type(), c.get("truong_tu") or "") or [0])[0]
+    return chu_thuan(_RE_FURI.sub("", note.fields[i]))
 
 
 def la_tag_loai(tag, loai):
@@ -138,29 +145,31 @@ def _deck_cau_du(the, loai):
 
 
 def _kanji_moi(col, c, nids):
-    """([ChuKanji], lỗi): chữ kanji trong trường từ của các note `nids` chưa có note thẻ kanji (trừ chữ bo_qua của
-    add-on Thẻ kanji), theo thứ tự xuất hiện."""
+    """([ChuKanji], lỗi, số chữ kanji khác nhau trong các note): chữ kanji trong trường từ của các note `nids`
+    (KanjiKem: truong_tu, kiểu note không có thì trường sắp xếp; bỏ note kanji) chưa có note thẻ kanji (trừ chữ bo_qua
+    của add-on Thẻ kanji), theo thứ tự xuất hiện."""
     goi, them = addon_the_kanji(), addon_the_kanji("them")
     if goi is None or them is None:
-        return [], _LOI_ADDON_KJ
+        return [], _LOI_ADDON_KJ, 0
     k = KanjiKem(c)
     if not k.co():  # config tag_jp_kj trống: không dùng thẻ kanji
-        return [], ""
+        return [], "", 0
     cfg = goi.cau_hinh()
     cac = them.doc_loai(col, cfg)
     if not any(not l.loi for l in cac):
         chi_tiet = "; ".join(f"{l.ten}: {l.loi}" for l in cac) or "chưa có kiểu note nào (loai)"
-        return [], f"Config add-on Thẻ kanji: {chi_tiet}: không thêm được note thẻ kanji."
-    _chu_kj, _the, thieu = k.kem_note(nids)
+        return [], f"Config add-on Thẻ kanji: {chi_tiet}: không thêm được note thẻ kanji.", 0
+    nids = [n for n in nids if k.la_note_kanji(n) is None]  # note kanji (chọn trong Browser): chữ của nó đã có note
+    chu, _the, thieu = k.kem_note(nids)
     bo = them.chu_bo_qua(cfg)
     cau = {ch: [] for ch in thieu if ch not in bo}
     if not cau:
-        return [], ""
+        return [], "", len(chu)
     for n in nids:
         for ch in k.chu_cua(n):
             if ch in cau:
                 cau[ch].append(n)
-    return [ChuKanji(ch, them.expression_chu(ch), ns, _chu(col, c, ns[0])) for ch, ns in cau.items()], ""
+    return [ChuKanji(ch, them.expression_chu(ch), ns, _chu(col, c, ns[0])) for ch, ns in cau.items()], "", len(chu)
 
 
 def _doc(col, c, loai):
@@ -240,9 +249,10 @@ def ke_hoach(col, c, chon=None):
         bo_t = tag.get(n, []) if n in he or any(not th.loi and ord_[th.tag] for th in them) else []
         if them or bo_t:
             cau.append(Cau(n, co, them, _chu(col, c, n), bo_t))
-    nids_kj = sorted(xet, reverse=True)
-    kanji, kanji_loi = _kanji_moi(col, c, nids_kj) if nids_kj else ([], "")
-    return KeHoach(loai, len(xet), cau, kanji, kanji_loi, khac, "", len(chon) if chon is not None else 0)
+    # chữ kanji: của các note từ đã xét; chọn trong Browser: của mọi note đã chọn, kiểu nào cũng được (vd Japanese_VB)
+    nids_kj = sorted(xet if chon is None else chon, reverse=True)
+    kanji, kanji_loi, so_chu = _kanji_moi(col, c, nids_kj) if nids_kj else ([], "", 0)
+    return KeHoach(loai, len(xet), cau, kanji, kanji_loi, khac, "", len(chon) if chon is not None else 0, so_chu)
 
 
 class KetQua(NamedTuple):
@@ -330,13 +340,13 @@ def _hien(c, kh, parent=None):
         tooltip(html.escape(kh.loi), period=6000, parent=parent)
         return
     if not kh.co_viec():
-        if kh.chon and not kh.so_cau:  # note mang tag loại nào cũng là note cần sinh hoặc một cảnh báo (có việc)
-            tooltip(f"{kh.chon} note đã chọn không có note từ nào (trong hệ thống, hay mang tag "
-                    f"{', '.join(kh.loai)}).", period=4000, parent=parent)
-            return
-        chu = f"Đủ cả: {kh.so_cau} note từ{' đã chọn' if kh.chon else ''} đều có thẻ {', '.join(kh.loai)}"
-        tooltip(chu + (f".<br>{kh.kanji_loi}" if kh.kanji_loi else "; chữ kanji đều có thẻ."), period=4000,
-                parent=parent)
+        if kh.so_cau:
+            chu = f"Đủ cả: {kh.so_cau} note từ{' đã chọn' if kh.chon else ''} đều có thẻ {', '.join(kh.loai)}"
+        else:  # note mang tag loại nào cũng là note cần sinh hoặc một cảnh báo (có việc)
+            chu = (f"{kh.chon} note đã chọn không có" if kh.chon else "Không có") + \
+                f" note từ nào (trong hệ thống, hay mang tag {', '.join(kh.loai)})"
+        kj = kh.kanji_loi or (f"{kh.so_chu} chữ kanji đều có thẻ." if kh.so_chu else "Không có chữ kanji nào.")
+        tooltip(f"{html.escape(chu)}.<br>{html.escape(kj)}", period=4000, parent=parent)
         return
     HopThoaiSinhThe(parent, c, kh).exec()
 
@@ -413,7 +423,9 @@ class HopThoaiSinhThe(QDialog):
         if kh.kanji:
             kj = (c.get("tag_jp_kj") or "").strip()
             nhan = QLabel(
-                f"<b>{len(kh.kanji)}</b> chữ kanji chưa có thẻ {html.escape(kj)}: thêm note bằng add-on Thẻ kanji"
+                f"<b>{len(kh.kanji)}</b> chữ kanji chưa có thẻ {html.escape(kj)}"
+                + (" (của mọi note đã chọn, kiểu note nào cũng được)" if kh.chon else "")
+                + ": thêm note bằng add-on Thẻ kanji"
                 " (deck, tag theo config của add-on đó). Nháy đúp ô Expression để sửa."
             )
             nhan.setWordWrap(True)
@@ -443,7 +455,7 @@ class HopThoaiSinhThe(QDialog):
             canh.append(f'<a href="khac_kieu">{len(kh.khac_kieu)} note kiểu khác mang tag loại</a>: import lại vào kiểu'
                         f" {html.escape(kieu_tu(c))} để sinh thẻ")
         if not kh.cau:
-            canh.insert(0, f"Mọi note từ đã đủ {html.escape(loai)}")
+            canh.insert(0, f"Mọi note từ đã đủ {html.escape(loai)}" if kh.so_cau else "Không có note từ nào")
         for chu in (("Không sinh thẻ cho: " if kh.cau else "") + "; ".join(canh) + "." if canh else "",
                     html.escape(kh.kanji_loi)):
             if chu:

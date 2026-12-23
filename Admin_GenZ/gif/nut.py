@@ -77,7 +77,8 @@ _JS_HIEN = r"""
 def _goi_y(xl):
     cfg = xl.cau_hinh()
     return (
-        f"Mở cửa sổ tạo GIF nét chữ cho {xl.TU} trong {' / '.join(cfg['truong_nguon'])} rồi điền {xl.ten_dich(cfg)}. "
+        f"Mở cửa sổ tạo GIF nét chữ cho {xl.TU} trong {' / '.join(cfg['truong_nguon'])} (kiểu note không có: trường "
+        f"sắp xếp) rồi điền {xl.ten_dich(cfg)}. "
         f"Chọn nhiều note: Browser > Admin_GenZ > GIF nét chữ ({cfg['phim_tat'] or 'chuột phải'})"
     )
 
