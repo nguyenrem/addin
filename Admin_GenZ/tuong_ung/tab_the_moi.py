@@ -71,7 +71,7 @@ from .dan_kanji import DanKanji
 from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
 from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, uu_tien_he_thong, xem_truoc
 from .loai import the_cung_cau, thoat, tim_cac_loai, tim_loai
-from .nhom_cau import KANJI, TEN_NGAN, NhomCau
+from .nhom_cau import KANJI, NhomCau
 from .tu_lien_quan import NutSo
 from .xoa_bo_loc import mo_xoa_bo_loc
 
@@ -536,7 +536,7 @@ def xep_the(cids, thu_tu):
     return mw.col.db.list(f"select id from cards where id in {ids2str(cids)} order by type, due, ord, id")
 
 
-UU_TIEN_TAG = ["聴解", "Video"]  # mặc định moi_uu_tien_tag
+UU_TIEN_TAG = ["聴解", "Video"]  # mặc định <TIEN_TO>_uu_tien_tag (tab Câu: cau_uu_tien_tag)
 
 
 def uu_tien(cids, tags):
@@ -1027,9 +1027,13 @@ class BangChon(QWidget):
             else:
                 gom.append((nc, chu))
         return " · ".join(
-            (f"{TEN_NGAN[nc]}: " if nc in TEN_NGAN else "") + ", ".join(f"<b>{html.escape(c)}</b>" for c in ds)
+            (f"{self._ten_nhom(nc)}: " if self._ten_nhom(nc) else "") + ", ".join(f"<b>{html.escape(c)}</b>" for c in ds)
             for nc, ds in gom
         )
+
+    def _ten_nhom(self, nc):
+        """Tên nhóm câu trong dòng tổng (nhom_cau.ten_ngan), vd "câu", "単文"; "" = không ghi."""
+        return self.nhom_cau.ten_ngan(nc) if self.nhom_cau is not None and nc is not None else ""
 
     def _ten_loai_bo(self, phan, loai_cua):
         """Tên ngắn các loại có thẻ trong một bộ, vd "VN+LS"."""
@@ -1074,7 +1078,7 @@ class BangChon(QWidget):
                 chu += f" <span style='color:red'>(thiếu {muon - len(ds)})</span>"
             phan.append(chu)
         chia = ""
-        if so_bo > 1 or any(b[0] in TEN_NGAN for b in bo):
+        if so_bo > 1 or any(self._ten_nhom(b[0]) for b in bo):
             # số thẻ từng bộ, vd "vào 6 bộ: từ: JP 50, VN+LS 80 · câu: JP 20, VN+LS 30 · JP-KJ_1 75, JP-KJ_2 75"
             chia = f" vào {so_bo} bộ: " + self._chu_bo(bo)
         dich = self._dich_kem()
@@ -1140,23 +1144,44 @@ class BangChon(QWidget):
 
 
 class TabTheMoi(QWidget):
+    """Tab Tạo thẻ mới: thẻ của note từ (không mang tag câu tag_cau_ghep, vd 単文 / 長文; câu: tab Câu, tab_cau).
+    Lớp con đổi các thuộc tính lớp: TIEN_TO (đầu khoá config, vd moi_so_luong), VIEC (nhiệm vụ trong tên bộ),
+    UU_TIEN (ô "… lên trước", khoá <TIEN_TO>_uu_tien_tag), CO_DAN (khung Bộ JP_KJ từ danh sách), _nhom_cau, _loc."""
+
+    TIEN_TO = "moi"
+    VIEC = "Mới"
+    UU_TIEN = False
+    CO_DAN = True
+
     def __init__(self, cau_hinh, luu_cau_hinh, parent=None):
         super().__init__(parent)
         self.c = cau_hinh
         self.luu_cau_hinh = luu_cau_hinh
         self.loai = cac_loai(cau_hinh)
-        self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]
+        self.dong = [(khoa, tim) for khoa, tim in cau_hinh["moi_dong"]]  # các dòng (cấp) chung mọi lớp con
         self.ghep = TheTuongUng(cau_hinh)  # ô kèm thẻ tương ứng
         self.nhom = NhomTheoCap(cau_hinh)  # dòng của thẻ JP_LS
         self.kanji = cac_kanji(cau_hinh)
-        self.nhom_cau = NhomCau(cau_hinh)
+        self.nhom_cau = self._nhom_cau(cau_hinh)
         self._dung_giao_dien()
+
+    def _k(self, ten):
+        """Khoá config của tab, vd _k("so_luong") = "moi_so_luong"."""
+        return f"{self.TIEN_TO}_{ten}"
+
+    def _nhom_cau(self, c):
+        return NhomCau(c)
+
+    def _loc(self):
+        """Câu tìm thêm cho mọi ô: tab này không lấy thẻ của note mang tag câu (tag_cau_ghep)."""
+        tags = self.nhom_cau.tag_ghep
+        return "-(" + " OR ".join(f'"tag:{thoat(t)}"' for t in tags) + ")" if tags else ""
 
     # ---------- giao diện ----------
 
     def _dung_giao_dien(self):
         c = self.c
-        dk = c["moi_dieu_kien"]
+        dk = c.get(self._k("dieu_kien"), "is:new")
         self.chon_dk = QComboBox()
         self.chon_dk.addItems([ten for ten, _ in DIEU_KIEN_SAN] + [_TU_GO])
         san = [d for _, d in DIEU_KIEN_SAN]
@@ -1171,30 +1196,31 @@ class TabTheMoi(QWidget):
         self.chon_thu_tu = QComboBox()
         self.chon_thu_tu.addItems([ten for ten, _ in THU_TU])
         khoa = [k for _, k in THU_TU]
-        self.chon_thu_tu.setCurrentIndex(khoa.index(c["moi_thu_tu"]) if c["moi_thu_tu"] in khoa else 0)
+        thu_tu = c.get(self._k("thu_tu"), "due")
+        self.chon_thu_tu.setCurrentIndex(khoa.index(thu_tu) if thu_tu in khoa else 0)
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
-        # thẻ câu nghe / có video lên trước (moi_uu_tien_tag; danh sách trống: ẩn ô)
-        self.tag_uu_tien = [t for t in c.get("moi_uu_tien_tag", UU_TIEN_TAG) or [] if t]
+        # thẻ mang tag ưu tiên lên trước (UU_TIEN; <TIEN_TO>_uu_tien_tag, vd 聴解 / Video; danh sách trống: ẩn ô)
+        self.tag_uu_tien = [t for t in c.get(self._k("uu_tien_tag"), UU_TIEN_TAG) or [] if t] if self.UU_TIEN else []
         self.chon_uu_tien = QCheckBox(" / ".join(self.tag_uu_tien) + " lên trước")
         self.chon_uu_tien.setToolTip(
             "Thẻ của câu mang tag " + ", ".join(self.tag_uu_tien) + " được chọn trước (theo thứ tự đã chọn), "
             "chưa đủ số thẻ mới lấy câu khác"
         )
-        self.chon_uu_tien.setChecked(bool(c.get("moi_uu_tien", True)))
+        self.chon_uu_tien.setChecked(bool(c.get(self._k("uu_tien"), True)))
         if not self.tag_uu_tien:
             self.chon_uu_tien.hide()  # chưa có cha: setVisible(True) sẽ mở thành cửa sổ riêng
         qconnect(self.chon_uu_tien.toggled, lambda _b: self.dem())
 
         # "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …", như tab Tìm tương ứng
-        self.chon_goc = ChonGoc(self.loai, c.get("moi_goc"), c.get("moi_kem"))
+        self.chon_goc = ChonGoc(self.loai, c.get(self._k("goc")), c.get(self._k("kem")))
         qconnect(self.chon_goc.doi_goc, self._doi_goc)
         qconnect(self.chon_goc.doi_kem, self._doi_kem)
 
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji (một bộ riêng); nằm ngay sau nút tạo
-        self.chon_tach = ChonTach(self.loai, c.get("moi_tach"), self.kanji, nhom_cau=self.nhom_cau, kj_theo_dk=True)
+        self.chon_tach = ChonTach(self.loai, c.get(self._k("tach")), self.kanji, nhom_cau=self.nhom_cau, kj_theo_dk=True)
         qconnect(self.chon_tach.activated, self._doi_tach)
         # điền Expression / Note_ của thẻ kanji theo từ khi tạo bộ; cạnh ô tách
-        self.chon_dien = ChonDienKJ(c.get("moi_dien_kj"), LienQuan(c, self.luu_cau_hinh))
+        self.chon_dien = ChonDienKJ(c.get(self._k("dien_kj")), LienQuan(c, self.luu_cau_hinh))
         self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
         qconnect(self.chon_dien.activated, self._doi_dien)
 
@@ -1214,9 +1240,10 @@ class TabTheMoi(QWidget):
         hang_thu_tu.addStretch()
 
         self.bang_thuong = BangChon(
-            c["moi_so_luong"], self.dong, self.loai, self._tim_thuong, self._xep, self.luu, "Mới",
-            lay_het=c.get("moi_lay_het"), tach=self.chon_tach.tach, kanji=self._kanji, dien_kj=self.chon_dien.kieu,
-            nhom_cau=self.nhom_cau, kem=self.ghep, loai_kem=self.chon_goc.kem, dk_kanji=lambda: self._dk_dem,
+            c.get(self._k("so_luong"), {}), self.dong, self.loai, self._tim_thuong, self._xep, self.luu, self.VIEC,
+            lay_het=c.get(self._k("lay_het")), khoa_cot=f"chon_{self.TIEN_TO}_gop", tach=self.chon_tach.tach,
+            kanji=self._kanji, dien_kj=self.chon_dien.kieu, nhom_cau=self.nhom_cau, kem=self.ghep,
+            loai_kem=self.chon_goc.kem, dk_kanji=lambda: self._dk_dem,
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
@@ -1225,15 +1252,16 @@ class TabTheMoi(QWidget):
         self.bang_thuong.dat_loai(self.chon_goc.hien())
         # bộ JP_KJ từ danh sách dán vào: ✎ KJ theo ô của tab (kể cả khi ô đó tắt vì ô tách không kèm thẻ kanji)
         self.dan = DanKanji(c, self.kanji, lambda: self.chon_dien.currentData() if self.chon_dien.co_tach else "khong",
-                            self.nhom_cau, dieu_kien=lambda: self._dk_dem)
-        for ham in (self.bang_thuong._cap_nhat_tong, self.dan.cap_nhat):
+                            self.nhom_cau, dieu_kien=lambda: self._dk_dem) if self.CO_DAN else None
+        for ham in (self.bang_thuong._cap_nhat_tong, *([self.dan.cap_nhat] if self.dan else [])):
             self.chon_dien.hoc_nhieu.khi_doi(ham)
 
         bo_cuc = QVBoxLayout(self)
         bo_cuc.addLayout(hang_dk)
         bo_cuc.addLayout(hang_thu_tu)
         bo_cuc.addWidget(self.bang_thuong, 1)
-        bo_cuc.addWidget(self.dan)
+        if self.dan:
+            bo_cuc.addWidget(self.dan)
 
     def _doi_dieu_kien(self, i):
         if i < len(DIEU_KIEN_SAN):
@@ -1257,7 +1285,8 @@ class TabTheMoi(QWidget):
 
     def _doi_dien(self, _i):
         self.bang_thuong._cap_nhat_tong()
-        self.dan.cap_nhat()
+        if self.dan:
+            self.dan.cap_nhat()
         self.luu()
 
     def _kanji(self):
@@ -1274,7 +1303,7 @@ class TabTheMoi(QWidget):
     def _tim_thuong(self, tim_dong, loai):
         dk = self.o_dk.text().strip()
         return (
-            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai, self.c)} -is:suspended -is:buried"
+            f"{self.nhom.dieu_kien(tim_dong, loai)} {loc_loai(loai, self.c)} {self._loc()} -is:suspended -is:buried"
             + (f" ({dk})" if dk else "")
         )
 
@@ -1292,19 +1321,22 @@ class TabTheMoi(QWidget):
         for k in self.kanji:
             k.lam_moi()
         self._dk_dem = self.o_dk.text().strip()  # thẻ kanji kèm theo cũng phải thoả điều kiện lúc đếm, như thẻ từ
-        self.dan.lam_moi()
-        self.dan.cap_nhat()
+        if self.dan:
+            self.dan.lam_moi()
+            self.dan.cap_nhat()
         if self.bang_thuong.dem():
             self.luu()
 
     def luu(self):
-        self.c["moi_dieu_kien"] = self.o_dk.text().strip()
-        self.c["moi_thu_tu"] = THU_TU[self.chon_thu_tu.currentIndex()][1]
-        self.c["moi_uu_tien"] = self.chon_uu_tien.isChecked()
-        self.c["moi_goc"] = self.chon_goc.goc()
-        self.c["moi_kem"] = self.chon_goc.kem()
-        self.c["moi_so_luong"] = self.bang_thuong.so_luong()
-        self.c["moi_lay_het"] = self.bang_thuong.lay_het_luu()
-        self.c["moi_tach"] = self.chon_tach.luu()
-        self.c["moi_dien_kj"] = self.chon_dien.luu()
+        k = self._k
+        self.c[k("dieu_kien")] = self.o_dk.text().strip()
+        self.c[k("thu_tu")] = THU_TU[self.chon_thu_tu.currentIndex()][1]
+        if self.UU_TIEN:
+            self.c[k("uu_tien")] = self.chon_uu_tien.isChecked()
+        self.c[k("goc")] = self.chon_goc.goc()
+        self.c[k("kem")] = self.chon_goc.kem()
+        self.c[k("so_luong")] = self.bang_thuong.so_luong()
+        self.c[k("lay_het")] = self.bang_thuong.lay_het_luu()
+        self.c[k("tach")] = self.chon_tach.luu()
+        self.c[k("dien_kj")] = self.chon_dien.luu()
         self.luu_cau_hinh(self.c)
