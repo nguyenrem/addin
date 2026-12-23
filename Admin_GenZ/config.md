@@ -175,8 +175,8 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
 - **Từ liên quan trên thẻ từ** (`tuong_ung/tu_lien_quan.py`; nút `◇ JP_VN` ở cả 3 tab, add-on tự lưu): mỗi từ
   đơn (tag `tag_cau_don`, mặc định `漢字`; không có tag từ / câu thì phân loại theo chữ, như nhóm câu) có thẻ JP_VN /
   VN_JP / JP_LS, mỗi chữ kanji của nó vài **từ đơn** khác có chữ đó, ghi vào trường `vn_lq_truong` của note từ. Mẫu
-  thẻ hiện thành bảng (JP_VN hai mặt, VN_JP / JP_LS mặt sau; máy tính mặt sau: bảng thế chỗ chữ preview, nút âm
-  thanh vẫn bên phải; không có từ nào thì giữ preview): mỗi chữ một hàng ô, bấm ô xem thẻ gốc như Note_ thẻ JP_KJ
+  thẻ hiện thành bảng (JP_VN hai mặt, VN_JP / JP_LS mặt sau; máy tính mặt sau: bảng thế chỗ chữ preview; không
+  có từ nào thì giữ preview): mỗi chữ một hàng ô, bấm ô xem thẻ gốc như Note_ thẻ JP_KJ
   (máy tính: cửa sổ Preview, Shift + bấm: Browser; AnkiDroid: khung xem trước trong thẻ).
   - `vn_lq_so` (mặc định `3`, tối đa `20`, `0` = tắt): số từ mỗi chữ;
   - `vn_lq_truong` (mặc định `Tu_KJ`): tên trường. Kiểu note từ chưa có trường này thì không ghi (báo);
@@ -189,12 +189,16 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
     (Rebuild lại trên máy tính). Mỗi lần ghi làm trống trường rồi ghi mới, một bước hoàn tác;
   - dạng trường: mỗi chữ `<div class="vn-kj" data-chu="生">` + khối `<div class="kj-tu">` như Note_ thẻ kanji (mỗi
     từ một dòng `<span data-nid data-am data-on …>`); chữ không có từ nào thì không có khối.
-- **Thẻ nghe JP_LS, mặt trước** (`tuong_ung/thanh_nghe.py`): mẫu thẻ có thanh chạy thay nút phát: tự phát 3 lượt mọi
-  file của Audio_JP (vd hai giọng), nút dừng / phát, bấm hoặc kéo trên thanh để tua, "Lượt k/3"; phát xong bấm nút
-  hoặc phím R / F5 / Ctrl+R: nghe lại 1 lượt. Mặt trước không còn thẻ âm thanh của Anki: máy tính, add-on ghi tên file
-  vào thẻ lúc hiện và cho tự phát kể cả khi bộ thẻ tắt tự phát âm thanh; AnkiDroid: mẫu tự lấy trường qua API (bật
-  `Globally allow dangerous JavaScript APIs`); reviewer cũ của AnkiDroid chỉ cho tự phát khi bộ thẻ bật tự phát âm
-  thanh (không thì thẻ nhắc bấm ▶).
+- **Trình phát có thanh chạy** (`tuong_ung/thanh_nghe.py`): mẫu thẻ có thanh chạy thay nút phát ở mọi mặt có một
+  âm thanh: thẻ từ (JP_LS mặt trước: Audio_JP, 3 lượt; JP_VN / VN_JP mặt sau: Audio_JP; VN_JP mặt trước, JP_LS mặt
+  sau: Audio_VN) và GM (mặt trước Audio_GM, mặt sau Audio_Explain; cờ: nghe lại). Thẻ kanji (JP-KJ, nhiều âm thanh)
+  giữ nút cũ. Tự phát (mặc định 1 lượt, mọi file của trường, vd hai giọng), nút dừng / phát, bấm hoặc kéo trên thanh
+  để tua, "Lượt k/n"; phát xong bấm nút hoặc phím R / F5 / Ctrl+R: nghe lại 1 lượt. Nút đảo chiều (điện thoại) đưa nút
+  ▶ sang phải. Có MP4: JP_VN / VN_JP mặt sau trên điện thoại để video tự phát thay (âm thanh cắt từ video); JP_LS mặt
+  sau chờ video xong mới phát Audio_VN. Mặt đó không còn thẻ âm thanh của Anki cho trường này: máy tính, add-on ghi
+  tên file vào thẻ lúc hiện và cho tự phát kể cả khi bộ thẻ tắt tự phát âm thanh; AnkiDroid: mẫu tự lấy trường qua API
+  (bật `Globally allow dangerous JavaScript APIs`); reviewer cũ của AnkiDroid chỉ cho tự phát khi bộ thẻ bật tự phát
+  âm thanh (thẻ nghe JP_LS: nhắc bấm ▶).
 - **Bộ JP_KJ từ danh sách** (tab Tạo thẻ mới, dưới bảng): dán từ vựng / câu (mỗi dòng một từ) hoặc chữ kanji vào ô,
   hoặc trong Browser > Admin_GenZ > `Tạo bộ JP_KJ từ note đã chọn` (mở tab này, thêm các note đó) -> nút `Tạo bộ
   JP_KJ…` tạo một bộ thẻ lọc riêng gồm thẻ kanji của mọi chữ kanji trong đó, chỉ thẻ thoả ô Điều kiện của tab (lần

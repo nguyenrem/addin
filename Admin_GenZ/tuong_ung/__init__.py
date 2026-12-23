@@ -36,8 +36,8 @@ ngữ pháp...".
 Từ liên quan trên thẻ từ (tu_lien_quan): mỗi từ đơn, mỗi chữ kanji vài từ đơn khác có chữ đó (chọn như ★), ghi vào
 trường Tu_KJ; tự làm mới mỗi lần bộ thẻ lọc có thẻ JP_VN / VN_JP / JP_LS được Build / Rebuild trên máy tính (số từ: nút
 "◇ JP_VN" ở các tab; 0 = tắt). Mẫu thẻ (JP_VN hai mặt, VN_JP / JP_LS mặt sau) bấm ô như thẻ JP_KJ.
-Thẻ nghe JP_LS (thanh_nghe): mặt trước tự phát Audio_JP bằng trình phát có thanh chạy; add-on ghi tên file vào thẻ,
-phím R / F5 nghe lại.
+Trình phát có thanh chạy (thanh_nghe) ở mọi mặt thẻ từ / GM có một âm thanh (thẻ kanji giữ nút cũ): mẫu tự phát
+trường data-truong; add-on ghi tên file vào thẻ, cho tự phát, phím R / F5 nghe lại.
 Tiếng ngắt giữa các âm Audio_JP / Audio_VN của thẻ kanji (tieng_ngat): menu Admin_GenZ > Ôn tập > "Tiếng ngắt giữa các
 từ (thẻ kanji)": im lặng hoặc một tiếng tinh.
 Config: phần "tuong_ung" (mặc định và giải thích từng khoá: config.json, config.md của Admin_GenZ).
@@ -362,4 +362,4 @@ gui_hooks.reviewer_will_show_context_menu.append(_on_chuot_phai)
 gui_hooks.deck_browser_will_show_options_menu.append(_menu_bo)
 gui_hooks.overview_will_render_bottom.append(_nut_duoi)
 theo_doi_bo_loc()  # Build / Rebuild bộ thẻ lọc: làm mới từ liên quan của thẻ JP_VN
-thanh_nghe.cai_dat()  # thẻ nghe JP_LS: tên file cho trình phát có thanh chạy, phím R / F5
+thanh_nghe.cai_dat()  # trình phát có thanh chạy của mẫu: tên file, cho tự phát, chờ Anki phát xong, phím R / F5

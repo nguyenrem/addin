@@ -46,8 +46,8 @@ LENH_NUT = "admin_genz_audacity"
 NHIEU = 300  # quá số file này thì hỏi lại (mỗi file một track: Audacity mở rất lâu)
 LOF = os.path.join(tempfile.gettempdir(), "admin_genz_audacity.lof")
 _RE_AM = re.compile(r"\[sound:(.+?)\]")  # như Anki
-# trình phát có thanh chạy của mẫu (thẻ nghe JP_LS, tuong_ung/thanh_nghe): mẫu tự phát trường data-truong, không có
-# thẻ âm thanh của Anki ở mặt đó
+# trình phát có thanh chạy của mẫu (#ls-thanh, tuong_ung/thanh_nghe): mẫu tự phát trường data-truong, không có thẻ
+# âm thanh của Anki cho trường đó ở mặt đó
 _RE_TRINH_PHAT = re.compile(r'<div\b[^>]*\bid="ls-thanh"[^>]*\bdata-truong="([^"]*)"')
 
 
@@ -95,14 +95,15 @@ def truong_co_am(col, cids):
 def _file_the(col, cids):
     for cid in cids:
         card = col.get_card(cid)
-        m = _RE_TRINH_PHAT.search(card.question())
-        if m:
-            note, truong = card.note(), html.unescape(m.group(1))
-            if truong in note:
-                yield from (html.unescape(a) for a in _RE_AM.findall(note[truong]))
-        for tag in card.question_av_tags() + card.answer_av_tags():
-            if isinstance(tag, SoundOrVideoTag):
-                yield tag.filename
+        for mat, tags in ((card.question(), card.question_av_tags()), (card.answer(), card.answer_av_tags())):
+            m = _RE_TRINH_PHAT.search(mat)
+            if m:
+                note, truong = card.note(), html.unescape(m.group(1))
+                if truong in note:
+                    yield from (html.unescape(a) for a in _RE_AM.findall(note[truong]))
+            for tag in tags:
+                if isinstance(tag, SoundOrVideoTag):
+                    yield tag.filename
 
 
 def _file_truong(col, cids, truong):
