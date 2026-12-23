@@ -3,6 +3,8 @@ của Anki (Anki tự phát thì mẫu không biết đang phát tới đâu) m�
 
 - card_will_show: thẻ có <div id="ls-thanh" data-truong="Audio_JP"> thì ghi tên các file âm thanh của trường đó (theo
   thứ tự, không trùng) vào data-am (JSON) của chính div đó. AnkiDroid không có add-on: mẫu tự lấy qua JS API.
+- Thẻ nghe luôn tự phát: ở màn ôn, Anki chỉ cho trang tự phát khi bộ thẻ bật tự phát âm thanh (setPlaybackRequiresGesture
+  ngay trước card_will_show); mặt trước có trình phát thì add-on cho phép luôn. Mặt sau / thẻ sau: Anki đặt lại.
 - Phím R / F5 (nghe lại) ở mặt trước thẻ đó: gọi lsPhatLai() của mẫu thay cho phát lại của Anki (không có gì để phát)."""
 
 import html
@@ -44,6 +46,11 @@ def ghi_ten(text, note):
 def _card_will_show(text, card, kind):
     if MOC not in text:
         return text
+    if kind == "reviewQuestion":
+        try:
+            mw.reviewer.web.setPlaybackRequiresGesture(False)
+        except Exception:  # màn ôn chưa có web: mẫu nhắc bấm nút
+            pass
     try:
         note = card.note()
     except Exception:

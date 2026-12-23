@@ -192,8 +192,9 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
 - **Thẻ nghe JP_LS, mặt trước** (`tuong_ung/thanh_nghe.py`): mẫu thẻ có thanh chạy thay nút phát: tự phát 3 lượt mọi
   file của Audio_JP (vd hai giọng), nút dừng / phát, bấm hoặc kéo trên thanh để tua, "Lượt k/3"; phát xong bấm nút
   hoặc phím R / F5 / Ctrl+R: nghe lại 1 lượt. Mặt trước không còn thẻ âm thanh của Anki: máy tính, add-on ghi tên file
-  vào thẻ lúc hiện (bộ thẻ cần bật tự phát âm thanh, như trước); AnkiDroid: mẫu tự lấy trường qua API (bật
-  `Globally allow dangerous JavaScript APIs`).
+  vào thẻ lúc hiện và cho tự phát kể cả khi bộ thẻ tắt tự phát âm thanh; AnkiDroid: mẫu tự lấy trường qua API (bật
+  `Globally allow dangerous JavaScript APIs`); reviewer cũ của AnkiDroid chỉ cho tự phát khi bộ thẻ bật tự phát âm
+  thanh (không thì thẻ nhắc bấm ▶).
 - **Bộ JP_KJ từ danh sách** (tab Tạo thẻ mới, dưới bảng): dán từ vựng / câu (mỗi dòng một từ) hoặc chữ kanji vào ô,
   hoặc trong Browser > Admin_GenZ > `Tạo bộ JP_KJ từ note đã chọn` (mở tab này, thêm các note đó) -> nút `Tạo bộ
   JP_KJ…` tạo một bộ thẻ lọc riêng gồm thẻ kanji của mọi chữ kanji trong đó, chỉ thẻ thoả ô Điều kiện của tab (lần
