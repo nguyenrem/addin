@@ -1,7 +1,8 @@
 """Loại thẻ (JP_VN / VN_JP / JP_LS / JP_KJ): loại thẻ của kiểu note từ, hoặc tag.
 
-Từ vựng: một kiểu note (config kieu_note_tu, mặc định Japanese_JP-VN) ba loại thẻ, tên = tên loại: JP_VN (thẻ chính,
-ord 0), VN_JP, JP_LS. Note "trong hệ thống" = có dữ liệu ở trường điều khiển VN_JP hoặc JP_LS ("1": có thẻ loại đó;
+Từ vựng: các kiểu note từ (config kieu_note_tu: một tên hoặc danh sách; mặc định Japanese_JP-VN và Japanese_BUN,
+bản sao cùng cấu trúc chứa câu 単文 / 長文), mỗi kiểu ba loại thẻ, tên = tên loại: JP_VN (thẻ chính, ord 0), VN_JP,
+JP_LS. Thẻ của mọi kiểu note từ tính như nhau; ord của loại thẻ đọc theo từng kiểu (ord_theo_kieu). Note "trong hệ thống" = có dữ liệu ở trường điều khiển VN_JP hoặc JP_LS ("1": có thẻ loại đó;
 Sinh thẻ điền). Thẻ loại l = thẻ loại thẻ tên l của note trong hệ thống, hoặc của note mang tag l (note mới nhập tag
 JP_VN, chưa Sinh thẻ: thẻ JP_VN của nó là loại JP_VN, như trước khi gộp). Một note = một câu: thẻ cùng câu = thẻ cùng
 note. Note của kiểu đó ngoài hệ thống, không tag loại, không thuộc loại nào, như note không tag trước khi gộp.
@@ -14,7 +15,7 @@ from aqt import mw
 
 from .. import chung
 
-KIEU_TU = "Japanese_JP-VN"  # mặc định kieu_note_tu
+KIEU_TU = ("Japanese_JP-VN", "Japanese_BUN")  # mặc định kieu_note_tu: từ, câu
 TRUONG_DK = ("VN_JP", "JP_LS")  # trường điều khiển: có dữ liệu = có thẻ loại cùng tên
 
 
@@ -33,30 +34,51 @@ def cac_loai(c):
     return list(dict.fromkeys(t for t in (c.get("tag_jp_vn"), c.get("tag_vn_jp"), c.get("tag_jp_ls")) if t))
 
 
+def cac_kieu_tu(c=None):
+    """Tên các kiểu note từ (kieu_note_tu: một tên hoặc danh sách), không trùng; trống: KIEU_TU."""
+    v = _c(c).get("kieu_note_tu")
+    ds = [str(t).strip() for t in ([v] if isinstance(v, str) else v or []) if str(t or "").strip()]
+    return list(dict.fromkeys(ds)) or list(KIEU_TU)
+
+
 def kieu_tu(c=None):
-    """Tên kiểu note từ (kieu_note_tu)."""
-    return (_c(c).get("kieu_note_tu") or KIEU_TU).strip()
+    """Tên kiểu note từ chính (đầu tiên của cac_kieu_tu): để báo, gợi ý nhập."""
+    return cac_kieu_tu(c)[0]
 
 
-def _kieu(c=None, col=None):
+def cac_kieu(c=None, col=None):
+    """Các kiểu note từ (dict) có trong collection, theo thứ tự config. col: None = mw.col."""
     col = col if col is not None else mw.col
-    return col.models.by_name(kieu_tu(c)) if col is not None else None
+    if col is None:
+        return []
+    return [k for k in (col.models.by_name(t) for t in cac_kieu_tu(c)) if k]
 
 
-def ord_loai(c=None, col=None):
-    """{tên loại thẻ: ord} của kiểu note từ; {} nếu không có kiểu đó."""
-    k = _kieu(c, col)
-    return {t["name"]: t["ord"] for t in k["tmpls"]} if k else {}
+def mid_tu(c=None, col=None):
+    """[mid] các kiểu note từ có trong collection."""
+    return [k["id"] for k in cac_kieu(c, col)]
+
+
+def ord_theo_kieu(c=None, col=None):
+    """{mid: {tên loại thẻ: ord}} của các kiểu note từ (bản sao có thể thêm / xếp lại loại thẻ: đọc theo mid)."""
+    return {k["id"]: {t["name"]: t["ord"] for t in k["tmpls"]} for k in cac_kieu(c, col)}
 
 
 def la_loai_tu(l, c=None, col=None):
-    """Loại `l` là loại thẻ của kiểu note từ (không chỉ theo tag)."""
-    return l in ord_loai(c, col)
+    """Loại `l` là loại thẻ của một kiểu note từ (không chỉ theo tag)."""
+    return any(l in o for o in ord_theo_kieu(c, col).values())
 
 
 def _truong_dk(c=None, col=None):
-    k = _kieu(c, col)
-    return [f["name"] for f in k["flds"] if f["name"] in TRUONG_DK] if k else []
+    """Trường điều khiển (TRUONG_DK) có trong ít nhất một kiểu note từ."""
+    return list(dict.fromkeys(f["name"] for k in cac_kieu(c, col) for f in k["flds"] if f["name"] in TRUONG_DK))
+
+
+def tim_kieu(c=None, col=None):
+    """Câu tìm note của các kiểu note từ có trong collection, vd ("note:Japanese\\_JP-VN" OR "note:Japanese\\_BUN");
+    không có kiểu nào: "nid:0"."""
+    ds = [f'"note:{thoat(k["name"])}"' for k in cac_kieu(c, col)]
+    return ds[0] if len(ds) == 1 else "(" + " OR ".join(ds) + ")" if ds else "nid:0"
 
 
 def dk_he_thong(c=None, col=None):
@@ -66,15 +88,15 @@ def dk_he_thong(c=None, col=None):
     if not co:
         return "nid:0"
     dk = " OR ".join(f"{thoat(t)}:_*" for t in co)
-    return f'("note:{thoat(kieu_tu(c))}" ({dk}))'
+    return f"({tim_kieu(c, col)} ({dk}))"
 
 
 def tim_loai(l, c=None, col=None):
     """Câu tìm thẻ loại `l`: loại thẻ của kiểu note từ (note trong hệ thống, hoặc mang tag l), loại khác theo tag.
-    Vd ("note:Japanese\\_JP-VN" "card:VN\\_JP" (VN\\_JP:_* OR JP\\_LS:_* OR "tag:VN\\_JP"))."""
+    Vd (("note:Japanese\\_JP-VN" OR "note:Japanese\\_BUN") "card:VN\\_JP" (VN\\_JP:_* OR JP\\_LS:_* OR "tag:VN\\_JP"))."""
     if la_loai_tu(l, c, col):
         dk = " OR ".join([*(f"{thoat(t)}:_*" for t in _truong_dk(c, col)), f'"tag:{thoat(l)}"'])
-        return f'("note:{thoat(kieu_tu(c))}" "card:{thoat(l)}" ({dk}))'
+        return f'({tim_kieu(c, col)} "card:{thoat(l)}" ({dk}))'
     return f'"tag:{l}"'
 
 

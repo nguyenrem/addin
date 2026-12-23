@@ -1,7 +1,8 @@
 """Phân loại note từ vựng và tag tương ứng (không dùng Qt: chạy được ở luồng nền).
 
-Một note kiểu kieu_note (mặc định Japanese_JP-VN) mang đúng một tag phân loại:
-- từ đơn (tu_don.phan_loai) -> tag_tu_don (漢字);
+Một note các kiểu kieu_note (một tên hoặc danh sách; mặc định Japanese_JP-VN, Japanese_BUN) và kieu_note_cau
+(mặc định Japanese_BUN) mang đúng một tag phân loại:
+- từ đơn (tu_don.phan_loai) -> tag_tu_don (漢字); note kiểu kieu_note_cau (chỉ chứa câu) không bao giờ là từ đơn;
 - không phải từ đơn: câu dài (cau.cau_dai) -> tag_cau_dai (長文), còn lại -> tag_cau_don (単文).
 xoa_tag_nhat: xoá các tag có chữ Nhật khác, trừ giu_tag (聴解, cả tag con 聴解::…). Tag khác (JP_VN, N3…) giữ nguyên.
 Chữ để xét: trường Japan (chữ đọc TTS); Japan trống, hoặc chỉ là cách đọc kana của Expression có kanji
@@ -20,6 +21,8 @@ _KANA = re.compile(r"[぀-ヿ 　ー]+")
 _KANJI = re.compile(r"[㐀-鿿]")
 _KHOA = threading.Lock()
 _jm = None
+KIEU = ("Japanese_JP-VN", "Japanese_BUN")  # mặc định kieu_note
+KIEU_CAU = ("Japanese_BUN",)  # mặc định kieu_note_cau
 
 
 class ThieuThuVien(Exception):
@@ -31,7 +34,8 @@ class CauHinh:
 
     def __init__(self, c):
         self.bat = bool(c.get("bat", True))
-        self.kieu = (c.get("kieu_note") or "Japanese_JP-VN").strip()
+        self.kieu_cau = _ds(c.get("kieu_note_cau"), KIEU_CAU)
+        self.cac_kieu = list(dict.fromkeys(_ds(c.get("kieu_note"), KIEU) + self.kieu_cau))
         self.tu_don = (c.get("tag_tu_don") or "漢字").strip()
         self.cau_don = (c.get("tag_cau_don") or "単文").strip()
         self.cau_dai = (c.get("tag_cau_dai") or "長文").strip()
@@ -43,6 +47,15 @@ class CauHinh:
 
     def ba(self):
         return (self.tu_don, self.cau_don, self.cau_dai)
+
+    def ten_kieu(self):
+        return " / ".join(self.cac_kieu)
+
+
+def _ds(v, mac_dinh):
+    """Một tên hoặc danh sách tên -> danh sách không trùng, bỏ tên trống; trống: mac_dinh."""
+    ds = [str(t).strip() for t in ([v] if isinstance(v, str) else v or []) if str(t or "").strip()]
+    return list(dict.fromkeys(ds)) or list(mac_dinh)
 
 
 def _so(x, mac_dinh, nho_nhat):
@@ -80,15 +93,15 @@ def chu_cua(e, j):
     return j if cj and not kana else e
 
 
-def tag_cua(chu, ch):
-    """Tag phân loại của chữ; None khi không có chữ Nhật."""
+def tag_cua(chu, ch, cau=False):
+    """Tag phân loại của chữ; None khi không có chữ Nhật. cau: note kiểu kieu_note_cau, chỉ 単文 / 長文."""
     jm = nap()
     from .cau import cau_dai
     from .tu_don import chuan, phan_loai
 
     if not _JP.search(chuan(chu)):
         return None
-    if phan_loai(chu, jm)[0]:
+    if not cau and phan_loai(chu, jm)[0]:
         return ch.tu_don
     return ch.cau_dai if cau_dai(chu, jm, ch.dai)[0] else ch.cau_don
 
@@ -115,28 +128,37 @@ def co_phan_loai(tags, ch):
     return any(t.casefold() == b or t.casefold().startswith(b + "::") for t in tags for b in ba)
 
 
-def _cac_note(col, ch):
-    """[(nid, chữ để xét, [tag])] mọi note kiểu kieu_note."""
-    m = col.models.by_name(ch.kieu)
-    if m is None:
-        raise RuntimeError(f"không có kiểu note {ch.kieu}")
-    ten = [f["name"] for f in m["flds"]]
-    if "Expression" not in ten:
-        raise RuntimeError(f"kiểu note {ch.kieu} không có trường Expression")
-    iE, iJ = ten.index("Expression"), ten.index("Japan") if "Japan" in ten else None
+def cac_kieu(col, ch):
+    """Các kiểu note để phân loại đang có, có trường Expression: [(note type, là kiểu note câu)]."""
     ra = []
-    for nid, flds, tags in col.db.all("select id, flds, tags from notes where mid = ?", m["id"]):
-        f = flds.split("\x1f")
-        ra.append((nid, chu_cua(f[iE], f[iJ] if iJ is not None else ""), tags.split()))
+    for t in ch.cac_kieu:
+        m = col.models.by_name(t)
+        if m and "Expression" in [f["name"] for f in m["flds"]]:
+            ra.append((m, t in ch.kieu_cau))
+    return ra
+
+
+def _cac_note(col, ch):
+    """[(nid, chữ để xét, [tag], là note câu)] mọi note các kiểu kieu_note / kieu_note_cau."""
+    kieu = cac_kieu(col, ch)
+    if not kieu:
+        raise RuntimeError(f"không có kiểu note {ch.ten_kieu()} (có trường Expression)")
+    ra = []
+    for m, cau in kieu:
+        ten = [f["name"] for f in m["flds"]]
+        iE, iJ = ten.index("Expression"), ten.index("Japan") if "Japan" in ten else None
+        for nid, flds, tags in col.db.all("select id, flds, tags from notes where mid = ?", m["id"]):
+            f = flds.split("\x1f")
+            ra.append((nid, chu_cua(f[iE], f[iJ] if iJ is not None else ""), tags.split(), cau))
     return ra
 
 
 def chua_tag(col, ch):
-    """nid các note kiểu kieu_note có chữ Nhật mà chưa có tag phân loại nào."""
+    """nid các note (kieu_note / kieu_note_cau) có chữ Nhật mà chưa có tag phân loại nào."""
     nap()
     from .tu_don import chuan
 
-    return [nid for nid, chu, ts in _cac_note(col, ch) if not co_phan_loai(ts, ch) and _JP.search(chuan(chu))]
+    return [nid for nid, chu, ts, _ in _cac_note(col, ch) if not co_phan_loai(ts, ch) and _JP.search(chuan(chu))]
 
 
 class KeHoach:
@@ -150,15 +172,15 @@ class KeHoach:
 
 
 def ke_hoach(col, ch, nids=None):
-    """Kế hoạch đổi tag (chỉ đọc). nids: chỉ các note này (None = mọi note kiểu kieu_note)."""
+    """Kế hoạch đổi tag (chỉ đọc). nids: chỉ các note này (None = mọi note kiểu kieu_note / kieu_note_cau)."""
     nap()
     chon = set(nids) if nids is not None else None
     kh = KeHoach()
-    for nid, chu, ts in _cac_note(col, ch):
+    for nid, chu, ts, cau in _cac_note(col, ch):
         if chon is not None and nid not in chon:
             continue
         kh.so_note += 1
-        tag = tag_cua(chu, ch)
+        tag = tag_cua(chu, ch, cau)
         if tag is None:
             kh.khong_chu += 1
             continue

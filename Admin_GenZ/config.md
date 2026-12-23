@@ -21,7 +21,9 @@ Dữ liệu riêng: `Admin_GenZ/user_files/<phần>/` (giọng đã tải, bộ 
 
 ## `tuong_ung`: Tìm tương ứng, bộ thẻ lọc, Sinh thẻ, thẻ kanji ✎ KJ, liên kết ngữ pháp
 
-**kieu_note_tu** (mặc định `Japanese_JP-VN`): kiểu note từ. Một note = một câu, 3 loại thẻ (card type): `JP_VN` (thẻ
+**kieu_note_tu** (một tên hoặc danh sách; mặc định `["Japanese_JP-VN", "Japanese_BUN"]`): các kiểu note từ, cùng cấu
+trúc: `Japanese_JP-VN` chứa từ (漢字), `Japanese_BUN` chứa câu (単文 / 長文; tạo và chuyển câu sang: phần **phan_loai**,
+"Tách câu"). Thẻ của mọi kiểu note từ tính như nhau. Một note = một câu, 3 loại thẻ (card type): `JP_VN` (thẻ
 chính, luôn có), `VN_JP`, `JP_LS`; mỗi thẻ lịch ôn riêng. Trường `VN_JP` / `JP_LS` (trường điều khiển) có dữ liệu thì
 note có thẻ loại đó (Sinh thẻ điền `1`). Note **trong hệ thống** = có dữ liệu ở `VN_JP` hoặc `JP_LS`; thẻ tương ứng =
 thẻ cùng note. Note của kiểu đó ngoài hệ thống (vd mới nhập, chỉ có thẻ JP_VN) không thuộc loại nào cho tới khi Sinh
@@ -429,7 +431,7 @@ Config còn mặc định cũ (`tag_cau_don` `["漢字", "語彙"]` / `["漢字"
 mặc định mới.
 
 Note cùng câu (JP_VN, VN_JP, JP_LS cùng chữ ở truong_tu) luôn chung nhóm: gắn tag ở một note là đủ. Phần **phan_loai**
-tự gắn 漢字 / 単文 / 長文 cho note từ vựng (`Japanese_JP-VN`); sửa tay thì đổi tag (tag con `単文::N4` cũng tính).
+tự gắn 漢字 / 単文 / 長文 cho note từ vựng (`Japanese_JP-VN`, `Japanese_BUN`); sửa tay thì đổi tag (tag con `単文::N4` cũng tính).
 
 **Cập nhật nhóm câu** (menu **Admin_GenZ** > Ôn tập > "Cập nhật nhóm câu của bộ thẻ lọc...", hoặc nút trong hộp Xoá bộ thẻ lọc):
 đưa các bộ thẻ lọc đã tạo về đúng quy tắc hiện tại, không phải xoá rồi tạo lại bộ. Hỏi trước, liệt kê việc sẽ làm:
@@ -448,7 +450,8 @@ hoàn tác bằng Edit > Undo. Deck thường (vd deck chứa nhóm câu) không
 
 **Sinh thẻ** (Admin_GenZ > Tạo thẻ): thêm thẻ VN_JP / JP_LS còn thiếu của mỗi note từ (**kieu_note_tu**) và note
 JP_KJ cho chữ kanji chưa có thẻ. Đủ cả thì chỉ báo; có việc thì mở hộp xem trước, tích chọn rồi bấm "Sinh …"; một bước
-hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: import vào **kieu_note_tu**, gắn tag `JP_VN`, rồi bấm Sinh thẻ.
+hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: import vào **kieu_note_tu** (từ: `Japanese_JP-VN`, câu:
+`Japanese_BUN`), gắn tag `JP_VN`, rồi bấm Sinh thẻ.
 - Browser: chọn thẻ rồi bấm nút **Sinh thẻ** trên thanh menu của Browser (sau menu Admin_GenZ), hoặc Admin_GenZ > "Sinh thẻ cho
   note đã chọn": chỉ các note đang chọn và chữ kanji của chúng (chưa chọn gì: cả bộ sưu tập).
 - Note cần sinh: note trong hệ thống còn thiếu loại thẻ nào, và note của **kieu_note_tu** mang tag loại (`JP_VN`,
@@ -501,7 +504,8 @@ Dùng: menu **Admin_GenZ** > Ôn tập > "Tạo bộ thẻ lọc..." (4 tab: T�
 
 ## `phan_loai`: Phân loại tag từ vựng (漢字 / 単文 / 長文)
 
-Mỗi note kiểu **kieu_note** (mặc định `Japanese_JP-VN`) mang đúng một tag phân loại:
+Mỗi note các kiểu **kieu_note** (một tên hoặc danh sách; mặc định `["Japanese_JP-VN", "Japanese_BUN"]`) và
+**kieu_note_cau** (mặc định `Japanese_BUN`: kiểu note chỉ chứa câu, không bao giờ nhận 漢字) mang đúng một tag phân loại:
 
 - **tag_tu_don** (mặc định `漢字`): từ đơn: từ gốc, từ đã chia (割れます, 触って), từ ghép không trợ từ (研究室), て +
   động từ phụ (急いでいる), câu chào / cụm cố định (いらっしゃいませ), từ có trong JMdict dù có trợ từ (いつでも, 女の人),
@@ -526,6 +530,16 @@ Không có chữ Nhật: để yên. **xoa_tag_nhat** (mặc định `true`): xo
   Undo được. Note nhập từ file (.apkg / .csv) không qua hook: chạy tay.
 - Muốn đổi tay một note: sửa tag sau khi thêm (tự động chỉ xét note mới / chưa có tag; chạy tay thì xét lại cả note đó).
 - **bat** (mặc định `true`): `false` = tắt phần tự động (menu vẫn chạy).
+
+**Tách câu**: menu **Admin_GenZ** > Tạo thẻ > "Tách câu (単文 / 長文) sang kiểu note câu...": note mang tag 単文 / 長文
+(cả tag con) của kiểu note từ (**kieu_note** trừ **kieu_note_cau**, vd `Japanese_JP-VN`) chuyển sang kiểu
+**kieu_note_cau** đầu tiên (`Japanese_BUN`). Chưa có kiểu đó thì tạo: bản sao của kiểu note từ đầu tiên (cùng trường,
+loại thẻ, mẫu thẻ). Thẻ giữ lịch ôn, deck, tag; trường / loại thẻ ghép theo tên. Config Admin_GenZ cũng được sửa: danh
+sách nào có `Japanese_JP-VN` thì thêm `Japanese_BUN`, có `Japanese_JP-VN::JP_VN` thì thêm `Japanese_BUN::JP_VN`
+(`tuong_ung` > `kieu_note_tu`, `audio`, `mp4`…). Hỏi trước, liệt kê việc sẽ làm; Edit > Undo được (trừ config). Chạy
+lại được: câu mới nhập nhầm vào `Japanese_JP-VN` thì chạy lại để chuyển.
+**Đổi kiểu note = đổi cấu trúc bộ sưu tập**: đồng bộ điện thoại lên trước khi chạy; lần đồng bộ sau máy tính chọn tải
+lên (Upload to AnkiWeb), điện thoại chọn tải xuống.
 
 Cần bộ tách từ (fugashi + unidic-lite, ~250 MB) và bảng JMdict trong `Admin_GenZ/phan_loai/thu_vien/` (không đưa lên git).
 Máy mới thì cài (Python 3.13 như Anki):
