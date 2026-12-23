@@ -1,6 +1,6 @@
 """Loại thẻ (JP_VN / VN_JP / JP_LS / JP_KJ): loại thẻ của kiểu note từ, hoặc tag.
 
-Từ vựng: các kiểu note từ (config kieu_note_tu: một tên hoặc danh sách; mặc định Japanese_JP-VN và Japanese_BUN,
+Từ vựng: các kiểu note từ (config kieu_note_tu: một tên hoặc danh sách; mặc định Japanese_JP-VN và Japanese_Sentence,
 bản sao cùng cấu trúc chứa câu 単文 / 長文), mỗi kiểu ba loại thẻ, tên = tên loại: JP_VN (thẻ chính, ord 0), VN_JP,
 JP_LS. Thẻ của mọi kiểu note từ tính như nhau; ord của loại thẻ đọc theo từng kiểu (ord_theo_kieu). Note "trong hệ thống" = có dữ liệu ở trường điều khiển VN_JP hoặc JP_LS ("1": có thẻ loại đó;
 Sinh thẻ điền). Thẻ loại l = thẻ loại thẻ tên l của note trong hệ thống, hoặc của note mang tag l (note mới nhập tag
@@ -15,7 +15,7 @@ from aqt import mw
 
 from .. import chung
 
-KIEU_TU = ("Japanese_JP-VN", "Japanese_BUN")  # mặc định kieu_note_tu: từ, câu
+KIEU_TU = ("Japanese_JP-VN", "Japanese_Sentence")  # mặc định kieu_note_tu: từ, câu
 TRUONG_DK = ("VN_JP", "JP_LS")  # trường điều khiển: có dữ liệu = có thẻ loại cùng tên
 
 
@@ -75,7 +75,7 @@ def _truong_dk(c=None, col=None):
 
 
 def tim_kieu(c=None, col=None):
-    """Câu tìm note của các kiểu note từ có trong collection, vd ("note:Japanese\\_JP-VN" OR "note:Japanese\\_BUN");
+    """Câu tìm note của các kiểu note từ có trong collection, vd ("note:Japanese\\_JP-VN" OR "note:Japanese\\_Sentence");
     không có kiểu nào: "nid:0"."""
     ds = [f'"note:{thoat(k["name"])}"' for k in cac_kieu(c, col)]
     return ds[0] if len(ds) == 1 else "(" + " OR ".join(ds) + ")" if ds else "nid:0"
@@ -93,7 +93,7 @@ def dk_he_thong(c=None, col=None):
 
 def tim_loai(l, c=None, col=None):
     """Câu tìm thẻ loại `l`: loại thẻ của kiểu note từ (note trong hệ thống, hoặc mang tag l), loại khác theo tag.
-    Vd (("note:Japanese\\_JP-VN" OR "note:Japanese\\_BUN") "card:VN\\_JP" (VN\\_JP:_* OR JP\\_LS:_* OR "tag:VN\\_JP"))."""
+    Vd (("note:Japanese\\_JP-VN" OR "note:Japanese\\_Sentence") "card:VN\\_JP" (VN\\_JP:_* OR JP\\_LS:_* OR "tag:VN\\_JP"))."""
     if la_loai_tu(l, c, col):
         dk = " OR ".join([*(f"{thoat(t)}:_*" for t in _truong_dk(c, col)), f'"tag:{thoat(l)}"'])
         return f'({tim_kieu(c, col)} "card:{thoat(l)}" ({dk}))'

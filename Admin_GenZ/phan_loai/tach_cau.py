@@ -1,5 +1,5 @@
 """Tách câu sang kiểu note câu (không dùng Qt): note câu (tag tag_cau_don / tag_cau_dai, cả tag con) của các kiểu note
-từ (kieu_note, trừ kieu_note_cau) chuyển sang kiểu note câu (kieu_note_cau đầu tiên, mặc định Japanese_BUN). Chưa có kiểu
+từ (kieu_note, trừ kieu_note_cau) chuyển sang kiểu note câu (kieu_note_cau đầu tiên, mặc định Japanese_Sentence). Chưa có kiểu
 đó thì tạo: bản sao của kiểu note từ đầu tiên (cùng trường, cùng loại thẻ, cùng mẫu thẻ).
 Đổi kiểu note của Anki: thẻ giữ lịch ôn, trường / loại thẻ ghép theo tên; đổi cấu trúc bộ sưu tập nên lần đồng bộ sau
 phải đồng bộ một chiều. Config Admin_GenZ: chỗ nào ghi kiểu note từ thì thêm kiểu note câu (sua_config)."""
