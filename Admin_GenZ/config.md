@@ -454,6 +454,10 @@ hoàn tác `Sinh thẻ` (Edit > Undo). Import câu mới: import vào **kieu_not
 **Liên kết ngữ pháp**: nối câu ví dụ (note từ) với điểm ngữ pháp bằng tay. Mở: Browser > chọn note >
 Admin_GenZ > "Liên kết ngữ pháp..." (chọn note ngữ pháp: hiện các câu của nó), màn ôn > chuột phải, hoặc menu **Admin_GenZ**
 > Ôn tập > "Liên kết ngữ pháp..." (các câu chưa liên kết).
+Hai chiều: thẻ ngữ pháp có bảng Ví dụ (bấm câu: xem câu); mặt sau thẻ câu (JP_VN, VN_JP, JP_LS) có hàng **Ngữ pháp**:
+các điểm nhận câu đó làm ví dụ (mẫu ngữ pháp, nghĩa, biến thể), bấm: xem điểm (máy tính: cửa sổ Preview, Shift + bấm:
+Browser; AnkiDroid: khung xem trước, cần bật Globally allow dangerous JavaScript APIs). Máy tính: add-on ghi danh sách
+lúc hiện thẻ (`tuong_ung/ngu_phap_nguoc.py`); AnkiDroid: mẫu tự tìm. Không ghi gì vào note câu.
 - **gm_kieu_note** (mặc định `Japanese_GM`): kiểu note ngữ pháp, mỗi note một điểm (tên ở **truong_tu**, nghĩa ở
   `Mean_VI`).
 - **gm_truong_vd** (mặc định `Note_`): add-on ghi các câu đã liên kết vào trường này của note ngữ pháp, khối

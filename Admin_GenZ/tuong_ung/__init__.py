@@ -40,6 +40,9 @@ trường Tu_KJ; tự làm mới mỗi lần bộ thẻ lọc có thẻ JP_VN / 
 "◇ JP_VN" ở các tab; 0 = tắt). Mẫu thẻ (JP_VN hai mặt, VN_JP / JP_LS mặt sau) bấm ô như thẻ JP_KJ.
 Trình phát có thanh chạy (thanh_nghe) ở mọi mặt thẻ từ / GM / kanji có âm thanh (nhiều từ: thanh chia đoạn): mẫu tự
 phát trường data-truong; add-on ghi nội dung trường vào thẻ, cho tự phát, phím R / F5 nghe lại.
+Điểm ngữ pháp trên thẻ câu (ngu_phap_nguoc): mặt sau JP_VN / VN_JP / JP_LS hiện các điểm ngữ pháp có câu đó trong
+khối gm-vd (chiều ngược của bảng Ví dụ thẻ GM), bấm mở điểm như ô từ liên quan; máy tính: add-on ghi data-gm lúc
+hiện thẻ, AnkiDroid: mẫu tự tìm. Không ghi gì vào note.
 Tiếng ngắt giữa các âm Audio_JP / Audio_VN của thẻ kanji (tieng_ngat): menu Admin_GenZ > Ôn tập > "Tiếng ngắt giữa các
 từ (thẻ kanji)": im lặng hoặc một tiếng tinh.
 Config: phần "tuong_ung" (mặc định và giải thích từng khoá: config.json, config.md của Admin_GenZ).
@@ -51,7 +54,7 @@ from aqt import gui_hooks, mw
 from aqt.qt import QAction, qconnect
 
 from .. import chung
-from . import thanh_nghe, tieng_ngat
+from . import ngu_phap_nguoc, thanh_nghe, tieng_ngat
 from .tu_lien_quan import theo_doi_bo_loc
 
 PHAN = "tuong_ung"
@@ -365,3 +368,4 @@ gui_hooks.deck_browser_will_show_options_menu.append(_menu_bo)
 gui_hooks.overview_will_render_bottom.append(_nut_duoi)
 theo_doi_bo_loc()  # Build / Rebuild bộ thẻ lọc: làm mới từ liên quan của thẻ JP_VN
 thanh_nghe.cai_dat()  # trình phát có thanh chạy của mẫu: tên file, cho tự phát, chờ Anki phát xong, phím R / F5
+ngu_phap_nguoc.cai_dat()  # thẻ câu: các điểm ngữ pháp nhận câu làm ví dụ (data-gm)
