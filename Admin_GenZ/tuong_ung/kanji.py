@@ -332,7 +332,7 @@ class KanjiKem:
             self._doc_cua.setdefault(n, ("", ""))
 
     def _kieu_note_tu(self):
-        """Kiểu note của note từ: [mid] các kiểu note từ (loai.mid_tu: vd Japanese_JP-VN, Japanese_BUN); [] nếu không có."""
+        """Kiểu note của note từ: [mid] các kiểu note từ (loai.mid_tu: vd Japanese_JP-VN, Japanese_Sentence); [] nếu không có."""
         return mid_tu(self.c)
 
     def _doc_hoc(self):

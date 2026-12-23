@@ -4,7 +4,7 @@ Browser: nút "Sinh thẻ" trên thanh menu (trước Help) và chuột phải >
 các note đang chọn, chữ kanji của mọi note đó, kiểu note nào cũng được (vd Japanese_VB; chưa chọn gì: cả bộ sưu
 tập, chữ kanji chỉ của note từ).
 
-Một note từ (các kiểu kieu_note_tu, mặc định Japanese_JP-VN + Japanese_BUN; loai.py) là một câu, ba loại thẻ. Note cần sinh:
+Một note từ (các kiểu kieu_note_tu, mặc định Japanese_JP-VN + Japanese_Sentence; loai.py) là một câu, ba loại thẻ. Note cần sinh:
 - note trong hệ thống (trường VN_JP / JP_LS có dữ liệu) còn thiếu thẻ loại nào;
 - note của kiểu đó mang tag loại (vd JP_VN: import mới gắn tag JP_VN), chưa vào hệ thống.
 Sinh = điền "1" vào trường điều khiển của loại thiếu (VN_JP, JP_LS; thẻ JP_VN luôn có), Anki tự sinh thẻ; bỏ tag loại

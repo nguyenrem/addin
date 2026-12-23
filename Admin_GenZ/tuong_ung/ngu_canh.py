@@ -39,7 +39,7 @@ def thong_so(div):
 
 def ngu_canh(col, note, tag, loai, so, truong):
     """{ngay, ds} của note: so câu mang tag (cùng ngày ghi; kiểu note nào cũng được, như mẫu thẻ trên AnkiDroid: câu
-    nghe tách sang Japanese_BUN vẫn thấy từ 聴解 của Japanese_JP-VN) trước + sau nó theo số trong tên file; None:
+    nghe tách sang Japanese_Sentence vẫn thấy từ 聴解 của Japanese_JP-VN) trước + sau nó theo số trong tên file; None:
     note không phải câu nghe (thiếu tag / loại / trường, tên file khác dạng) hoặc không có câu nào khác."""
     if truong not in note or not note.has_tag(tag) or (loai and not any(note.has_tag(x) for x in loai)):
         return None

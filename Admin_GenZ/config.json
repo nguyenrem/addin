@@ -2,7 +2,7 @@
     "tuong_ung": {
         "kieu_note_tu": [
             "Japanese_JP-VN",
-            "Japanese_BUN"
+            "Japanese_Sentence"
         ],
         "tag_jp_vn": "JP_VN",
         "tag_vn_jp": "VN_JP",
@@ -203,9 +203,9 @@
         "bat": true,
         "kieu_note": [
             "Japanese_JP-VN",
-            "Japanese_BUN"
+            "Japanese_Sentence"
         ],
-        "kieu_note_cau": "Japanese_BUN",
+        "kieu_note_cau": "Japanese_Sentence",
         "tag_tu_don": "漢字",
         "tag_cau_don": "単文",
         "tag_cau_dai": "長文",
@@ -285,7 +285,7 @@
             {
                 "ten": [
                     "Japanese_JP-VN",
-                    "Japanese_BUN"
+                    "Japanese_Sentence"
                 ],
                 "tien_to": "JP",
                 "truong": [
@@ -457,9 +457,9 @@
     "mp4": {
         "kieu_note": [
             "Japanese_JP-VN::JP_VN",
-            "Japanese_BUN::JP_VN",
+            "Japanese_Sentence::JP_VN",
             "Japanese_JP-VN::VN_JP",
-            "Japanese_BUN::VN_JP"
+            "Japanese_Sentence::VN_JP"
         ],
         "mat": [
             "truoc",

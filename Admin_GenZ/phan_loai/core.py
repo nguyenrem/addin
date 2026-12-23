@@ -1,7 +1,7 @@
 """Phân loại note từ vựng và tag tương ứng (không dùng Qt: chạy được ở luồng nền).
 
-Một note các kiểu kieu_note (một tên hoặc danh sách; mặc định Japanese_JP-VN, Japanese_BUN) và kieu_note_cau
-(mặc định Japanese_BUN) mang đúng một tag phân loại:
+Một note các kiểu kieu_note (một tên hoặc danh sách; mặc định Japanese_JP-VN, Japanese_Sentence) và kieu_note_cau
+(mặc định Japanese_Sentence) mang đúng một tag phân loại:
 - từ đơn (tu_don.phan_loai) -> tag_tu_don (漢字); note kiểu kieu_note_cau (chỉ chứa câu) không bao giờ là từ đơn;
 - không phải từ đơn: câu dài (cau.cau_dai) -> tag_cau_dai (長文), còn lại -> tag_cau_don (単文).
 xoa_tag_nhat: xoá các tag có chữ Nhật khác, trừ giu_tag (聴解, cả tag con 聴解::…). Tag khác (JP_VN, N3…) giữ nguyên.
@@ -21,8 +21,8 @@ _KANA = re.compile(r"[぀-ヿ 　ー]+")
 _KANJI = re.compile(r"[㐀-鿿]")
 _KHOA = threading.Lock()
 _jm = None
-KIEU = ("Japanese_JP-VN", "Japanese_BUN")  # mặc định kieu_note
-KIEU_CAU = ("Japanese_BUN",)  # mặc định kieu_note_cau
+KIEU = ("Japanese_JP-VN", "Japanese_Sentence")  # mặc định kieu_note
+KIEU_CAU = ("Japanese_Sentence",)  # mặc định kieu_note_cau
 
 
 class ThieuThuVien(Exception):
