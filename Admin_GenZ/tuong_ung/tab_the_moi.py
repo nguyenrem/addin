@@ -554,18 +554,25 @@ def tag_khong_co(tags):
     return [t for t in tags if t.casefold() not in co and not any(x.startswith(t.casefold() + "::") for x in co)]
 
 
-def uu_tien(cids, tags):
-    """Thẻ của note mang tag trong `tags` (vd 聴解, Video: câu nghe / câu có video; cả tag con) lên trước, tag đứng
-    trước ưu tiên hơn, giữ thứ tự trong mỗi phần: lấy n thẻ thì lấy các thẻ đó trước, thiếu mới tới thẻ khác."""
+def bac_tag(cids, tags):
+    """{cid: bậc}: thẻ của note mang tag thứ i trong `tags` (cả tag con; tag đứng trước thắng) bậc i, thẻ không mang
+    tag nào bậc len(tags); `tags` trống: {} (mọi thẻ một bậc)."""
     tags = [t.strip() for t in tags or [] if t and t.strip()]
     if not tags or not cids:
-        return list(cids)
+        return {}
     ds = ",".join(map(str, cids))
     hang = {}
     for i, t in enumerate(tags):
         for c in mw.col.find_cards(f'cid:{ds} "tag:{thoat(t)}"'):
             hang.setdefault(c, i)
-    return sorted(cids, key=lambda c: hang.get(c, len(tags)))
+    return {c: hang.get(c, len(tags)) for c in cids}
+
+
+def uu_tien(cids, tags):
+    """Thẻ của note mang tag trong `tags` (vd 聴解, Video: câu nghe / câu có video; cả tag con) lên trước, tag đứng
+    trước ưu tiên hơn, giữ thứ tự trong mỗi phần: lấy n thẻ thì lấy các thẻ đó trước, thiếu mới tới thẻ khác."""
+    bac = bac_tag(cids, tags)
+    return sorted(cids, key=lambda c: bac[c]) if bac else list(cids)
 
 
 def _o_giua(het):
@@ -695,8 +702,8 @@ class _Lay(NamedTuple):
 
 class BangChon(QWidget):
     """Bảng nhóm × loại. Mỗi nhóm một ô số "Lấy" (và ô tích lấy hết) dùng chung cho mọi loại đang hiện:
-    thẻ của nhóm được chọn trong chung các loại đó theo thứ tự xep (vd ngẫu nhiên), nên số thẻ mỗi loại
-    tuỳ lần chọn (dòng tổng ghi rõ). Các cột loại chỉ ghi số thẻ có sẵn, cột Tổng = cộng các loại đang
+    thẻ của nhóm được chọn xen kẽ các loại đó (_kho: chia đều), mỗi loại theo thứ tự xep (vd ngẫu nhiên); loại
+    hết thẻ thì các loại còn lại lấy tiếp (dòng tổng ghi số thẻ mỗi loại). Các cột loại chỉ ghi số thẻ có sẵn, cột Tổng = cộng các loại đang
     hiện. Thẻ đã thuộc nhóm trên thì nhóm dưới không lấy lại; tất cả gom vào một bộ thẻ lọc, hoặc chia
     theo loại thành nhiều bộ (tach).
 
@@ -711,13 +718,15 @@ class BangChon(QWidget):
     mỗi nhóm trong deck chứa của nó, bộ thẻ kanji trong deck chứa kanji; None = không chia, mọi bộ ngoài cùng;
     kem: TheTuongUng, loai_kem() -> [loại]: mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đó khác loại của nó, cùng
     vào các bộ như thẻ đã chọn; None = không kèm. dk_kanji() -> câu tìm thẻ kanji phải thoả (vd ô Điều kiện lúc đếm);
-    None / "" = mọi thẻ kanji.
+    None / "" = mọi thẻ kanji. bac(cids) -> {cid: bậc} bậc ưu tiên (bac_tag: tag ưu tiên); None = một bậc.
     Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
 
     def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
                  khoa_cot="chon_moi_gop", tach=None, kanji=None, dien_kj=None, nhom_cau=None,
-                 kem=None, loai_kem=None, dk_kanji=None):
+                 kem=None, loai_kem=None, dk_kanji=None, bac=None):
         super().__init__()
+        self.bac_ham = bac
+        self.bac = {}  # cid -> bậc ưu tiên (bac); thiếu = 0
         self.dk_kanji = dk_kanji
         self.dien_kj = dien_kj
         self.nhom_cau = nhom_cau
@@ -874,15 +883,27 @@ class BangChon(QWidget):
         self.cids = cids
         tat_ca = list(dict.fromkeys(cid for ds in cids.values() for cid in ds))
         self.thu_hang = {cid: i for i, cid in enumerate(self.xep(tat_ca))} if tat_ca else {}
+        self.bac = self.bac_ham(tat_ca) if self.bac_ham and tat_ca else {}
         self.nc_cua = self.nhom_cau.cua_the(tat_ca) if self.nhom_cau is not None and tat_ca else {}
         self._kem_nho = {}
         self._hien_so()
         self._cap_nhat_tong()
 
     def _kho(self, tag):
-        """Thẻ có sẵn của nhóm thuộc các loại đang hiện, theo thứ tự chọn."""
-        cids = {cid for l in self.hien for cid in self.cids.get((tag, l), [])}
-        return sorted(cids, key=lambda cid: self.thu_hang.get(cid, 0))
+        """Thẻ có sẵn của nhóm thuộc các loại đang hiện, theo thứ tự chọn. Nhiều loại (Mọi loại): trong mỗi bậc ưu
+        tiên (bac: thẻ có tag ưu tiên trước) xen kẽ các loại (thẻ đầu của mỗi loại, rồi thẻ thứ hai…; trong một lượt
+        theo thứ tự chọn), mỗi loại theo thứ tự chọn của nó, để số Lấy chia đều các loại: thẻ mới của loại này không
+        lấp hết chỗ của thẻ đến hạn loại kia (thứ tự trong deck: thẻ mới đứng trước thẻ ôn)."""
+        hang, bac = self.thu_hang.get, self.bac.get
+        khoa = {}
+        for l in self.hien:
+            dem = Counter()  # bậc -> số thẻ của loại này đã xếp ở bậc đó
+            for cid in sorted(self.cids.get((tag, l), []), key=lambda x: hang(x, 0)):
+                if cid not in khoa:
+                    b = bac(cid, 0)
+                    khoa[cid] = (b, dem[b], hang(cid, 0))
+                    dem[b] += 1
+        return sorted(khoa, key=khoa.get)
 
     def _hien_so(self):
         """Số thẻ có sẵn từng loại, và cột Tổng (các loại đang hiện)."""
@@ -926,7 +947,7 @@ class BangChon(QWidget):
         return {cid: l for (_, l), ds in self.cids.items() for cid in ds}
 
     def _chon(self):
-        """[(nhóm, [cid đã chọn])]: mỗi nhóm lấy theo thứ tự chọn trong chung các loại đang hiện, thẻ đã
+        """[(nhóm, [cid đã chọn])]: mỗi nhóm lấy theo thứ tự của _kho (xen kẽ các loại đang hiện), thẻ đã
         thuộc nhóm trên thì không lấy lại; tích lấy hết thì lấy mọi thẻ còn lại của nhóm."""
         da_lay, kq = set(), []
         for tag in self.tags:
@@ -1279,6 +1300,7 @@ class TabTheMoi(QWidget):
             lay_het=c.get(self._k("lay_het")), khoa_cot=f"chon_{self.TIEN_TO}_gop", tach=self.chon_tach.tach,
             kanji=self._kanji, dien_kj=self.chon_dien.kieu, nhom_cau=self.nhom_cau, kem=self.ghep,
             loai_kem=self.chon_goc.kem, dk_kanji=lambda: self._dk_dem,
+            bac=lambda cids: bac_tag(cids, self.tag_uu_tien()),
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
