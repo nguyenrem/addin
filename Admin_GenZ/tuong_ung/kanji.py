@@ -56,7 +56,7 @@ from aqt.utils import tooltip
 from .. import chung
 from ..chung.truong import vi_tri as vi_tri_truong
 from ..chung.truong import vi_tri_nguon
-from .hop_thoai_chung import TEN_KJ_1, cac_loai
+from .hop_thoai_chung import MAU_CANH, TEN_KJ_1, cac_loai, canh_bao
 from .loai import dk_he_thong, loai_cua_the, mid_tu
 from .nhom_cau import tu_don
 from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
@@ -186,10 +186,8 @@ _RE_KHOI_LIEN_QUAN = re.compile(rf'<div class="kj-tu {LOP_NHIEU}"[^>]*>(.*?)</di
 _RE_DATA_NID = re.compile(r'\bdata-nid="([\d,]+)"')
 
 
-def tu_dang_on(c, nids_kj):
-    """{nid note kanji: [nid note từ của nhóm "Đang ôn" trong Note_ (kj_note)]}: data-nid các dòng khối
-    <div class="kj-tu"> (✎ KJ ghi; không lấy khối "Đã học nhiều"), theo thứ tự, không trùng; [] nếu Note_ chưa điền
-    hoặc là dạng cũ không có data-nid. Chỉ từ đơn (Note_ điền trước khi có luật này có thể còn câu: bỏ)."""
+def tu_dang_on_tho(c, nids_kj):
+    """Như tu_dang_on nhưng chưa bỏ câu: mọi nid của khối "Đang ôn" (để biết Note_ cũ chỉ có câu)."""
     ten, kq, vi_tri = c.get("kj_note") or "Note_", {}, {}
     if not nids_kj:
         return kq
@@ -200,6 +198,14 @@ def tu_dang_on(c, nids_kj):
         m = _RE_KHOI_DANG_ON.search(cac[i]) if i is not None and i < len(cac) else None
         kq[nid] = list(dict.fromkeys(
             int(x) for g in _RE_DATA_NID.findall(m.group(1)) for x in g.split(",") if x)) if m else []
+    return kq
+
+
+def tu_dang_on(c, nids_kj):
+    """{nid note kanji: [nid note từ của nhóm "Đang ôn" trong Note_ (kj_note)]}: data-nid các dòng khối
+    <div class="kj-tu"> (✎ KJ ghi; không lấy khối "Đã học nhiều"), theo thứ tự, không trùng; [] nếu Note_ chưa điền
+    hoặc là dạng cũ không có data-nid. Chỉ từ đơn (Note_ điền trước khi có luật này có thể còn câu: bỏ)."""
+    kq = tu_dang_on_tho(c, nids_kj)
     tat_ca = list({n for ds in kq.values() for n in ds})
     don = set(tu_don(mw.col, c, tat_ca)) if tat_ca else set()
     return {k: [n for n in ds if n in don] for k, ds in kq.items()}
@@ -490,16 +496,33 @@ def kem(cac, ds, theo_the=True, dieu_kien=""):
     return kq
 
 
-def tom_tat(kem_):
+def tom_tat(kem_, khoa=""):
     """Phần về thẻ kanji trong dòng tổng (kem_ như kem()), vd " + <b>75 thẻ JP_KJ</b> (120 chữ kanji,
-    chưa có thẻ: 45 JP_KJ)"."""
+    chưa có thẻ: 45 JP_KJ)". khoa: phần "chưa có thẻ" là câu cảnh báo bấm được (hop_thoai_chung.canh_bao; các thẻ:
+    the_chua_co)."""
     if not kem_:
         return ""
     the = "".join(f" + <b>{len(t)} thẻ {html.escape(k.kj)}</b>" for k, _, t, _ in kem_)
     so_chu = len({ch for _, chu, _, _ in kem_ for ch in chu})
     thieu = ", ".join(f"{len(th)} {html.escape(k.kj)}" for k, _, _, th in kem_ if th)
-    chua = f", <span style='color:red'>chưa có thẻ: {thieu}</span>" if thieu else ""
+    chua = ""
+    if thieu:
+        chu = f"chưa có thẻ: {thieu}"
+        chua = ", " + (canh_bao(chu, khoa) if khoa else f"<span style='color:{MAU_CANH}'>{chu}</span>")
     return f"{the} ({so_chu} chữ kanji{chua})"
+
+
+def the_chua_co(kem_, cids):
+    """Các thẻ từ trong `cids` có chữ kanji chưa có thẻ (kem_ = kem() theo chính các thẻ `cids`): câu cảnh báo
+    "chưa có thẻ" của tom_tat."""
+    kq = {}
+    for k, _, _, thieu in kem_:
+        if thieu:
+            thieu = set(thieu)
+            nid_cua = {c: k._nid_cua[c] for c in cids if c in k._nid_cua}
+            k._doc_tu(list(set(nid_cua.values())))
+            kq.update((c, None) for c, n in nid_cua.items() if thieu.intersection(k.chu_cua(n)))
+    return list(kq)
 
 
 def goi_y(kem_):

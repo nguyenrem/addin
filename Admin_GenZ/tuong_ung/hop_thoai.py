@@ -52,8 +52,8 @@ from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, 
 from .hop_thoai_chung import mo_browser_the as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, deck_gom, tao_nhieu_bo_loc, ten_bo_loc, ten_gom, ten_loai
 from .hop_thoai_chung import TEN_KJ_2, so_the_doi, ten_bo_doi
-from .hop_thoai_chung import ChonDieuKien, du_ba_nut, vua_tieu_de
-from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, tom_tat, tu_cua_kanji, xem_truoc
+from .hop_thoai_chung import ChonDieuKien, canh_bao, du_ba_nut, noi_canh_bao, vua_tieu_de
+from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, the_chua_co, tom_tat, tu_cua_kanji, xem_truoc
 from .kanji import goi_y as goi_y_kanji
 from .loai import loai_cua_the, the_cung_cau, tim_loai
 from .nhom_cau import DON, GHEP, KANJI, TEN_NGAN, NhomCau
@@ -249,6 +249,8 @@ class HopThoaiTimThe(QDialog):
 
         self.tom_tat = QLabel("Chọn loại thẻ gốc, loại cần tìm và điều kiện rồi bấm <b>Tìm</b>.")
         self.tom_tat.setWordWrap(True)
+        self._canh = {}  # khoá câu cảnh báo của tom_tat -> [cid] (noi_canh_bao)
+        noi_canh_bao(self.tom_tat, lambda: self._canh)
 
         # cột: thẻ gốc, thẻ tương ứng của từng loại (chỉ hiện các loại đã tìm), Again, Hard, Điểm
         n = len(self.cac_loai)
@@ -281,6 +283,8 @@ class HopThoaiTimThe(QDialog):
         qconnect(self.nut_bo_loc.clicked, self._tao_tat_ca)
         self.tong_bo = QLabel()
         self.tong_bo.setWordWrap(True)
+        self._canh_bo = {}  # như _canh, của tong_bo
+        noi_canh_bao(self.tong_bo, lambda: self._canh_bo)
         # tách thẻ của bộ thẻ lọc theo loại thành nhiều bộ, kèm thẻ kanji của các chữ kanji trong các thẻ sẽ vào
         # bộ (một bộ riêng); nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.cac_loai, c.get("tim_tach"), self.kanji, "các thẻ sẽ vào bộ thẻ lọc",
@@ -715,6 +719,7 @@ class HopThoaiTimThe(QDialog):
         self.bang.setSortingEnabled(True)
         self.bang.setUpdatesEnabled(True)
 
+        self._canh = {}
         if not cids_goc:
             msg = f"Không có thẻ {', '.join(self.nguon)} nào thoả điều kiện."
         elif cheo:
@@ -725,21 +730,23 @@ class HopThoaiTimThe(QDialog):
                 f" → tìm được {tim_duoc}"
                 + (f", gộp lại <b>{len(self._cids_dich())}</b> thẻ tương ứng." if len(dich) > 1 else ".")
             )
-            thieu = len(self._thieu())
+            thieu = self._thieu()
             if thieu:
-                msg += f" <span style='color:#e53935'>{thieu} thẻ gốc thiếu cặp</span> (tô đỏ)."
+                self._canh["thieu"] = thieu
+                msg += f" {canh_bao(f'{len(thieu)} thẻ gốc thiếu cặp', 'thieu')} (tô đỏ)."
         else:
             k_goc = kq[goc]
             tim_duoc = ", ".join(f"<b>{len(k_goc[l].dich)}</b> thẻ {l}" for l in dich)
             msg = f"<b>{len(cids_goc)}</b> thẻ {goc} → tìm được {tim_duoc}."
-            thieu = [(l, len(cids_goc) - len(k_goc[l].cap)) for l in dich]
-            thieu = [(l, n) for l, n in thieu if n]
+            thieu = [(l, [cid for cid in cids_goc if cid not in k_goc[l].cap]) for l in dich]
+            thieu = [(l, ds) for l, ds in thieu if ds]
             if thieu:
-                if len(dich) == 1:
-                    chu = f"{thieu[0][1]} thẻ {goc} không có cặp"
-                else:
-                    chu = ", ".join(f"{n} thẻ {goc} không có cặp {l}" for l, n in thieu)
-                msg += f" <span style='color:#e53935'>{chu}</span> (tô đỏ)."
+                phan = []
+                for l, ds in thieu:  # mỗi loại một câu, bấm: mở Browser các thẻ gốc đó
+                    self._canh[f"thieu:{l}"] = ds
+                    chu = f"{len(ds)} thẻ {goc} không có cặp" + (f" {l}" if len(dich) > 1 else "")
+                    phan.append(canh_bao(html.escape(chu), f"thieu:{l}"))
+                msg += f" {', '.join(phan)} (tô đỏ)."
         if kj_cua:  # gốc thêm từ thẻ kanji
             msg += f"<br>Gồm <b>{len(kj_cua)}</b> thẻ của từ \"Đang ôn\" của <b>{len(nids_kj)}</b> thẻ {kj} thoả điều kiện."
         if self.chu_loc:  # hàng điểm
@@ -787,7 +794,9 @@ class HopThoaiTimThe(QDialog):
         cac_bo = self._cac_bo(cids, loai_cua, kem_)
         so_bo = len(cac_bo) + sum(1 for b in cac_bo if b[1])  # bộ thẻ kanji: thêm bộ đôi JP-KJ_2
         the = sum(so.get(n, 0) for ns, _, _, _, _ in cac_bo for n in ns)
-        self.tong_bo.setText(f"Sẽ lấy <b>{the} thẻ</b>{tom_tat(kem_)} vào {so_bo} bộ: {self._chu_bo(cac_bo, so)}")
+        self._canh_bo = {"kj_thieu": lambda: the_chua_co(kem_, cids)}
+        self.tong_bo.setText(
+            f"Sẽ lấy <b>{the} thẻ</b>{tom_tat(kem_, 'kj_thieu')} vào {so_bo} bộ: {self._chu_bo(cac_bo, so)}")
         goi_y = [self._chu_thich(cac_bo, loai_cua, so), goi_y_kanji(kem_) if kem_ else "",
                  *self._xem_dien(cids, cac_bo)]
         self.tong_bo.setToolTip("\n".join(x for x in goi_y if x))

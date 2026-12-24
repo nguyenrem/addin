@@ -386,7 +386,9 @@ Ví dụ: chỉ Hard = 0.5; Again rồi Easy = 1; Again rồi thôi = 2; Again, 
 Thẻ kanji (**tag_jp_kj**) không có audio nên không xuất note kanji mà xuất các note JP_VN của từ nhóm "Đang ôn" trong
 Note_ (✎ KJ ghi; note từ, mọi loại thẻ của nó; nhóm "Đã học nhiều" không
 lấy), vào file theo điểm thẻ kanji. Một note xuất từ nhiều dòng (dòng của nó, các thẻ kanji) vào file của điểm cao
-nhất. Cột File của thẻ kanji: `2.txt ← 3 JP_VN` (rê chuột: các từ).
+nhất. Cột File của thẻ kanji: `2.txt ← 3 JP_VN` (rê chuột: các từ). Không có từ nào để xuất thay thì cột File ghi
+`(không có từ JP_VN)` và dòng tóm tắt báo đỏ theo lý do: Note_ chưa có từ "Đang ôn" (chưa điền ✎ KJ); Note_ cũ chỉ ghi
+câu, chưa có từ đơn (bấm ✎ KJ để điền lại); các từ không có thẻ JP_VN.
 
 **cach_tinh_diem**: add-on tự đặt; dùng để đổi khoảng của cách tính cũ `(Again + Hard) / 2` sang khoảng mới.
 
@@ -522,6 +524,9 @@ lúc hiện thẻ (`tuong_ung/ngu_phap_nguoc.py`); AnkiDroid: mẫu tự tìm. K
   - Mỗi biến thể tối đa 12 ký tự (không tính khoảng trắng, chú thích trong ngoặc); xếp theo thứ tự trong mẫu.
 
 Dùng: menu **Admin_GenZ** > Ôn tập > "Tạo bộ thẻ lọc..." (4 tab: Tạo thẻ mới, Tìm tương ứng, Tìm + Tạo (Nghe), Ngữ pháp). Mọi thứ trên chỉnh ngay trong cửa sổ, lần sau tự nhớ.
+Câu cảnh báo ở dòng tóm tắt các tab (chữ đỏ gạch chân, vd `2 thẻ không có cặp JP_LS`, `1 note kanji … không xuất`;
+xám: chữ kanji có thẻ mà không thoả điều kiện) bấm được: mở Browser đúng các thẻ bị cảnh báo. Câu chỉ báo thiếu số
+lượng (`thiếu 3`) hay tag không có thì không có thẻ để mở.
 
 ## `phan_loai`: Phân loại tag từ vựng (漢字 / 単文 / 長文)
 
