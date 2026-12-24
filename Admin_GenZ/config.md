@@ -338,9 +338,22 @@ mặc định `単文`, `長文`). Cùng các dòng (**moi_dong**); các khoá k
 cùng mặc định: **cau_dieu_kien**, **cau_thu_tu**, **cau_goc**, **cau_kem**, **cau_so_luong**, **cau_lay_het**,
 **cau_tach**. Mỗi tag câu một bộ, trong deck chứa câu (**nhom_cau_deck** thứ hai), vd
 `5. 単文_長文::単文::JP_08:30` và `5. 単文_長文::長文::JP_08:30` (câu có cả hai tag: `長文`). Không kèm thẻ kanji (JP-KJ chỉ lấy từ đơn): ô tách không có
-`| JP_KJ`, không có ô ✎ KJ, ★, khung "Bộ JP_KJ từ danh sách"; **cau_tach** cũ có phần `["JP_KJ"]` thì bỏ phần đó, giữ
+`| JP_KJ`, không có ô ✎ KJ, khung "Bộ JP_KJ từ danh sách"; **cau_tach** cũ có phần `["JP_KJ"]` thì bỏ phần đó, giữ
 cách chia loại. Cập nhật nhóm câu để yên các bộ này;
 hộp Xoá bộ thẻ lọc ghi tab `Câu`.
+
+Từ gợi ý trên thẻ câu, riêng của tab Câu (không theo tab Tạo thẻ mới): nút `◇ Câu` = **cau_vn_lq_so** (mặc định `1`,
+tối đa `20`, `0` = tắt): mỗi chữ kanji của câu vài từ đơn có chữ đó, ghi vào trường `vn_lq_truong` của note câu, mẫu thẻ
+hiện thành ô như thẻ từ; chỉ thẻ câu của các bộ tab Câu tạo, làm mới mỗi lần Build / Rebuild các bộ đó trên máy tính.
+Nút `★` cạnh bên = cách chọn các từ đó, như ★ của tab Tạo thẻ mới (không có số từ: tab Câu không kèm thẻ kanji):
+**cau_kj_lien_quan**, **cau_kj_phu_am**, **cau_kj_uu_tien_he_thong**, **cau_kj_uu_tien_co** (cùng nghĩa, cùng mặc định
+với `kj_*`).
+
+Cặp JP_1 / JP_2 chung mọi tab: tab Câu, Ngữ pháp tạo xong thì thẻ JP-KJ_1 (thoả ô Điều kiện của tab) của các
+chữ kanji trong các từ của các bộ vừa tạo gộp vào cặp JP_1 / JP_2 của deck chứa kanji (chưa có thì tạo cặp mới), như tab
+Tạo thẻ mới. Từ = từ đơn của kiểu note từ (câu không lấy: JP-KJ chỉ lấy từ đơn); điểm ngữ pháp, câu ví dụ không
+lấy. Thẻ kanji mới vào cặp được ✎ KJ theo **moi_dien_kj** với các từ đó; thẻ đã có
+trong cặp giữ Note_ cũ.
 
 **cau_uu_tien_tag** (ô "Ưu tiên tag:" ở hàng "Chọn thẻ nào trước": gõ tag, cách nhau bởi dấu cách hoặc dấu phẩy;
 mặc định `["聴解", "Video"]`; trống: không ưu tiên): thẻ của câu mang tag đó (cả tag con) được chọn trước, tag đứng

@@ -4,7 +4,10 @@ mới thì bỏ các note đó), và mỗi tag câu một bộ riêng trong deck
 Daily_JP::復習::Filter::5. 単文_長文::単文::JP_08:30, …::5. 単文_長文::長文::JP_08:30 (tab Câu ghi nhớ: ghi_tab). Ô "Ưu tiên tag:" (gõ tag,
 cau_uu_tien_tag, mặc định 聴解 Video): thẻ của câu mang tag được chọn trước, tag đứng trước ưu tiên hơn, thiếu mới lấy
 câu khác. Config: các khoá
-cau_* như moi_* của tab Tạo thẻ mới."""
+cau_* như moi_* của tab Tạo thẻ mới.
+Độc lập với tab Tạo thẻ mới (trừ các dòng cấp moi_dong): nút "◇ Câu" (cau_vn_lq_so) = số từ gợi ý mỗi chữ kanji trên
+thẻ câu của các bộ tab này tạo (tu_lien_quan.chay_cau, mỗi lần Build / Rebuild), nút ★ cạnh bên = cách chọn các từ đó
+(cau_kj_lien_quan, cau_kj_phu_am, cau_kj_uu_tien_he_thong, cau_kj_uu_tien_co); chưa đặt thì mặc định."""
 
 from .hop_thoai_chung import VIEC_CAU
 from .loai import thoat
@@ -18,6 +21,7 @@ class TabCau(TabTheMoi):
     UU_TIEN = True
     CO_DAN = False  # bộ JP_KJ từ danh sách: ở tab Tạo thẻ mới
     CO_KANJI = False  # JP-KJ chỉ lấy từ đơn, câu không có
+    GOI_Y_RIENG = True  # ★ / ◇ riêng: từ gợi ý trên thẻ câu (cau_vn_lq_so, cau_kj_*)
 
     def _nhom_cau(self, c):
         return NhomCauTach(c)

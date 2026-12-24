@@ -56,9 +56,9 @@ from aqt.utils import tooltip
 from .. import chung
 from ..chung.truong import vi_tri as vi_tri_truong
 from ..chung.truong import vi_tri_nguon
-from .hop_thoai_chung import MAU_CANH, TEN_KJ_1, cac_loai, canh_bao
+from .hop_thoai_chung import MAU_CANH, TEN_KJ_1, bo_kj_cung_cho, cac_loai, canh_bao, ten_bo_loc
 from .loai import dk_he_thong, loai_cua_the, mid_tu
-from .nhom_cau import tu_don
+from .nhom_cau import KANJI, NhomCau, tu_don
 from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
 from .tieng_ngat import khoa as tieng_ngat
 
@@ -141,6 +141,24 @@ def uu_tien_he_thong(c):
     """config kj_uu_tien_he_thong (mặc định bật): nhóm liên quan ưu tiên từ trong hệ thống (note từ có VN_JP / JP_LS,
     vd = 1; loai.dk_he_thong)."""
     return bool(c.get("kj_uu_tien_he_thong", True))
+
+
+# khoá ★ / ◇ (số gợi ý, cách chọn): tab có bộ riêng (tab Câu: tiền tố "cau_", vd cau_vn_lq_so) đọc ở <tiền tố><khoá>
+KHOA_GOI_Y = ("kj_hoc_nhieu", "kj_lien_quan", "kj_phu_am", "kj_uu_tien_he_thong", "kj_uu_tien_co", "vn_lq_so")
+
+
+def cau_hinh_tab(c, tien_to=""):
+    """Config như một tab có ★ / ◇ riêng thấy (tien_to, vd "cau_"): bản sao của `c`, các khoá KHOA_GOI_Y lấy ở
+    <tien_to><khoá>, chưa có thì mặc định (không theo tab khác). tien_to "": chính `c` (★ / ◇ chung của tab Tạo thẻ
+    mới, tab Tìm)."""
+    if not tien_to:
+        return c
+    v = dict(c)
+    for k in KHOA_GOI_Y:
+        v.pop(k, None)
+        if tien_to + k in c:
+            v[k] = c[tien_to + k]
+    return v
 
 
 def ten_co(i):
@@ -580,6 +598,33 @@ TEN_HOAN_TAC = "Điền thẻ kanji theo từ"
 def kieu_dien(gia_tri):
     """Giá trị config của ô ✎ KJ -> khoá hợp lệ (mặc định "ca")."""
     return gia_tri if gia_tri in [x[0] for x in DIEN_KJ] else "ca"
+
+
+def bo_kj_kem(c, cac_bo, dieu_kien="", parent=None):
+    """Bộ JP_1 sau một lần tạo của tab không có ô kanji (Câu, Ngữ pháp): mọi tab dùng chung một cặp JP_1 /
+    JP_2, tạo xong thì thẻ kanji của các từ trong các bộ vừa tạo vào cặp đó. cac_bo: [(câu tìm "cid:…", tên, …)] của
+    tao_nhieu_bo_loc. Thẻ JP-KJ_1 (thoả dieu_kien, trừ suspend / bury) của các chữ kanji trong các từ có thẻ ở các bộ
+    đó: từ đơn của kiểu note từ (KanjiKem.kem_the: câu không lấy); thẻ kiểu note khác (điểm ngữ pháp…) không lấy. [] khi không có thẻ nào; không thì
+    [(câu tìm, tên, khi_tao)] để
+    thêm vào cuối cac_bo: tên trong deck chứa kanji (nhom_cau KANJI); deck đó đã có cặp JP_1 / JP_2 thì gộp vào
+    (mo_tao_bo_loc, gop_bo_kj), chưa có thì tạo cặp mới. khi_tao: ✎ KJ (kiểu moi_dien_kj của tab Tạo thẻ mới) theo các
+    từ đó cho các thẻ kanji chưa nằm trong bộ JP_1 của deck chứa đó (thẻ đã có giữ Note_ của lần điền trước)."""
+    cids = [int(x) for tim, *_ in cac_bo if str(tim).startswith("cid:") for x in str(tim)[4:].split(",") if x.isdigit()]
+    mids = set(mid_tu(c))
+    if cids:
+        tu = {cid for cid, mid in mw.col.db.all(
+            f"select c.id, n.mid from cards c join notes n on n.id = c.nid where c.id in {ids2str(cids)}") if mid in mids}
+        cids = [x for x in cids if x in tu]
+    cac_k = [k for k in cac_kanji(c) if k.co()]
+    the = list(dict.fromkeys(x for _, _, t, _ in kem(cac_k, cids, dieu_kien=dieu_kien) for x in t)) if cids else []
+    if not the:
+        return []
+    ten = NhomCau(c).trong_nhom(KANJI, ten_bo_loc(TEN_KJ_1))
+    cu1, _ = bo_kj_cung_cho(ten)
+    da_co = set(mw.col.db.list(f"select id from cards where did in {ids2str(cu1)}")) if cu1 else set()
+    moi = [x for x in the if x not in da_co]
+    dien = ham_dien(cac_k, cids, moi, kieu_dien(c.get("moi_dien_kj")), parent) if moi else None
+    return [(f"cid:{','.join(map(str, the))}", ten, dien)]
 
 
 def addon_the_kanji(ten=""):

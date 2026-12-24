@@ -71,8 +71,10 @@ from .hop_thoai_chung import (
     ten_loai,
 )
 from .dan_kanji import DanKanji
-from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
-from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, the_chua_co, uu_tien_he_thong, xem_truoc
+from .kanji import DIEN_KJ, bo_kj_kem, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu
+from .kanji import tom_tat
+from .kanji import LIEN_QUAN, cach_lien_quan, cau_hinh_tab, co_uu_tien, ten_co, the_chua_co, uu_tien_he_thong
+from .kanji import xem_truoc
 from .loai import the_cung_cau, thoat, tim_cac_loai, tim_loai
 from .nhom_cau import KANJI, NhomCau
 from .tu_lien_quan import NutSo
@@ -333,23 +335,26 @@ def _bieu_tuong_co(i):
 class LienQuan(QPushButton):
     """Nút "★" cạnh ô ✎ KJ: nhóm liên quan trong Note_ thẻ kanji (kanji._lien_quan). Bấm: menu chỉnh số từ mỗi chữ
     (config kj_hoc_nhieu; 0 = tắt), cách chọn (kj_lien_quan, kanji.LIEN_QUAN), phủ âm (kj_phu_am), ưu tiên từ trong
-    hệ thống: VN_JP / JP_LS = 1 (kj_uu_tien_he_thong), menu con ưu tiên từ có cờ (kj_uu_tien_co, chọn được nhiều cờ). Chung cho 2 tab: đổi
-    ở một tab thì nút của tab kia trong cùng cửa sổ theo, rồi lưu config (luu: hàm lưu config của cửa sổ).
+    hệ thống: VN_JP / JP_LS = 1 (kj_uu_tien_he_thong), menu con ưu tiên từ có cờ (kj_uu_tien_co, chọn được nhiều cờ). Chung cho 2 tab
+    (Tạo thẻ mới, Tìm): đổi ở một tab thì nút của tab kia trong cùng cửa sổ theo, rồi lưu config (luu: hàm lưu config
+    của cửa sổ). tien_to (vd "cau_", tab Câu): bộ ★ riêng của tab, khoá <tien_to><khoá> (kanji.cau_hinh_tab), chỉ nút
+    cùng tiền tố theo nhau. co_so False: không có ô số từ (tab không kèm thẻ kanji: ★ chỉ là cách chọn từ gợi ý ◇).
     khi_doi(hàm): gọi sau mỗi lần đổi (tab làm mới dòng tổng)."""
 
-    def __init__(self, c, luu):
+    def __init__(self, c, luu, tien_to="", co_so=True):
         super().__init__()
-        self.c, self._luu, self._doi = c, luu, []
+        self.goc, self._luu, self._doi, self.tien_to, self.co_so = c, luu, [], tien_to, co_so
         self.setAutoDefault(False)
         menu = QMenu(self)
         self.o_so = QSpinBox()
         self.o_so.setRange(0, 50)
         self.o_so.setPrefix("Số từ mỗi chữ: ")
         self.o_so.setSpecialValueText("Số từ mỗi chữ: tắt")
-        o = QWidgetAction(menu)
-        o.setDefaultWidget(self.o_so)
-        menu.addAction(o)
-        menu.addSeparator()
+        if co_so:
+            o = QWidgetAction(menu)
+            o.setDefaultWidget(self.o_so)
+            menu.addAction(o)
+            menu.addSeparator()
         nhom = QActionGroup(menu)
         self.o_cach = {}
         for khoa, _, chu in LIEN_QUAN:
@@ -390,6 +395,13 @@ class LienQuan(QPushButton):
         qconnect(self.o_so.valueChanged, lambda so: self._dat("kj_hoc_nhieu", so))
         menu.setToolTipsVisible(True)
         self.setMenu(menu)
+        if not co_so:
+            self.setToolTip(
+                "Cách chọn từ gợi ý ◇ trên thẻ của tab này (riêng, không theo tab Tạo thẻ mới): từ đơn đã học có chữ "
+                "đó, theo ôn nhiều nhất / ngẫu nhiên / xoay vòng / quên nhiều nhất; phủ âm: mỗi âm của chữ một từ "
+                "trước; ưu tiên từ có VN_JP / JP_LS = 1 (và cờ đã chọn). Thiếu từ đã học thì thêm từ chưa học.")
+            self._hien()
+            return
         self.setToolTip(
             "Note_ của thẻ kanji thêm nhóm liên quan: các từ khác có chữ đó bạn đã học (cả bộ sưu tập), ngoài các từ "
             "của bộ thẻ lọc (nhóm \"Đang ôn\"). Bấm để chỉnh:\n"
@@ -408,6 +420,11 @@ class LienQuan(QPushButton):
 
     def khi_doi(self, ham):
         self._doi.append(ham)
+
+    @property
+    def c(self):
+        """Config như tab của nút thấy (kanji.cau_hinh_tab theo tien_to)."""
+        return cau_hinh_tab(self.goc, self.tien_to)
 
     def value(self):
         return so_hoc_nhieu(self.c)
@@ -431,18 +448,23 @@ class LienQuan(QPushButton):
         so = so_hoc_nhieu(self.c)
         ngan = ", ".join([next(n for k, n, _ in LIEN_QUAN if k == cach)] + ["VN_JP/JP_LS"] * he
                          + [f"cờ {ten}"] * bool(ten) + ["phủ âm"] * bool(self.c.get("kj_phu_am")))
+        if not self.co_so:
+            self.setText(f"★ {ngan}")
+            return
         self.setText(f"★ {so} từ: {ngan}" if so else "★ liên quan: tắt")
 
     def _dat(self, khoa, gia_tri):
-        self.c[khoa] = gia_tri
+        self.goc[self.tien_to + khoa] = gia_tri
         for o in self.window().findChildren(LienQuan):
+            if o.tien_to != self.tien_to:
+                continue
             o._hien()
             if o is not self:
                 for ham in o._doi:
                     ham()
         for ham in self._doi:
             ham()
-        self._luu(self.c)
+        self._luu(self.goc)
 
 
 class ChonDienKJ(QComboBox):
@@ -716,14 +738,16 @@ class BangChon(QWidget):
     mỗi nhóm trong deck chứa của nó, bộ thẻ kanji trong deck chứa kanji; None = không chia, mọi bộ ngoài cùng;
     kem: TheTuongUng, loai_kem() -> [loại]: mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đó khác loại của nó, cùng
     vào các bộ như thẻ đã chọn; None = không kèm. dk_kanji() -> câu tìm thẻ kanji phải thoả (vd ô Điều kiện lúc đếm);
-    None / "" = mọi thẻ kanji.
+    None / "" = mọi thẻ kanji. kanji_chung: config của tab không có ô kanji (Câu, Ngữ pháp): tạo xong thì
+    thẻ kanji của các từ đơn trong các bộ vào cặp JP_1 / JP_2 chung (_kem_kj, kanji.bo_kj_kem); None = không.
     Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
 
     def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
                  khoa_cot="chon_moi_gop", tach=None, kanji=None, dien_kj=None, nhom_cau=None,
-                 kem=None, loai_kem=None, dk_kanji=None):
+                 kem=None, loai_kem=None, dk_kanji=None, kanji_chung=None):
         super().__init__()
         self.dk_kanji = dk_kanji
+        self.kanji_chung = kanji_chung
         self.dien_kj = dien_kj
         self.nhom_cau = nhom_cau
         self.nc_cua = {}  # cid -> nhóm câu (nhom_cau.DON / GHEP) của thẻ có sẵn, thẻ tương ứng (_kem_san)
@@ -1147,7 +1171,15 @@ class BangChon(QWidget):
             # bộ thẻ kanji: điền mọi thẻ kanji trong bộ theo mọi thẻ từ đã chọn (ke_hoach chỉ lấy note kanji)
             dien = ham_dien(self._cac_k(), cids_tu, cids, kieu, self.window()) if kj_bo else None
             cac_bo.append((f"cid:{','.join(map(str, cids))}", ten, dien))
-        tao_nhieu_bo_loc(cac_bo, parent=self.window(), viec=self.ten_bo)
+        tao_nhieu_bo_loc(self._kem_kj(cac_bo), parent=self.window(), viec=self.ten_bo)
+
+    def _kem_kj(self, cac_bo):
+        """cac_bo [(câu tìm, tên, khi_tao)] của tao_nhieu_bo_loc, thêm bộ JP_1 chung ở cuối (kanji_chung;
+        kanji.bo_kj_kem, thẻ kanji thoả dk_kanji) khi có thẻ kanji."""
+        if self.kanji_chung is None:
+            return cac_bo
+        dk = self.dk_kanji() if self.dk_kanji else ""
+        return cac_bo + bo_kj_kem(self.kanji_chung, cac_bo, dk, self.window())
 
     def _xoa_bo_loc(self):
         mo_xoa_bo_loc(self.window(), self.ten_bo)  # các bộ của tab này (Mới / Điểm) được tích sẵn
@@ -1173,13 +1205,15 @@ class BangChon(QWidget):
 class TabTheMoi(QWidget):
     """Tab Tạo thẻ mới: thẻ của note từ (không mang tag câu tag_cau_ghep, vd 単文 / 長文; câu: tab Câu, tab_cau).
     Lớp con đổi các thuộc tính lớp: TIEN_TO (đầu khoá config, vd moi_so_luong), VIEC (tab tạo bộ, ghi nhớ cho hộp Xoá),
-    UU_TIEN (ô "Ưu tiên tag:" người dùng gõ, khoá <TIEN_TO>_uu_tien_tag), CO_DAN (khung Bộ JP_KJ từ danh sách), _nhom_cau, _loc."""
+    UU_TIEN (ô "Ưu tiên tag:" người dùng gõ, khoá <TIEN_TO>_uu_tien_tag), CO_DAN (khung Bộ JP_KJ từ danh sách), CO_KANJI,
+    GOI_Y_RIENG (★ / ◇ riêng của tab: tien_to_goi_y), _nhom_cau, _loc."""
 
     TIEN_TO = "moi"
     VIEC = "Mới"
     UU_TIEN = False
     CO_DAN = True
     CO_KANJI = True  # kèm thẻ kanji (ô tách có JP_KJ, ✎ KJ, ★); JP-KJ chỉ lấy từ đơn nên tab Câu tắt
+    GOI_Y_RIENG = False  # ★ / ◇ riêng của tab (khoá <TIEN_TO>_kj_* / <TIEN_TO>_vn_lq_so); False: chung với tab Tìm
 
     def __init__(self, cau_hinh, luu_cau_hinh, parent=None):
         super().__init__(parent)
@@ -1199,6 +1233,10 @@ class TabTheMoi(QWidget):
 
     def _nhom_cau(self, c):
         return NhomCau(c)
+
+    def tien_to_goi_y(self):
+        """Tiền tố khoá ★ / ◇ của tab (kanji.cau_hinh_tab): "" = chung (tab Tạo thẻ mới, tab Tìm)."""
+        return self._k("") if self.GOI_Y_RIENG else ""
 
     def _loc(self):
         """Câu tìm thêm cho mọi ô: tab này không lấy thẻ của note mang tag câu (tag_cau_ghep)."""
@@ -1259,13 +1297,16 @@ class TabTheMoi(QWidget):
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji (một bộ riêng); nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.loai, c.get(self._k("tach")), self.kanji, nhom_cau=self.nhom_cau, kj_theo_dk=True)
         qconnect(self.chon_tach.activated, self._doi_tach)
-        # điền Expression / Note_ của thẻ kanji theo từ khi tạo bộ; cạnh ô tách
-        self.chon_dien = ChonDienKJ(c.get(self._k("dien_kj")), LienQuan(c, self.luu_cau_hinh))
+        # điền Expression / Note_ của thẻ kanji theo từ khi tạo bộ; cạnh ô tách. ★: nhóm liên quan của thẻ kanji và
+        # cách chọn từ gợi ý ◇; tab không kèm thẻ kanji (tab Câu): chỉ cách chọn, không theo ô ✎ KJ
+        self.lien_quan = LienQuan(c, self.luu_cau_hinh, self.tien_to_goi_y(), co_so=self.CO_KANJI)
+        self.chon_dien = ChonDienKJ(c.get(self._k("dien_kj")), self.lien_quan if self.CO_KANJI else None)
         self.chon_dien.cap_nhat(bool(self.chon_tach.kanji()))
         qconnect(self.chon_dien.activated, self._doi_dien)
         if not self.CO_KANJI:
             self.chon_dien.hide()  # chưa có cha: setVisible(True) sẽ mở thành cửa sổ riêng
-            self.chon_dien.hoc_nhieu.hide()
+            if not self.GOI_Y_RIENG:
+                self.lien_quan.hide()
 
         hang_dk = QHBoxLayout()
         hang_dk.addWidget(QLabel("Điều kiện:"))
@@ -1288,13 +1329,14 @@ class TabTheMoi(QWidget):
             c.get(self._k("so_luong"), {}), self.dong, self.loai, self._tim_thuong, self._xep, self.luu, self.VIEC,
             lay_het=c.get(self._k("lay_het")), khoa_cot=f"chon_{self.TIEN_TO}_gop", tach=self.chon_tach.tach,
             kanji=self._kanji, dien_kj=self.chon_dien.kieu, nhom_cau=self.nhom_cau, kem=self.ghep,
-            loai_kem=self.chon_goc.kem, dk_kanji=lambda: self._dk_dem,
+            loai_kem=self.chon_goc.kem, dk_kanji=lambda: self._dk_dem, kanji_chung=None if self.CO_KANJI else c,
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
-        self.bang_thuong.hang_nut.insertWidget(3, self.chon_dien.hoc_nhieu)
-        self.nut_so = NutSo(c, self.luu_cau_hinh)  # từ liên quan trên thẻ JP_VN (chỉ từ đơn: tab Câu ẩn)
-        if not self.CO_KANJI:
+        self.bang_thuong.hang_nut.insertWidget(3, self.lien_quan)
+        # từ gợi ý trên thẻ (từ đơn; tab Câu: thẻ câu của bộ tab Câu, số riêng)
+        self.nut_so = NutSo(c, self.luu_cau_hinh, self.tien_to_goi_y())
+        if not self.CO_KANJI and not self.GOI_Y_RIENG:
             self.nut_so.hide()  # chưa có cha: setVisible(True) sẽ mở thành cửa sổ riêng
         self.bang_thuong.hang_nut.insertWidget(4, self.nut_so)
         self.bang_thuong.dat_loai(self.chon_goc.hien())
@@ -1302,7 +1344,7 @@ class TabTheMoi(QWidget):
         self.dan = DanKanji(c, self.kanji, lambda: self.chon_dien.currentData() if self.chon_dien.co_tach else "khong",
                             self.nhom_cau, dieu_kien=lambda: self._dk_dem) if self.CO_DAN else None
         for ham in (self.bang_thuong._cap_nhat_tong, *([self.dan.cap_nhat] if self.dan else [])):
-            self.chon_dien.hoc_nhieu.khi_doi(ham)
+            self.lien_quan.khi_doi(ham)
 
         bo_cuc = QVBoxLayout(self)
         bo_cuc.addLayout(hang_dk)

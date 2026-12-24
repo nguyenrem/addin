@@ -28,8 +28,9 @@ from aqt.qt import QMenu, QPushButton, QSpinBox, QTimer, QWidgetAction, qconnect
 from aqt.utils import tooltip
 
 from .. import chung
-from .hop_thoai_chung import _hop_loc_dang_mo
-from .kanji import KanjiKem, _lien_quan, _nhom_tu, cach_lien_quan, co_uu_tien, theo_tu, uu_tien_he_thong
+from .hop_thoai_chung import VIEC_CAU, _hop_loc_dang_mo, tab_cua
+from .kanji import KanjiKem, _lien_quan, _nhom_tu, cau_hinh_tab, cach_lien_quan, co_uu_tien, theo_tu
+from .kanji import uu_tien_he_thong
 from .loai import cac_kieu, cac_loai, ord_theo_kieu, tim_kieu
 from .nhom_cau import NhomCau, tu_don
 
@@ -334,7 +335,8 @@ def _hen(ms=800):
 
 def _lam_moi():
     """Làm mới từ liên quan của các bộ đang chờ: đợi Anki rảnh (không còn thao tác nền, hộp bộ thẻ lọc đã đóng: tạo
-    nhiều bộ liền thì làm một lần cuối), rồi tính lại cho mọi từ đơn có thẻ JP_VN / VN_JP / JP_LS trong các bộ đó."""
+    nhiều bộ liền thì làm một lần cuối), rồi tính lại cho mọi từ đơn có thẻ JP_VN / VN_JP / JP_LS trong các bộ đó.
+    Bộ của tab Câu (ghi_tab): trước đó làm từ gợi ý cho thẻ câu theo ◇ / ★ riêng của tab Câu (chay_cau)."""
     if not _CHO:
         return
     if mw.col is None:
@@ -346,20 +348,75 @@ def _lam_moi():
     dids = list(_CHO)
     _CHO.clear()
     c = chung.cau_hinh("tuong_ung")
-    if not so_moi_chu(c):
+    tab = tab_cua(mw.col)
+    cau = [n for did in dids if tab.get(did) == VIEC_CAU
+           for n in note_tu(mw.col, c, mw.col.find_cards(f"did:{did}"))]
+
+    def tu():
+        if mw.col is None or not so_moi_chu(c):
+            return
+        nids = [n for did in dids for n in note_tu(mw.col, c, mw.col.find_cards(f"did:{did}"))]
+        if nids:
+            chay(list(dict.fromkeys(nids)), c)
+
+    if cau:
+        chay_cau(list(dict.fromkeys(cau)), c, sau=tu)  # xong rồi mới làm từ đơn: không ghi chồng hai việc nền
+    else:
+        tu()
+
+
+TIEN_TO_CAU = "cau_"  # ★ / ◇ riêng của tab Câu (kanji.cau_hinh_tab): cau_vn_lq_so, cau_kj_lien_quan, …
+
+
+def chay_cau(nids, c, sau=None):
+    """Từ gợi ý trên thẻ câu (bộ của tab Câu): các note câu (không phải từ đơn) trong `nids`, mỗi chữ kanji của câu
+    vài từ đơn khác có chữ đó, ghi vào trường như từ liên quan của từ đơn (ke_hoach, ten_truong). Số từ mỗi chữ, cách
+    chọn: ◇ / ★ riêng của tab Câu (cau_vn_lq_so, cau_kj_lien_quan, cau_kj_phu_am, cau_kj_uu_tien_he_thong,
+    cau_kj_uu_tien_co; chưa đặt: mặc định, không theo tab Tạo thẻ mới); 0 = tắt. Không đụng danh sách chữ thiếu từ.
+    Chạy nền, một bước hoàn tác, báo bằng tooltip khi có ghi; xong (kể cả không ghi / lỗi) gọi sau()."""
+    v = cau_hinh_tab(c, TIEN_TO_CAU)
+    so = so_moi_chu(v)
+
+    def het(*_):
+        if sau:
+            sau()
+
+    if mw.col is None or not so or not nids:
+        het()
         return
-    nids = [n for did in dids for n in note_tu(mw.col, c, mw.col.find_cards(f"did:{did}"))]
-    if nids:
-        chay(list(dict.fromkeys(nids)), c)
+    ten = ten_truong(c)
+
+    def tinh(col):
+        don = set(tu_don(col, c, nids))
+        cau = [n for n in nids if n not in don]
+        return ke_hoach(col, KanjiKem(v), cau, so) if cau else KeHoach([], 0, 0, 0)
+
+    def da_tinh(kh):
+        if kh is None or kh.thieu_truong or not kh.viec:
+            if kh is not None and kh.thieu_truong:
+                tooltip(f"◇ Gợi ý thẻ câu: kiểu note câu chưa có trường <b>{html.escape(kh.thieu_truong)}</b> (nạp "
+                        "mẫu thẻ mới trước).", period=8000, parent=mw)
+            het()
+            return
+        thieu = f"; {kh.khong_co} câu không có từ gợi ý" if kh.khong_co else ""
+        bao = (f"◇ Gợi ý thẻ câu: ghi {len(kh.viec)} / {kh.so_note} câu ({kh.so_tu} từ, tối đa {so} từ mỗi chữ)"
+               f"{thieu}. Hoàn tác: Edit > Undo.")
+        CollectionOp(mw, lambda col: ghi(col, kh.viec, ten)).success(
+            lambda _r: (tooltip(bao, period=8000, parent=mw), het())).failure(het).run_in_background()
+
+    QueryOp(parent=mw, op=tinh, success=da_tinh).failure(het).with_progress(
+        "Đang tìm từ gợi ý cho thẻ câu…").run_in_background()
 
 
 class NutSo(QPushButton):
     """Nút "◇ JP_VN" ở các tab tạo bộ thẻ lọc: số từ liên quan mỗi chữ trên thẻ từ (config vn_lq_so; 0 = tắt).
-    Chung cho mọi tab của cửa sổ: đổi ở một tab thì nút ở tab khác theo, rồi lưu config (luu: hàm lưu config)."""
+    Chung cho mọi tab của cửa sổ: đổi ở một tab thì nút ở tab khác theo, rồi lưu config (luu: hàm lưu config).
+    tien_to (vd TIEN_TO_CAU, tab Câu "◇ Câu"): ◇ riêng của tab, khoá <tien_to>vn_lq_so (kanji.cau_hinh_tab): số từ
+    gợi ý mỗi chữ trên thẻ câu của các bộ tab đó tạo (chay_cau); chỉ nút cùng tiền tố theo nhau."""
 
-    def __init__(self, c, luu):
+    def __init__(self, c, luu, tien_to=""):
         super().__init__()
-        self.c, self._luu = c, luu
+        self.c, self._luu, self.tien_to = c, luu, tien_to
         self.setAutoDefault(False)
         menu = QMenu(self)
         self.o_so = QSpinBox()
@@ -377,17 +434,25 @@ class NutSo(QPushButton):
             "sau), bấm ô xem thẻ gốc.\nTự làm mới mỗi lần Build / Rebuild bộ thẻ lọc có thẻ JP_VN / VN_JP / JP_LS trên "
             "máy tính.\nChọn từ như ★ của thẻ kanji (cách chọn, phủ âm, ưu tiên VN_JP / JP_LS, cờ): từ đã học "
             "trước, thiếu thì thêm từ chưa học; không lặp một từ ở hai chữ. 0 = tắt.")
+        if tien_to:
+            self.setToolTip(
+                f"Thẻ câu của các bộ tab này tạo: mỗi chữ kanji của câu thêm vài từ đơn có chữ đó, ghi vào trường "
+                f"{ten_truong(c)} (mẫu thẻ hiện thành ô như thẻ từ). Số riêng của tab, không theo tab Tạo thẻ mới.\n"
+                "Tự làm mới mỗi lần Build / Rebuild các bộ đó trên máy tính.\nChọn từ theo nút ★ cạnh bên (riêng của "
+                "tab): từ đã học trước, thiếu thì thêm từ chưa học; không lặp một từ ở hai chữ. 0 = tắt.")
         self._hien()
 
     def _hien(self):
-        so = so_moi_chu(self.c)
+        so = so_moi_chu(cau_hinh_tab(self.c, self.tien_to))
         self.o_so.blockSignals(True)
         self.o_so.setValue(so)
         self.o_so.blockSignals(False)
-        self.setText(f"◇ JP_VN {so} từ / chữ" if so else "◇ JP_VN: tắt")
+        ten = "Câu" if self.tien_to == TIEN_TO_CAU else "JP_VN"
+        self.setText(f"◇ {ten} {so} từ / chữ" if so else f"◇ {ten}: tắt")
 
     def _dat(self, so):
-        self.c["vn_lq_so"] = so
+        self.c[self.tien_to + "vn_lq_so"] = so
         for o in self.window().findChildren(NutSo):
-            o._hien()
+            if o.tien_to == self.tien_to:
+                o._hien()
         self._luu(self.c)
