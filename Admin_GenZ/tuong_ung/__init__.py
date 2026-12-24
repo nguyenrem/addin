@@ -23,10 +23,11 @@ Browser > Admin_GenZ > "Tạo bộ JP_KJ từ note đã chọn") -> bộ thẻ k
 Build xong thì chữ nhiều nét ra trước (so_net; lệnh tay: bánh răng của bộ thẻ lọc ở danh sách deck, hoặc nút "Xếp
 theo số nét" cạnh Rebuild / Empty ở màn hình của bộ).
 Tab nào cũng có nút "Xoá bộ thẻ lọc…" (xoa_bo_loc): xoá các bộ thẻ lọc add-on đã tạo, thẻ về lại deck gốc.
-Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "漢字_語彙" (từ đơn; tag
-漢字) và "単文_長文" (câu đơn, câu dài; tag 単文, 長文; không có tag: phân loại theo chữ), trong mỗi deck vẫn tách như
-ô tách; bộ thẻ kanji trong deck chứa "JP_KJ" (kanji_deck). Tên bộ thẻ lọc: <loại>_<nhiệm vụ>_<giờ>, vd
-漢字_語彙::JP_Mới_08:30, 単文_長文::VN+LS_Mới_08:30, JP_KJ::KJ_Mới_08:30. Gắn tag sau khi tạo, bộ tạo bằng bản trước: Admin_GenZ > Ôn tập >
+Nhóm câu (nhom_cau): thẻ JP_VN / VN_JP / JP_LS chia tiếp 2 deck chứa trong deck_bo_loc, "2. 漢字_語彙" (từ đơn; tag
+漢字) và "5. 単文_長文" (câu đơn, câu dài; tag 単文, 長文; không có tag: phân loại theo chữ), trong mỗi deck vẫn tách
+như ô tách; bộ thẻ kanji trong deck chứa "1. JP_KJ" (kanji_deck; bộ từ danh sách: 1. JP_KJ::JP_KJ-Pick). Số đầu tên:
+thứ tự deck chứa (1. JP_KJ, 2. 漢字_語彙, 3. 動詞_活用, 4. 文法, 5. 単文_長文). Tên bộ thẻ lọc: <loại>_<nhiệm vụ>_<giờ>,
+vd 2. 漢字_語彙::JP_Mới_08:30, 5. 単文_長文::VN+LS_Mới_08:30, 1. JP_KJ::JP-KJ_1_Mới_08:30. Gắn tag sau khi tạo, bộ tạo bằng bản trước: Admin_GenZ > Ôn tập >
 "Cập nhật nhóm câu của bộ thẻ lọc..." (hoặc nút trong hộp Xoá) đưa thẻ về đúng nhóm, bộ về đúng tên, đúng deck chứa.
 Thẻ JP_KJ: bấm một dòng của Note_ (từ có chữ kanji) thì mẫu thẻ gửi pycmd("kjtu:<nid>") -> cửa sổ Preview hiện thẻ
 gốc (xem_the_goc); Shift + bấm: pycmd("kjtu:b:<nid>") -> mở Browser tìm thẻ gốc. Mặt trước: pycmd("kjtu:j:<nid>", cb)

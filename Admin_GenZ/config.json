@@ -48,10 +48,10 @@
         "tim_diem_den": null,
         "deck_bo_loc": "Daily_JP::復習::Filter",
         "nhom_cau_deck": [
-            "漢字_語彙",
-            "単文_長文"
+            "2. 漢字_語彙",
+            "5. 単文_長文"
         ],
-        "kanji_deck": "JP_KJ",
+        "kanji_deck": "1. JP_KJ",
         "kanji_pick_deck": "JP_KJ-Pick",
         "gom_deck": [
             [
@@ -182,7 +182,7 @@
         ],
         "cau_dien_kj": "ca",
         "sinh_the_deck": {},
-        "gm_deck": "文法",
+        "gm_deck": "4. 文法",
         "gm_dong": [
             ["N5", "\"tag:GM::N5\""],
             ["N4", "\"tag:GM::N4\""],

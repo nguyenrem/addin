@@ -348,13 +348,13 @@ trước ưu tiên hơn (theo **cau_thu_tu** trong từng phần), chưa đủ s
 tập: báo đỏ cạnh ô. Gõ xong Enter hoặc rời ô thì lưu và đếm lại. Áp dụng chung cho mọi loại đang tích của một nhóm (Mọi loại: thẻ mang tag của cả 3 loại bốc trước, rồi tới thẻ khác).
 
 **Tab "Ngữ pháp"** (`tuong_ung/tab_ngu_phap.py`): điểm ngữ pháp (note **gm_kieu_note**) một bộ thẻ lọc, câu ví dụ
-của chính các điểm đó một bộ riêng, cả hai trong deck chứa **gm_deck**, vd `文法::GM_08:30` + `文法::EX_GM_08:30`.
+của chính các điểm đó một bộ riêng, cả hai trong deck chứa **gm_deck**, vd `4. 文法::GM_08:30` + `4. 文法::EX_GM_08:30`.
 Câu ví dụ = câu đã liên kết với điểm (khối trong **gm_truong_vd**, xem **Liên kết ngữ pháp** dưới), mỗi câu là thẻ
 JP_VN của nó, theo thứ tự dòng; phải thoả ô Điều kiện như điểm, trừ suspend/bury. Bấm Build ở hộp của bộ điểm thì
 hộp của bộ câu tự mở. Build xong, thẻ trong bộ xếp đúng thứ tự: điểm theo thứ tự đã chọn, câu theo thứ tự điểm (câu
 của điểm đầu trước; Rebuild của Anki xếp lại theo ô Order của nó). Hộp Xoá bộ thẻ lọc ghi tab `Ngữ pháp`; Cập nhật
 nhóm câu để yên hai bộ này. Add-on tự lưu:
-- **gm_deck** (mặc định `文法`): deck chứa trong **deck_bo_loc**; `""` = thẳng trong deck_bo_loc.
+- **gm_deck** (mặc định `4. 文法`): deck chứa trong **deck_bo_loc**; `""` = thẳng trong deck_bo_loc.
 - **gm_dong**: các dòng (cấp), mỗi dòng `[khoá, câu tìm]`, mặc định N5…N1: `["N5", "\"tag:GM::N5\""]`… (tag con
   `GM::N5::N5-G001` cũng khớp).
 - **gm_dieu_kien** (mặc định `is:new`), **gm_thu_tu** (mặc định `due`), **gm_so_luong**, **gm_lay_het**: như
@@ -421,19 +421,24 @@ chỉ gồm loại của nhóm, thì các bộ đó nằm chung một deck thư�
 (Anki xếp theo tên). Nhóm gộp một bộ (`VN+LS_Mới_20:19`) hoặc phần lẫn loại ngoài nhóm (`JP_VN + VN_JP | JP_LS`):
 không gom. Xoá bộ thẻ lọc / Cập nhật nhóm câu xoá luôn deck gom không còn bộ nào, không có thẻ. `[]` = tắt.
 
-**nhom_cau_deck** (mặc định `["漢字_語彙", "単文_長文"]`): thẻ JP_VN / VN_JP / JP_LS (cả 3 tab) chia tiếp 2 nhóm, mỗi
-nhóm một deck chứa trong **deck_bo_loc**: `漢字_語彙` = chỉ từ đơn; `単文_長文` = câu đơn, câu dài. Trong mỗi deck chứa
-vẫn tách như ô tách, vd `Daily_JP::復習::Filter::漢字_語彙::JP_Mới_08:30`, `…::漢字_語彙::VN+LS::VN_Mới_08:30` (deck
-gom), `…::単文_長文::JP_Mới_08:30`, `…::単文_長文::VN+LS::LS_Mới_08:30`. Thẻ không phải thẻ từ (tab Nghe, vd thẻ ngữ
+**Thứ tự deck chứa**: Anki xếp deck cùng cấp theo tên (không kéo thả được), nên tên mặc định các deck chứa trong
+**deck_bo_loc** có số đầu: `1. JP_KJ` (**kanji_deck**, trong đó `JP_KJ-Pick`), `2. 漢字_語彙`, `3. 動詞_活用`
+(**chia_deck**), `4. 文法` (**gm_deck**), `5. 単文_長文` (**nhom_cau_deck**).
+
+**nhom_cau_deck** (mặc định `["2. 漢字_語彙", "5. 単文_長文"]`): thẻ JP_VN / VN_JP / JP_LS (cả 3 tab) chia tiếp 2 nhóm,
+mỗi nhóm một deck chứa trong **deck_bo_loc**: `2. 漢字_語彙` = chỉ từ đơn; `5. 単文_長文` = câu đơn, câu dài. Trong mỗi
+deck chứa vẫn tách như ô tách, vd `Daily_JP::復習::Filter::2. 漢字_語彙::JP_Mới_08:30`,
+`…::2. 漢字_語彙::VN+LS::VN_Mới_08:30` (deck gom), `…::5. 単文_長文::JP_Mới_08:30`, `…::5. 単文_長文::VN+LS::LS_Mới_08:30`. Thẻ không phải thẻ từ (tab Nghe, vd thẻ ngữ
 pháp) nằm thẳng trong deck_bo_loc. `[]` = tắt. Config còn mặc định của bản trước (`["1 Từ, câu đơn", "2 Câu ghép"]`,
 `["漢字,語彙", "長文"]`, `["漢字_語彙", "長文"]`) thì tự dùng mặc định mới; **Cập nhật nhóm câu** chuyển các bộ trong deck
 chứa cũ `長文` sang `単文_長文`.
 
-**kanji_deck** (mặc định `JP_KJ`): deck chứa các bộ thẻ kanji trong **deck_bo_loc**, vd `…::JP_KJ::JP-KJ_1_Mới_08:30`.
+**kanji_deck** (mặc định `1. JP_KJ`): deck chứa các bộ thẻ kanji trong **deck_bo_loc**, vd `…::1. JP_KJ::JP-KJ_1_Mới_08:30`.
 
 **kanji_pick_deck** (mặc định `JP_KJ-Pick`): deck chứa riêng các bộ thẻ kanji tạo từ "Bộ JP_KJ từ danh sách" (dán từ
-vựng, hoặc chọn note trong Browser > "Tạo bộ JP_KJ từ note đã chọn"), vd `…::JP_KJ-Pick::JP-KJ_1_Mới_22:37` và bộ đôi
-`…::JP_KJ-Pick::JP-KJ_2_Mới_22:37`. Cập nhật nhóm câu để yên các bộ trong đó. `""` = như bộ thẻ kanji khác (**kanji_deck**).
+vựng, hoặc chọn note trong Browser > "Tạo bộ JP_KJ từ note đã chọn"), nằm trong deck chứa kanji (**kanji_deck**), vd
+`…::1. JP_KJ::JP_KJ-Pick::JP-KJ_1_Mới_22:37` và bộ đôi `…::1. JP_KJ::JP_KJ-Pick::JP-KJ_2_Mới_22:37` (**kanji_deck**
+trống: `…::JP_KJ-Pick::…`). Cập nhật nhóm câu để yên các bộ trong đó. `""` = như bộ thẻ kanji khác (**kanji_deck**).
 `""` = thẳng trong deck_bo_loc. Trùng tên một deck chứa nhóm câu thì bỏ (bộ thẻ kanji ra ngoài cùng).
 Nhóm của một note, xét lần lượt:
 1. có tag **tag_cau_ghep** (mặc định `["単文", "長文"]`) → câu (`単文_長文`);

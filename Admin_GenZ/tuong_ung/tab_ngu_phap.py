@@ -1,6 +1,6 @@
 """Tab "Ngữ pháp" của cửa sổ Tạo bộ thẻ lọc: các điểm ngữ pháp (note gm_kieu_note, mặc định Japanese_GM) thành một
-bộ thẻ lọc, câu ví dụ của chính các điểm đó thành một bộ riêng; cả hai trong deck chứa gm_deck (mặc định 文法) của
-deck_bo_loc, vd …::Filter::文法::GM_08:30 và …::Filter::文法::EX_GM_08:30.
+bộ thẻ lọc, câu ví dụ của chính các điểm đó thành một bộ riêng; cả hai trong deck chứa gm_deck (mặc định 4. 文法, số:
+thứ tự trong deck_bo_loc, xem nhom_cau) của deck_bo_loc, vd …::Filter::4. 文法::GM_08:30 và …::Filter::4. 文法::EX_GM_08:30.
 
 - Bảng (tab_the_moi.BangChon, một cột GM): mỗi dòng một cấp (gm_dong, mặc định N5…N1: tag GM::N5…), ô số Lấy, ô tích
   lấy hết; ô Điều kiện (gm_dieu_kien, mặc định thẻ mới), "Chọn điểm nào trước" (gm_thu_tu) như tab Tạo thẻ mới.
@@ -28,7 +28,7 @@ from .tab_the_moi import DIEU_KIEN_SAN, THU_TU, BangChon, _browser, _nut, xep_th
 
 LOAI_GM = "GM"  # cột của bảng
 LOAI_VD = "EX"  # loại trong tên bộ ví dụ: EX_GM_08:30
-DECK_MAC_DINH = "文法"  # gm_deck mặc định
+DECK_MAC_DINH = "4. 文法"  # gm_deck mặc định
 TEN_HOAN_TAC = "Xếp thẻ ngữ pháp theo thứ tự chọn"
 
 
