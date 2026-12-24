@@ -5,10 +5,10 @@ câu dài (tag do phần phan_loai gắn: 漢字 / 単文 / 長文). Trong mỗi
 (vd JP | VN+LS). Thẻ kanji (tag_jp_kj) nằm trong deck chứa kanji_deck (mặc định "1. JP_KJ"); thẻ khác (không phải thẻ
 từ, không phải kanji) nằm thẳng trong deck_bo_loc. Số đầu tên deck chứa để Anki (xếp deck theo tên) xếp đúng thứ tự:
 1. JP_KJ, 2. 漢字_語彙, 3. 動詞_活用 (tab Chia thể), 4. 文法 (tab Ngữ pháp), 5. 単文_長文. Vd
-Daily_JP::復習::Filter::2. 漢字_語彙::JP_Mới_08:30, …::5. 単文_長文::VN+LS_Mới_08:30, …::1. JP_KJ::JP-KJ_1_Mới_08:30
-(và bộ đôi …::1. JP_KJ::JP-KJ_2_Mới_08:30, hop_thoai_chung.tao_bo_doi). Bộ thẻ kanji tạo từ danh sách dán / note chọn
+Daily_JP::復習::Filter::2. 漢字_語彙::JP_08:30, …::5. 単文_長文::VN+LS_08:30, …::1. JP_KJ::JP_1_08:30
+(và bộ đôi …::1. JP_KJ::JP_2_08:30, hop_thoai_chung.tao_bo_doi). Bộ thẻ kanji tạo từ danh sách dán / note chọn
 trong Browser (dan_kanji) nằm riêng trong kanji_pick_deck, deck này ở trong deck chứa kanji (mặc định "JP_KJ-Pick", vd
-…::1. JP_KJ::JP_KJ-Pick::JP-KJ_1_Mới_08:30); Cập nhật nhóm câu để yên các bộ đó.
+…::1. JP_KJ::JP_KJ-Pick::JP_1_08:30); Cập nhật nhóm câu để yên các bộ đó.
 
 Nhóm của một note (tên trong code: DON = từ, GHEP = câu), xét lần lượt:
 1. có tag câu (tag_cau_ghep, mặc định 単文, 長文) -> câu;
@@ -38,8 +38,8 @@ from aqt.utils import askUser, tooltip
 
 from .. import chung
 
-from .hop_thoai_chung import KJ_1, LOAI_KJ, VIEC_GM, cac_loai, deck_cha, doc_ten_bo_loc, gom_trong, ten_cac_gom
-from .hop_thoai_chung import VIEC_CAU, ten_chuan
+from .hop_thoai_chung import LOAI_KJ, TEN_KJ_1, VIEC_GM, cac_loai, deck_cha, doc_ten_bo_loc, gom_trong, ten_cac_gom
+from .hop_thoai_chung import LOAI_EX, LOAI_GM, LOAI_VB, VIEC_CAU, VIEC_CHIA, ghi_tab, tab_cua, ten_chuan
 from .loai import dk_tu
 
 DON, GHEP, KANJI = "don", "ghep", "kanji"  # nhóm: đơn, ghép (thẻ từ), thẻ kanji; None = thẻ khác
@@ -150,7 +150,7 @@ class NhomCau:
         self.c = c
         self.loai = cac_loai(c)
         self.kj = (c.get("tag_jp_kj") or "").strip()
-        self.kj_ngan = KJ_1 if self.kj else ""  # tên loại của bộ thẻ kanji (bộ đôi: KJ_2)
+        self.kj_ngan = TEN_KJ_1 if self.kj else ""  # tên loại của bộ thẻ kanji (bộ đôi: TEN_KJ_2)
         self.truong = (c.get("truong_tu") or "").strip()
         tag_don, tag_ghep = c.get("tag_cau_don", TAG_DON_MAC_DINH), c.get("tag_cau_ghep", TAG_GHEP_MAC_DINH)
         self.tag_don = _ds_tag(TAG_DON_MAC_DINH if tag_don in TAG_DON_CU else tag_don)
@@ -170,13 +170,13 @@ class NhomCau:
         return TEN_NGAN.get(nhom, "")
 
     def trong_nhom(self, nhom, ten):
-        """Tên bộ thẻ lọc (sau deck_bo_loc) đặt trong deck chứa của nhóm, vd "漢字_語彙::JP_Tìm_08:30"."""
+        """Tên bộ thẻ lọc (sau deck_bo_loc) đặt trong deck chứa của nhóm, vd "2. 漢字_語彙::JP_08:30"."""
         d = self.ten_deck(nhom)
         return f"{d}::{ten}" if d else ten
 
     def trong_pick(self, ten):
         """Tên bộ thẻ kanji tạo từ danh sách dán / note chọn trong Browser (sau deck_bo_loc): trong kanji_pick_deck, deck
-        này trong deck chứa kanji, vd "1. JP_KJ::JP_KJ-Pick::JP-KJ_1_Mới_08:30" (không có deck chứa kanji:
+        này trong deck chứa kanji, vd "1. JP_KJ::JP_KJ-Pick::JP_1_08:30" (không có deck chứa kanji:
         "JP_KJ-Pick::…"); kanji_pick_deck trống: như bộ thẻ kanji khác (trong_nhom KANJI)."""
         return self.trong_nhom(KANJI, f"{self.pick}::{ten}" if self.pick else ten)
 
@@ -268,7 +268,7 @@ class NhomCau:
 
 class NhomCauTach(NhomCau):
     """Nhóm của tab Câu (tab_cau): mỗi tag câu (tag_cau_ghep, mặc định 単文, 長文) một nhóm, một deck trong deck chứa
-    câu, vd "単文_長文::単文::JP_Câu_08:30", "単文_長文::長文::JP_Câu_08:30"; note mang nhiều tag đó vào nhóm của tag
+    câu, vd "5. 単文_長文::単文::JP_08:30", "5. 単文_長文::長文::JP_08:30"; note mang nhiều tag đó vào nhóm của tag
     sau cùng (câu có cả 単文 lẫn 長文: 長文). Thẻ kanji kèm theo vẫn vào deck chứa kanji. Bộ nằm sâu hai tầng nên
     cap_nhat để yên."""
 
@@ -313,14 +313,16 @@ class _Bo(NamedTuple):
     did: int
     ten: str  # tên đầy đủ
     nhom: object  # nhóm của deck chứa đang ở (DON / GHEP / KANJI); None = thẳng trong deck_bo_loc
-    la: str  # tên lá theo quy tắc hiện tại (ten_chuan), vd "JP_Mới_08:30": khoá của họ bộ
-    loai: str  # phần loại trong tên, vd "JP", "JP-KJ_1"
+    la: str  # tên lá theo quy tắc hiện tại (ten_chuan), vd "JP_08:30": cùng tab, khoá của họ bộ
+    loai: str  # phần loại trong tên (theo quy tắc hiện tại), vd "JP", "JP_1"
+    tab: str  # tab tạo ra bộ (VIEC): nhiệm vụ trong tên bản trước, hoặc đã ghi nhớ (tab_cua); "" = không rõ
 
 
 class _Viec(NamedTuple):
     """Việc của một họ bộ thẻ lọc: các bộ cùng tên lá (theo quy tắc hiện tại) ở các deck chứa khác nhau."""
 
     la: str
+    tab: str  # tab của họ (_Bo.tab): bộ đổi tên / tạo mới ghi nhớ tab này (ghi_tab)
     doi_ten: list  # [(did, tên cũ, tên mới)]: tên kiểu cũ, nằm sai deck chứa
     dids: dict  # nhóm -> did của bộ giữ nhóm đó; nhóm có thẻ mà chưa có bộ: tạo bộ mới
     cu: dict  # nhóm -> set(cid) đang ở bộ giữ nhóm đó
@@ -339,12 +341,15 @@ def _chua(nc):
 def _cac_bo_loc(nc):
     """(tiền tố deck_bo_loc, [_Bo]) các bộ thẻ lọc add-on đã tạo: tên kiểu add-on đặt (mới hoặc cũ), nằm thẳng trong
     deck_bo_loc hoặc trong một deck chứa (hiện tại hoặc kiểu cũ), có thể qua một deck gom (hop_thoai_chung.deck_gom,
-    vd "漢字_語彙::VN+LS::VN_Mới_08:30": tên lá kèm deck gom "VN+LS::VN_Mới_08:30", các nhóm câu cùng tên đó một họ).
-    Bộ tên khác, bộ nằm sâu hơn, bộ của tab Ngữ pháp (nhiệm vụ VIEC_GM, kể cả khi nằm thẳng trong deck_bo_loc: bộ
-    câu ví dụ có thẻ từ nhưng không chia nhóm câu) và tab Câu (VIEC_CAU, bộ nằm sâu hai tầng, NhomCauTach): để yên."""
+    vd "2. 漢字_語彙::VN+LS::VN_08:30": tên lá kèm deck gom "VN+LS::VN_08:30", các nhóm câu cùng tên đó một họ).
+    Bộ tên khác, bộ nằm sâu hơn, bộ của tab Ngữ pháp (tab VIEC_GM hoặc loại GM / EX, kể cả khi nằm thẳng trong
+    deck_bo_loc: bộ câu ví dụ có thẻ từ nhưng không chia nhóm câu), tab Chia thể (VIEC_CHIA hoặc loại VB…, thẻ động từ)
+    và tab Câu (VIEC_CAU, bộ nằm sâu hai tầng, NhomCauTach): để yên. Tab của bộ: nhiệm vụ trong tên bản trước, không
+    có thì tab đã ghi nhớ (tab_cua)."""
     cha = deck_cha()
     tien_to = f"{cha}::" if cha else ""
     chua, gom = _chua(nc), {t.casefold() for t in ten_cac_gom()}
+    tabs = tab_cua(mw.col)
     kq = []
     for d in mw.col.decks.all_names_and_ids(include_filtered=True):
         if not mw.col.decks.is_filtered(d.id):
@@ -364,9 +369,13 @@ def _cac_bo_loc(nc):
         else:
             continue
         doc = doc_ten_bo_loc(phan[-1])
-        if doc is not None and doc[1] not in (VIEC_GM, VIEC_CAU):
-            la = ten_chuan(phan[-1])
-            kq.append(_Bo(d.id, d.name, nhom, f"{cha_gom}::{la}" if cha_gom else la, doc[0]))
+        if doc is None:
+            continue
+        tab = doc[1] or tabs.get(d.id, "")
+        if tab in (VIEC_GM, VIEC_CHIA, VIEC_CAU) or doc[0] in (LOAI_GM, LOAI_EX) or doc[0].split("_")[0] == LOAI_VB:
+            continue
+        la = ten_chuan(phan[-1])
+        kq.append(_Bo(d.id, d.name, nhom, f"{cha_gom}::{la}" if cha_gom else la, doc[0], tab))
     return tien_to, kq
 
 
@@ -390,7 +399,7 @@ def _chua_cu_trong(col, tien_to, nc, bo_di=()):
 
 
 def _nha(nc, b):
-    """Nhóm của chỗ bộ `b` đang nằm: nhóm của deck chứa; bộ ngoài cùng tên loại kanji (LOAI_KJ, vd KJ_Mới_08:30 của
+    """Nhóm của chỗ bộ `b` đang nằm: nhóm của deck chứa; bộ ngoài cùng tên loại kanji (LOAI_KJ, vd JP_1_08:30, KJ_Mới_08:30 của
     bản trước) thuộc nhóm kanji khi có deck chứa kanji."""
     if b.nhom is None and nc.kj and b.loai in LOAI_KJ and KANJI in nc.ten:
         return KANJI
@@ -413,9 +422,9 @@ def ke_hoach(nc):
         cua_bo[did].append(cid)
     ho = defaultdict(list)
     for b in ds:
-        ho[b.la].append(b)
+        ho[(b.tab, b.la)].append(b)  # cùng tên, khác tab (vd Mới và Tìm cùng phút): hai họ
     viec, bo_di = [], set()
-    for la, cac in ho.items():
+    for (tab, la), cac in ho.items():
         moi, o = defaultdict(list), {}
         for b in cac:
             for cid in cua_bo[b.did]:
@@ -447,7 +456,7 @@ def ke_hoach(nc):
         bo_di.update(d for d, _ in xoa)
         if doi_ten or chuyen or xoa:
             viec.append(_Viec(
-                la, doi_ten, {g: b.did for g, b in giu.items()}, {g: set(cua_bo[b.did]) for g, b in giu.items()},
+                la, tab, doi_ten, {g: b.did for g, b in giu.items()}, {g: set(cua_bo[b.did]) for g, b in giu.items()},
                 dict(moi), chuyen, xoa,
             ))
     return tien_to, viec, _chua_cu_trong(mw.col, tien_to, nc, bo_di)
@@ -458,8 +467,8 @@ def _ten_nhom(nc, g):
 
 
 def mo_ta(nc, tien_to, viec, chua_xoa=(), toi_da=12):
-    """Chữ (không HTML) cho hộp hỏi: mỗi họ một dòng tên, dưới là từng việc, vd "• JP_Mới_08:30" / "    1 Từ, câu
-    đơn::Mới JP N2-5 08:30 → 漢字_語彙::JP_Mới_08:30" / "    3 thẻ 漢字_語彙 → 単文_長文 (bộ mới)"; quá toi_da họ thì
+    """Chữ (không HTML) cho hộp hỏi: mỗi họ một dòng tên, dưới là từng việc, vd "• JP_08:30" / "    1 Từ, câu
+    đơn::Mới JP N2-5 08:30 → 2. 漢字_語彙::JP_08:30" / "    3 thẻ 2. 漢字_語彙 → 5. 単文_長文 (bộ mới)"; quá toi_da họ thì
     gọn lại; cuối là các bộ, deck chứa sẽ xoá."""
     dong, xoa, so_ho = [], [], 0
     for v in viec:
@@ -484,7 +493,8 @@ def lam(col, tien_to, nc, viec, chua_xoa=()):
     """Làm theo ke_hoach, một bước hoàn tác "Cập nhật nhóm câu":
     1. thẻ chuyển nhóm về deck gốc trước (bộ thẻ lọc không lấy thẻ đang ở bộ khác);
     2. xoá bộ không còn thẻ (trước khi đổi tên: tên của nó có thể là tên mới của bộ khác);
-    3. đổi tên: bộ vào đúng deck chứa (Anki tự tạo deck chứa chưa có), tên theo quy tắc hiện tại;
+    3. đổi tên: bộ vào đúng deck chứa (Anki tự tạo deck chứa chưa có), tên theo quy tắc hiện tại (tên bản trước có
+       nhiệm vụ: ghi nhớ tab, ghi_tab);
     4. mỗi bộ có đổi thẻ: câu tìm = đúng các thẻ của nó (cid:…), dựng lại; nhóm chưa có bộ: tạo bộ cùng tên lá trong
        deck chứa của nhóm, tuỳ chọn (dời lịch, thứ tự, xem trước…) chép từ một bộ cùng họ;
     5. deck chứa kiểu cũ đã trống (chua_xoa, xem lại lúc làm): xoá.
@@ -494,7 +504,7 @@ def lam(col, tien_to, nc, viec, chua_xoa=()):
     for v in viec:
         did = next(iter([*v.dids.values(), *(d for d, _ in v.xoa)]), None)
         if did and any(g not in v.dids for g in v.moi):
-            mau[v.la] = col.sched.get_or_create_filtered_deck(DeckId(did)).config
+            mau[(v.tab, v.la)] = col.sched.get_or_create_filtered_deck(DeckId(did)).config
     cids = [cid for v in viec for cid, _, _ in v.chuyen]
     ve = defaultdict(list)
     for cid, od in col.db.all(f"select id, odid from cards where id in {ids2str(cids)}") if cids else []:
@@ -508,6 +518,7 @@ def lam(col, tien_to, nc, viec, chua_xoa=()):
     for v in viec:
         for did, _, ten in v.doi_ten:
             col.decks.rename(DeckId(did), ten)
+            ghi_tab(col, did, v.tab)
     for v in viec:
         for g, ds in v.moi.items():
             did = v.dids.get(g)
@@ -515,8 +526,8 @@ def lam(col, tien_to, nc, viec, chua_xoa=()):
                 continue
             bo = col.sched.get_or_create_filtered_deck(DeckId(did or 0))
             if not did:
-                if v.la in mau:
-                    bo.config.CopyFrom(mau[v.la])
+                if (v.tab, v.la) in mau:
+                    bo.config.CopyFrom(mau[(v.tab, v.la)])
                 bo.name = tien_to + nc.trong_nhom(g, v.la)
             tim = bo.config.search_terms
             if not tim:
@@ -524,7 +535,9 @@ def lam(col, tien_to, nc, viec, chua_xoa=()):
             del tim[1:]  # bộ add-on tạo chỉ có một câu tìm
             tim[0].search = "cid:" + ",".join(map(str, ds))
             tim[0].limit = max(tim[0].limit, len(ds))
-            col.sched.add_or_update_filtered_deck(bo)
+            moi = col.sched.add_or_update_filtered_deck(bo).id
+            if not did:
+                ghi_tab(col, moi, v.tab)
     da_bao = {d for d, _ in chua_xoa}
     trong = [DeckId(d) for d, _ in _chua_cu_trong(col, tien_to, nc) if d in da_bao]
     if trong:

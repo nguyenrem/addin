@@ -1,6 +1,6 @@
 """Tab "Ngữ pháp" của cửa sổ Tạo bộ thẻ lọc: các điểm ngữ pháp (note gm_kieu_note, mặc định Japanese_GM) thành một
 bộ thẻ lọc, câu ví dụ của chính các điểm đó thành một bộ riêng; cả hai trong deck chứa gm_deck (mặc định 4. 文法, số:
-thứ tự trong deck_bo_loc, xem nhom_cau) của deck_bo_loc, vd …::Filter::4. 文法::GM_08:30 và …::Filter::4. 文法::EX_GM_08:30.
+thứ tự trong deck_bo_loc, xem nhom_cau) của deck_bo_loc, vd …::Filter::4. 文法::GM_08:30 và …::Filter::4. 文法::EX_08:30.
 
 - Bảng (tab_the_moi.BangChon, một cột GM): mỗi dòng một cấp (gm_dong, mặc định N5…N1: tag GM::N5…), ô số Lấy, ô tích
   lấy hết; ô Điều kiện (gm_dieu_kien, mặc định thẻ mới), "Chọn điểm nào trước" (gm_thu_tu) như tab Tạo thẻ mới.
@@ -8,8 +8,8 @@ thứ tự trong deck_bo_loc, xem nhom_cau) của deck_bo_loc, vd …::Filter::4
   câu là thẻ JP_VN của nó (loại thẻ tên tag_jp_vn; câu EX_GM chỉ có thẻ này; kiểu note không có loại đó: thẻ đầu),
   cũng phải thoả ô Điều kiện lúc đếm như điểm, trừ suspend / bury. Ô "Ví dụ" (gm_so_vd): tổng số câu, lấy vòng tròn (mỗi điểm một câu theo thứ tự điểm, rồi vòng sau)
   để điểm nào cũng có ví dụ; 0 = mọi câu. Câu chung của nhiều điểm chỉ lấy một lần.
-- Nhiệm vụ trong tên bộ: GM (hop_thoai_chung.VIEC_GM): hộp Xoá bộ thẻ lọc tích sẵn các bộ của tab này; Cập nhật nhóm
-  câu để yên (câu ví dụ là thẻ từ nhưng không chia nhóm câu).
+- Tên bộ: GM_08:30 (điểm), EX_08:30 (ví dụ); tab ghi nhớ VIEC_GM (hop_thoai_chung.ghi_tab): hộp Xoá bộ thẻ lọc tích
+  sẵn các bộ của tab này; Cập nhật nhóm câu để yên (câu ví dụ là thẻ từ nhưng không chia nhóm câu).
 - Build xong: thẻ trong bộ xếp đúng thứ tự (đổi chỗ due như so_net): điểm theo thứ tự đã chọn; ví dụ theo thứ tự
   điểm, câu của điểm đầu trước. Rebuild của Anki xếp lại theo ô Order của nó."""
 
@@ -26,8 +26,8 @@ from .ngu_phap import KIEU_NOTE, TRUONG_VD, doc_lien_ket, doc_truong
 from .so_net import co_vi_tri, ghi_vi_tri
 from .tab_the_moi import DIEU_KIEN_SAN, THU_TU, BangChon, _browser, _nut, xep_the
 
-LOAI_GM = "GM"  # cột của bảng
-LOAI_VD = "EX"  # loại trong tên bộ ví dụ: EX_GM_08:30
+LOAI_GM = "GM"  # cột của bảng, loại trong tên bộ điểm: GM_08:30
+LOAI_VD = "EX"  # loại trong tên bộ ví dụ: EX_08:30
 DECK_MAC_DINH = "4. 文法"  # gm_deck mặc định
 TEN_HOAN_TAC = "Xếp thẻ ngữ pháp theo thứ tự chọn"
 
@@ -180,7 +180,7 @@ class BangNguPhap(BangChon):
         if thieu_vd and diem:
             ghi.append(f"điểm có ví dụ: {len(diem) - thieu_vd}/{len(diem)}")
         ghi = f" ({', '.join(ghi)})" if ghi else ""
-        bo = f"<b>GM {len(diem)}</b>" + (f", <b>EX_GM {so_vd}</b>" if so_vd else "")
+        bo = f"<b>GM {len(diem)}</b>" + (f", <b>{LOAI_VD} {so_vd}</b>" if so_vd else "")
         self.tong.setText(
             f"Sẽ lấy <b>{len(diem)} điểm ngữ pháp</b> + <b>{so_vd} câu ví dụ</b>{ghi} vào {1 + bool(so_vd)} bộ: {bo}"
             f" — {'; '.join(phan) or 'chưa chọn số lượng'}"
@@ -201,13 +201,13 @@ class BangNguPhap(BangChon):
         cha = deck_chua(self.c)
 
         def ten(loai):
-            return f"{cha}::{ten_bo_loc(loai, VIEC_GM)}" if cha else ten_bo_loc(loai, VIEC_GM)
+            return f"{cha}::{ten_bo_loc(loai)}" if cha else ten_bo_loc(loai)
 
         cac_vd = [cid for ds in vd for cid in ds]
-        cac_bo = [(f"cid:{','.join(map(str, diem))}", ten(""), ham_xep(diem))]
+        cac_bo = [(f"cid:{','.join(map(str, diem))}", ten(LOAI_GM), ham_xep(diem))]
         if cac_vd:
             cac_bo.append((f"cid:{','.join(map(str, cac_vd))}", ten(LOAI_VD), ham_xep(cac_vd)))
-        tao_nhieu_bo_loc(cac_bo, parent=self.window())
+        tao_nhieu_bo_loc(cac_bo, parent=self.window(), viec=VIEC_GM)
 
     def _xem(self):
         """Mở trong Browser mọi thẻ sẽ vào hai bộ: điểm, rồi câu ví dụ."""

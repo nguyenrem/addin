@@ -545,13 +545,13 @@ class TabOnHomNay(QWidget):
             mo_browser([o.data(_VAI_TRO_NID)])
 
     def _tao_bo_loc(self):
-        """Bộ thẻ lọc của các thẻ khớp điều kiện, tên <các loại thẻ từ>_Nghe_<giờ>, vd "JP_Nghe_22:00", "LS_Nghe_22:00"
+        """Bộ thẻ lọc của các thẻ khớp điều kiện, tên <các loại thẻ từ>_<giờ>, vd "JP_22:00", "LS_22:00"
         (tách theo ô tách: mỗi phần một bộ, tên = các loại của phần có thẻ khớp, VN, LS tách riêng thì chung deck gom
-        "VN+LS::VN_Nghe_22:00", "VN+LS::LS_Nghe_22:00" (deck_gom); gộp: "JP+VN+LS_Nghe_22:00"); thẻ kanji
-        (tag_jp_kj) khớp điều kiện thành một bộ riêng trong deck chứa kanji ("JP_KJ::JP-KJ_1_Nghe_22:00", chỉ thẻ JP-KJ_1;
-        Build xong tự thêm bộ đôi "JP_KJ::JP-KJ_2_Nghe_22:00"), như các tab khác.
+        "VN+LS::VN_22:00", "VN+LS::LS_22:00" (deck_gom); gộp: "JP+VN+LS_22:00"); thẻ kanji
+        (tag_jp_kj) khớp điều kiện thành một bộ riêng trong deck chứa kanji ("1. JP_KJ::JP_1_22:00", chỉ thẻ JP-KJ_1;
+        Build xong tự thêm bộ đôi "1. JP_KJ::JP_2_22:00"), như các tab khác; tab Nghe ghi nhớ (ghi_tab).
         Chia nhóm câu (nhom_cau): thẻ từ mỗi nhóm câu một bộ trong deck chứa của nhóm (cùng tên lá), thẻ khác (không
-        phải thẻ từ, không phải kanji) một bộ thẳng trong deck chứa bộ thẻ lọc ("Khác_Nghe_22:00"); câu tìm là danh
+        phải thẻ từ, không phải kanji) một bộ thẳng trong deck chứa bộ thẻ lọc ("Khác_22:00"); câu tìm là danh
         sách thẻ. Điều kiện trống (Tất cả thẻ): bộ thẻ lọc cần câu tìm, deck:* = mọi thẻ."""
         if not self.ds:
             return
@@ -571,15 +571,15 @@ class TabOnHomNay(QWidget):
             if not ds:
                 continue
             if g is None and nc.bat:  # thẻ không phải thẻ từ (vd ngữ pháp): một bộ thẳng trong deck chứa bộ lọc
-                cac_bo.append((f"cid:{','.join(map(str, ds))}", ten_bo_loc("Khác", "Nghe")))
+                cac_bo.append((f"cid:{','.join(map(str, ds))}", ten_bo_loc("Khác")))
                 continue
             for p, phan in chia_theo_tach(ds, loai_cua, tach or [nc.loai]):
-                ten = ten_bo_loc(ten_gom(gom, p, ten_loai([l for l in p if l in co], nc.loai) or "Khác"), "Nghe")
+                ten = ten_bo_loc(ten_gom(gom, p, ten_loai([l for l in p if l in co], nc.loai) or "Khác"))
                 cac_bo.append((f"cid:{','.join(map(str, phan))}", nc.trong_nhom(g, ten) if g else ten))
         if kj:
-            cac_bo.append((f'({dk}) "tag:{kj}"', nc.trong_nhom(KANJI, ten_bo_loc(nc.kj_ngan, "Nghe"))))
+            cac_bo.append((f'({dk}) "tag:{kj}"', nc.trong_nhom(KANJI, ten_bo_loc(nc.kj_ngan))))
         cac_bo = [b for b in cac_bo if mw.col.find_cards(b[0])]  # bỏ bộ không có thẻ
-        tao_nhieu_bo_loc(cac_bo, parent=self.window())
+        tao_nhieu_bo_loc(cac_bo, parent=self.window(), viec="Nghe")
 
     # ---------- xuất ----------
 

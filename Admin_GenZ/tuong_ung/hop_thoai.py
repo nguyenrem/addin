@@ -51,7 +51,7 @@ from .hop_thoai_chung import MOI_LOAI as _MOI_LOAI
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser_the as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, deck_gom, tao_nhieu_bo_loc, ten_bo_loc, ten_gom, ten_loai
-from .hop_thoai_chung import KJ_2, so_the_doi, ten_bo_doi
+from .hop_thoai_chung import TEN_KJ_2, so_the_doi, ten_bo_doi
 from .hop_thoai_chung import ChonDieuKien, du_ba_nut, vua_tieu_de
 from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, tom_tat, tu_cua_kanji, xem_truoc
 from .kanji import goi_y as goi_y_kanji
@@ -922,13 +922,13 @@ class HopThoaiTimThe(QDialog):
     @staticmethod
     def _chu_bo(cac_bo, so):
         """Số thẻ từng bộ sẽ tạo (_cac_bo) như dòng tổng tab Tạo thẻ mới, gom theo nhóm câu, vd "từ: <b>JP 300</b>,
-        <b>VN+LS 900</b> · câu: <b>JP 200</b>, <b>VN+LS 600</b> · <b>JP-KJ_1 541</b>, <b>JP-KJ_2 541</b>" (bộ thẻ
+        <b>VN+LS 900</b> · câu: <b>JP 200</b>, <b>VN+LS 600</b> · <b>JP_1 541</b>, <b>JP_2 541</b>" (bộ thẻ
         kanji rồi bộ đôi của nó; bỏ deck gom ở đầu); so: {cid: số thẻ vào bộ} (_so_the)."""
         gom = []  # [(nhóm câu, [chữ từng bộ])], các bộ liền nhau cùng nhóm câu
         for ns, kj, _, ten, nc in cac_bo:
             chu = [f"{ten.rsplit('::', 1)[-1]} {sum(so.get(x, 0) for x in ns) + sum(len(t) for _, t in kj)}"]
             if kj:  # bộ thẻ kanji và bộ đôi của nó
-                chu.append(f"{KJ_2} {so_the_doi([c for _, t in kj for c in t])}")
+                chu.append(f"{TEN_KJ_2} {so_the_doi([c for _, t in kj for c in t])}")
             if gom and gom[-1][0] == nc:
                 gom[-1][1].extend(chu)
             else:
@@ -940,14 +940,14 @@ class HopThoaiTimThe(QDialog):
 
     def _chu_thich(self, cac_bo, loai_cua, so):
         """Chú thích (tooltip) một mục menu / dòng tổng: mỗi bộ sẽ tạo một dòng, tên (chưa có giờ; deck chứa nhóm câu / kanji ở
-        đầu) và số thẻ từng loại, vd "漢字_語彙::JP+VN+LS_Tìm: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ",
-        "JP_KJ::JP-KJ_1_Tìm: JP_KJ 540 thẻ" và dòng của bộ đôi "JP_KJ::JP-KJ_2_Tìm: JP_KJ 540 thẻ"."""
+        đầu) và số thẻ từng loại, vd "2. 漢字_語彙::JP+VN+LS: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ",
+        "1. JP_KJ::JP_1: JP_KJ 540 thẻ" và dòng của bộ đôi "1. JP_KJ::JP_2: JP_KJ 540 thẻ"."""
         dong = []
         for ns, kj, loai, ten, nc in cac_bo:
             phan = [(l, sum(so.get(n, 0) for n in ns if loai_cua.get(n) == l)) for l in loai]
             phan += [(k.kj, len(t)) for k, t in kj]
             tong = f" = {sum(n for _, n in phan)} thẻ" if len(phan) > 1 else " thẻ"
-            ten_bo = self.nhom_cau.trong_nhom(nc, f"{ten}_Tìm")
+            ten_bo = self.nhom_cau.trong_nhom(nc, ten)
             dong.append(f"{ten_bo}: {' + '.join(f'{l} {n}' for l, n in phan)}{tong}")
             if kj:
                 n2 = so_the_doi([c for _, t in kj for c in t])
@@ -956,8 +956,8 @@ class HopThoaiTimThe(QDialog):
 
     def _tao_bo_loc(self, cids):
         """Tạo các bộ thẻ lọc từ các thẻ `cids` (_cac_bo), mở lần lượt hộp tạo của từng bộ, vd
-        "漢字_語彙::JP+VN_Tìm_08:30", "単文_長文::JP+VN_Tìm_08:30", "JP_KJ::JP-KJ_1_Tìm_08:30" (Build xong tự thêm bộ đôi
-        "JP_KJ::JP-KJ_2_Tìm_08:30")."""
+        "2. 漢字_語彙::JP+VN_08:30", "5. 単文_長文::JP+VN_08:30", "1. JP_KJ::JP_1_08:30" (Build xong tự thêm bộ đôi
+        "1. JP_KJ::JP_2_08:30"); tab Tìm ghi nhớ (ghi_tab)."""
         if mw.col is None or not cids:
             return
         kieu, cac_k = self.chon_dien.kieu(), self._kem_kanji()
@@ -966,8 +966,8 @@ class HopThoaiTimThe(QDialog):
             cids_kj = [c for _, t_ in kj for c in t_]
             # bộ thẻ kanji: âm / Note_ thẻ kanji theo mọi thẻ từ sẽ vào bộ (cids), ghi sau khi bộ tạo xong
             dien = ham_dien(cac_k, cids, cids_kj, kieu, self)
-            cac_bo.append((_cau_tim(ns + cids_kj), self.nhom_cau.trong_nhom(nc, ten_bo_loc(t, "Tìm")), dien))
-        tao_nhieu_bo_loc(cac_bo, parent=self)
+            cac_bo.append((_cau_tim(ns + cids_kj), self.nhom_cau.trong_nhom(nc, ten_bo_loc(t)), dien))
+        tao_nhieu_bo_loc(cac_bo, parent=self, viec="Tìm")
 
     def _mo_goc(self):
         self._tim_neu_doi()

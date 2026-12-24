@@ -7,8 +7,8 @@ chuột phải > "Tạo bộ JP_KJ từ note đã chọn") -> một bộ thẻ l
   cả dòng không khớp thì thử từng đoạn có chữ kanji (ngăn bởi 、・, ; / và dấu cách). Chữ không có từ đang ôn: Note_
   chỉ có nhóm liên quan, âm thanh lấy của nhóm đó (kanji.ke_hoach).
 - Thẻ kanji: chỉ thẻ thoả ô Điều kiện của tab (lần Đếm lại gần nhất, như bảng; vd Mới hoặc đến hạn), trừ suspend/bury.
-- Tạo bộ: như bộ thẻ kanji của các tab khác (tên "JP-KJ_1_Mới_08:30", Build xong tự thêm bộ đôi "JP-KJ_2_Mới_08:30")
-  nhưng nằm riêng trong deck kanji_pick_deck (NhomCau.trong_pick, vd "JP_KJ-Pick::JP-KJ_1_Mới_08:30"); thẻ đang ở bộ thẻ lọc
+- Tạo bộ: như bộ thẻ kanji của các tab khác (tên "JP_1_08:30", Build xong tự thêm bộ đôi "JP_2_08:30")
+  nhưng nằm riêng trong deck kanji_pick_deck (NhomCau.trong_pick, vd "1. JP_KJ::JP_KJ-Pick::JP_1_08:30"); thẻ đang ở bộ thẻ lọc
   khác được đưa về deck gốc trước (mo_tao_bo_loc). ✎ KJ: theo ô ✎ KJ của tab (kể cả khi ô đó tắt vì ô tách không kèm
   thẻ kanji); nhóm liên quan: theo nút ★ của tab.
 - Danh sách đã lưu (ds_kanji): nút "Lưu…" lưu nội dung ô thành danh sách có tên; "Đã lưu…" mở các danh sách đã lưu +
@@ -286,8 +286,8 @@ class DanKanji(QWidget):
         kieu, cac_bo = self.kieu(), []
         for k, t, _, _ in the:
             if t:
-                ten = self.nhom_cau.trong_pick(ten_bo_loc(k.ngan, "Mới"))
+                ten = self.nhom_cau.trong_pick(ten_bo_loc(k.ngan))
                 cac_bo.append((f"cid:{','.join(map(str, t))}", ten, ham_dien([k], tu, t, kieu, self.window(),
                                                                              theo_the=False)))
-        tao_nhieu_bo_loc(cac_bo, parent=self.window())
+        tao_nhieu_bo_loc(cac_bo, parent=self.window(), viec="Mới")
         self.cap_nhat()
