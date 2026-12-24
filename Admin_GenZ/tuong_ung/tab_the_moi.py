@@ -1,6 +1,6 @@
 """Tab "Tạo thẻ mới": chọn số thẻ lấy theo nhóm (tag N2..N5, hoặc thẻ không tag cấp độ trong deck
-N2-N3 / N4-N5; xem config moi_dong), lấy chung trong các loại của ô "Từ thẻ" (một loại, hoặc Mọi loại) theo
-thứ tự đã chọn (vd ngẫu nhiên), rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều bộ
+N2-N3 / N4-N5; xem config moi_dong), lấy thẻ theo ô "Từ thẻ": một loại thì theo thứ tự đã chọn (ô "Chọn thẻ nào
+trước"), Mọi loại thì bốc ngẫu nhiên trong thẻ của mọi loại; rồi gom vào MỘT bộ thẻ lọc mới, hoặc tách theo loại thành nhiều bộ
 (vd JP_VN | VN_JP + JP_LS: thẻ đã chọn chia theo loại, mỗi phần một bộ; config moi_tach). Ô tách có cả lựa chọn
 kèm thẻ kanji, vd JP_VN | VN_JP + JP_LS | JP_KJ: thẻ JP_KJ của mọi chữ kanji trong các thẻ đã chọn thành một bộ
 riêng (kanji.KanjiKem); thẻ kanji cũng phải thoả ô Điều kiện của lần đếm (vd Mới hoặc đến hạn), như thẻ từ. Chia nhóm câu (nhom_cau): thẻ từ chia trước theo nhóm (đơn / ghép, mỗi nhóm một deck chứa),
@@ -8,9 +8,9 @@ trong mỗi nhóm mới tách theo ô tách; thẻ kanji không chia nhóm.
 Thẻ suspend/bury không tính. Loại của thẻ: loại thẻ của kiểu note từ (loai.py). Thẻ JP_LS nằm chung một deck: nhóm
 của nó xét cả theo thẻ JP_VN cùng note (NhomTheoCap).
 Hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" như tab Tìm tương ứng (ChonGoc, config moi_goc, moi_kem): bảng chọn
-thẻ của loại gốc (Mọi loại: chọn chung mọi loại), mỗi thẻ đã chọn kèm thẻ cùng câu (cùng note) của các loại đang tích
-khác loại của nó (TheTuongUng), vd từ thẻ JP_VN, kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN (số Lấy như cũ), rồi thêm thẻ
-VN_JP, JP_LS của chính các note đó; thẻ kanji lấy chữ từ mọi thẻ đó.
+thẻ của loại gốc, mỗi thẻ đã chọn kèm thẻ cùng câu (cùng note) của các loại đang tích (TheTuongUng), vd từ thẻ JP_VN,
+kèm VN_JP + JP_LS: bảng chọn thẻ JP_VN (số Lấy như cũ), rồi thêm thẻ VN_JP, JP_LS của chính các note đó; thẻ kanji lấy
+chữ từ mọi thẻ đó. Mọi loại: bốc ngẫu nhiên trong thẻ của mọi loại cho đủ số Lấy, không kèm.
 
 Dưới bảng: "Bộ JP_KJ từ danh sách" (dan_kanji.DanKanji): dán từ vựng / chữ kanji -> bộ thẻ kanji riêng.
 
@@ -173,9 +173,10 @@ def _vi_tri_tach(da_luu, cac):
 
 class ChonGoc(QWidget):
     """Hàng "Từ thẻ [loại ▾]  → kèm thẻ tương ứng: ☑ … ☑ …" của tab Tạo thẻ mới, như tab Tìm tương ứng. Bảng chọn thẻ
-    của loại gốc (Mọi loại: chọn chung mọi loại); mỗi thẻ đã chọn kèm thẻ cùng câu (TheTuongUng) của các loại tích ở
-    đây, khác loại của nó. Ô của loại gốc bị ẩn (Mọi loại: hiện cả); đổi loại gốc thì tích mọi ô đang hiện (như tab
-    Tìm tương ứng); không tích ô nào = không kèm. Phát doi_goc khi đổi loại gốc, doi_kem khi đổi ô tích.
+    của loại gốc; mỗi thẻ đã chọn kèm thẻ cùng câu (TheTuongUng) của các loại tích ở đây. Ô của loại gốc bị ẩn; đổi
+    loại gốc thì tích mọi ô đang hiện (như tab Tìm tương ứng); không tích ô nào = không kèm. Mọi loại: bảng bốc ngẫu
+    nhiên trong thẻ của mọi loại (TabTheMoi._xep), không kèm: ẩn phần kèm. Phát doi_goc khi đổi loại gốc, doi_kem khi
+    đổi ô tích.
     cac: các loại; goc: loại gốc đã lưu (moi_goc; MOI_LOAI = Mọi loại); kem: các loại kèm đã lưu (moi_kem)."""
 
     doi_goc = pyqtSignal()
@@ -190,8 +191,7 @@ class ChonGoc(QWidget):
         self.o_goc.addItem("Mọi loại", MOI_LOAI)
         self.o_goc.setItemData(
             len(cac),
-            "Bảng chọn chung thẻ của mọi loại; mỗi thẻ đã chọn kèm thẻ tương ứng ở các loại đang tích khác loại của nó "
-            "(vd JP_VN → VN_JP + JP_LS, VN_JP → JP_VN + JP_LS); không tích ô nào = không kèm",
+            "Bốc ngẫu nhiên trong thẻ của mọi loại cho đủ số Lấy (thẻ mang tag ưu tiên trước), không kèm thẻ tương ứng",
             Qt.ItemDataRole.ToolTipRole,
         )
         self.o_goc.setCurrentIndex(max(0, self.o_goc.findData(goc if goc in cac else MOI_LOAI)))
@@ -231,9 +231,10 @@ class ChonGoc(QWidget):
 
     def _an_o(self):
         goc = self.goc()
+        moi = goc == MOI_LOAI  # Mọi loại: không kèm
         for l, o in self.o.items():
-            o.setVisible(l != goc)
-        self.nhan.setVisible(any(l != goc for l in self.cac))
+            o.setVisible(not moi and l != goc)
+        self.nhan.setVisible(not moi and any(l != goc for l in self.cac))
 
     def _doi_goc(self, _i):
         goc = self.goc()
@@ -245,8 +246,10 @@ class ChonGoc(QWidget):
         self.doi_goc.emit()
 
     def kem(self):
-        """Các loại kèm thẻ tương ứng: tích, khác loại gốc."""
+        """Các loại kèm thẻ tương ứng: tích, khác loại gốc; Mọi loại: không kèm."""
         goc = self.goc()
+        if goc == MOI_LOAI:
+            return []
         return [l for l in self.cac if l != goc and self.o[l].isChecked()]
 
 
@@ -554,25 +557,18 @@ def tag_khong_co(tags):
     return [t for t in tags if t.casefold() not in co and not any(x.startswith(t.casefold() + "::") for x in co)]
 
 
-def bac_tag(cids, tags):
-    """{cid: bậc}: thẻ của note mang tag thứ i trong `tags` (cả tag con; tag đứng trước thắng) bậc i, thẻ không mang
-    tag nào bậc len(tags); `tags` trống: {} (mọi thẻ một bậc)."""
+def uu_tien(cids, tags):
+    """Thẻ của note mang tag trong `tags` (vd 聴解, Video: câu nghe / câu có video; cả tag con) lên trước, tag đứng
+    trước ưu tiên hơn, giữ thứ tự trong mỗi phần: lấy n thẻ thì lấy các thẻ đó trước, thiếu mới tới thẻ khác."""
     tags = [t.strip() for t in tags or [] if t and t.strip()]
     if not tags or not cids:
-        return {}
+        return list(cids)
     ds = ",".join(map(str, cids))
     hang = {}
     for i, t in enumerate(tags):
         for c in mw.col.find_cards(f'cid:{ds} "tag:{thoat(t)}"'):
             hang.setdefault(c, i)
-    return {c: hang.get(c, len(tags)) for c in cids}
-
-
-def uu_tien(cids, tags):
-    """Thẻ của note mang tag trong `tags` (vd 聴解, Video: câu nghe / câu có video; cả tag con) lên trước, tag đứng
-    trước ưu tiên hơn, giữ thứ tự trong mỗi phần: lấy n thẻ thì lấy các thẻ đó trước, thiếu mới tới thẻ khác."""
-    bac = bac_tag(cids, tags)
-    return sorted(cids, key=lambda c: bac[c]) if bac else list(cids)
+    return sorted(cids, key=lambda c: hang.get(c, len(tags)))
 
 
 def _o_giua(het):
@@ -702,8 +698,8 @@ class _Lay(NamedTuple):
 
 class BangChon(QWidget):
     """Bảng nhóm × loại. Mỗi nhóm một ô số "Lấy" (và ô tích lấy hết) dùng chung cho mọi loại đang hiện:
-    thẻ của nhóm được chọn xen kẽ các loại đó (_kho: chia đều), mỗi loại theo thứ tự xep (vd ngẫu nhiên); loại
-    hết thẻ thì các loại còn lại lấy tiếp (dòng tổng ghi số thẻ mỗi loại). Các cột loại chỉ ghi số thẻ có sẵn, cột Tổng = cộng các loại đang
+    thẻ của nhóm được chọn trong chung các loại đó theo thứ tự xep (vd ngẫu nhiên), nên số thẻ mỗi loại
+    tuỳ lần chọn (dòng tổng ghi rõ). Các cột loại chỉ ghi số thẻ có sẵn, cột Tổng = cộng các loại đang
     hiện. Thẻ đã thuộc nhóm trên thì nhóm dưới không lấy lại; tất cả gom vào một bộ thẻ lọc, hoặc chia
     theo loại thành nhiều bộ (tach).
 
@@ -718,15 +714,13 @@ class BangChon(QWidget):
     mỗi nhóm trong deck chứa của nó, bộ thẻ kanji trong deck chứa kanji; None = không chia, mọi bộ ngoài cùng;
     kem: TheTuongUng, loai_kem() -> [loại]: mỗi thẻ đã chọn kèm thẻ cùng câu của các loại đó khác loại của nó, cùng
     vào các bộ như thẻ đã chọn; None = không kèm. dk_kanji() -> câu tìm thẻ kanji phải thoả (vd ô Điều kiện lúc đếm);
-    None / "" = mọi thẻ kanji. bac(cids) -> {cid: bậc} bậc ưu tiên (bac_tag: tag ưu tiên); None = một bậc.
+    None / "" = mọi thẻ kanji.
     Config cũ lưu theo từng ô nhóm × loại: số = cộng các ô của nhóm, lấy hết khi nhóm tích đủ mọi loại."""
 
     def __init__(self, so_luong, dong, loai, tim, xep, luu, ten_bo, lay_het=None,
                  khoa_cot="chon_moi_gop", tach=None, kanji=None, dien_kj=None, nhom_cau=None,
-                 kem=None, loai_kem=None, dk_kanji=None, bac=None):
+                 kem=None, loai_kem=None, dk_kanji=None):
         super().__init__()
-        self.bac_ham = bac
-        self.bac = {}  # cid -> bậc ưu tiên (bac); thiếu = 0
         self.dk_kanji = dk_kanji
         self.dien_kj = dien_kj
         self.nhom_cau = nhom_cau
@@ -883,27 +877,15 @@ class BangChon(QWidget):
         self.cids = cids
         tat_ca = list(dict.fromkeys(cid for ds in cids.values() for cid in ds))
         self.thu_hang = {cid: i for i, cid in enumerate(self.xep(tat_ca))} if tat_ca else {}
-        self.bac = self.bac_ham(tat_ca) if self.bac_ham and tat_ca else {}
         self.nc_cua = self.nhom_cau.cua_the(tat_ca) if self.nhom_cau is not None and tat_ca else {}
         self._kem_nho = {}
         self._hien_so()
         self._cap_nhat_tong()
 
     def _kho(self, tag):
-        """Thẻ có sẵn của nhóm thuộc các loại đang hiện, theo thứ tự chọn. Nhiều loại (Mọi loại): trong mỗi bậc ưu
-        tiên (bac: thẻ có tag ưu tiên trước) xen kẽ các loại (thẻ đầu của mỗi loại, rồi thẻ thứ hai…; trong một lượt
-        theo thứ tự chọn), mỗi loại theo thứ tự chọn của nó, để số Lấy chia đều các loại: thẻ mới của loại này không
-        lấp hết chỗ của thẻ đến hạn loại kia (thứ tự trong deck: thẻ mới đứng trước thẻ ôn)."""
-        hang, bac = self.thu_hang.get, self.bac.get
-        khoa = {}
-        for l in self.hien:
-            dem = Counter()  # bậc -> số thẻ của loại này đã xếp ở bậc đó
-            for cid in sorted(self.cids.get((tag, l), []), key=lambda x: hang(x, 0)):
-                if cid not in khoa:
-                    b = bac(cid, 0)
-                    khoa[cid] = (b, dem[b], hang(cid, 0))
-                    dem[b] += 1
-        return sorted(khoa, key=khoa.get)
+        """Thẻ có sẵn của nhóm thuộc các loại đang hiện, theo thứ tự chọn."""
+        cids = {cid for l in self.hien for cid in self.cids.get((tag, l), [])}
+        return sorted(cids, key=lambda cid: self.thu_hang.get(cid, 0))
 
     def _hien_so(self):
         """Số thẻ có sẵn từng loại, và cột Tổng (các loại đang hiện)."""
@@ -947,7 +929,7 @@ class BangChon(QWidget):
         return {cid: l for (_, l), ds in self.cids.items() for cid in ds}
 
     def _chon(self):
-        """[(nhóm, [cid đã chọn])]: mỗi nhóm lấy theo thứ tự của _kho (xen kẽ các loại đang hiện), thẻ đã
+        """[(nhóm, [cid đã chọn])]: mỗi nhóm lấy theo thứ tự chọn trong chung các loại đang hiện, thẻ đã
         thuộc nhóm trên thì không lấy lại; tích lấy hết thì lấy mọi thẻ còn lại của nhóm."""
         da_lay, kq = set(), []
         for tag in self.tags:
@@ -1266,6 +1248,7 @@ class TabTheMoi(QWidget):
         self.chon_goc = ChonGoc(self.loai, c.get(self._k("goc")), c.get(self._k("kem")))
         qconnect(self.chon_goc.doi_goc, self._doi_goc)
         qconnect(self.chon_goc.doi_kem, self._doi_kem)
+        self._khoa_thu_tu()
 
         # tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại, kèm thẻ kanji (một bộ riêng); nằm ngay sau nút tạo
         self.chon_tach = ChonTach(self.loai, c.get(self._k("tach")), self.kanji, nhom_cau=self.nhom_cau, kj_theo_dk=True)
@@ -1300,7 +1283,6 @@ class TabTheMoi(QWidget):
             lay_het=c.get(self._k("lay_het")), khoa_cot=f"chon_{self.TIEN_TO}_gop", tach=self.chon_tach.tach,
             kanji=self._kanji, dien_kj=self.chon_dien.kieu, nhom_cau=self.nhom_cau, kem=self.ghep,
             loai_kem=self.chon_goc.kem, dk_kanji=lambda: self._dk_dem,
-            bac=lambda cids: bac_tag(cids, self.tag_uu_tien()),
         )
         self.bang_thuong.hang_nut.insertWidget(1, self.chon_tach)
         self.bang_thuong.hang_nut.insertWidget(2, self.chon_dien)
@@ -1330,8 +1312,16 @@ class TabTheMoi(QWidget):
         else:
             self.o_dk.setFocus()
 
+    def _khoa_thu_tu(self):
+        """Ô "Chọn thẻ nào trước" chỉ dùng khi chọn một loại: Mọi loại luôn bốc ngẫu nhiên (_xep)."""
+        moi = self.chon_goc.goc() == MOI_LOAI
+        self.chon_thu_tu.setEnabled(not moi)
+        self.chon_thu_tu.setToolTip("Mọi loại: bốc ngẫu nhiên trong thẻ của mọi loại" if moi else "")
+
     def _doi_goc(self):
+        self._khoa_thu_tu()
         self.bang_thuong.dat_loai(self.chon_goc.hien())
+        self.bang_thuong.dat(self.bang_thuong.cids)  # xếp lại thứ tự chọn (Mọi loại: ngẫu nhiên), không tìm lại
         self.luu()
 
     def _doi_kem(self):
@@ -1368,8 +1358,9 @@ class TabTheMoi(QWidget):
         )
 
     def _xep(self, cids):
-        cids = xep_the(cids, THU_TU[self.chon_thu_tu.currentIndex()][1])
-        return uu_tien(cids, self.tag_uu_tien())
+        """Thứ tự chọn: một loại theo ô "Chọn thẻ nào trước", Mọi loại bốc ngẫu nhiên; thẻ mang tag ưu tiên trước."""
+        thu_tu = "ngau_nhien" if self.chon_goc.goc() == MOI_LOAI else THU_TU[self.chon_thu_tu.currentIndex()][1]
+        return uu_tien(xep_the(cids, thu_tu), self.tag_uu_tien())
 
     def tag_uu_tien(self):
         """Các tag ưu tiên đang gõ trong ô (tab không có ô: không có)."""
