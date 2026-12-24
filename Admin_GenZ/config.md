@@ -63,6 +63,15 @@ vậy) thì không mở hộp Build mà gộp vào bộ có sẵn cũ nhất (t�
 (rồi xếp số nét như sau khi Build), thẻ JP-KJ_2 của các note mới vào bộ JP-KJ_2; các bộ JP-KJ thừa cùng deck chứa: thẻ
 còn trong đó gộp vào, bộ xoá. Thẻ đã học xong (đã về deck gốc) không kéo lại. Tooltip báo số thẻ thêm, bộ đã xoá; một
 bước Edit > Undo (Gộp bộ thẻ kanji).
+
+**Loại thẻ JP-VN_2** — kiểu note từ (`Japanese_JP-VN`, `Japanese_Sentence`) có thêm loại thẻ `JP-VN_2` (nạp một lần
+bằng add-on `nap_mau_vn2`): mặt trước như JP_VN nhưng ẩn chữ Hán của một từ chọn ngẫu nhiên, hiện cách đọc (gõ đúng
+thì hiện lại; không có bảng Từ liên quan; ảnh nét chữ ẩn sẵn cả trên điện thoại), mặt sau như JP_VN; dữ liệu chung
+note, lịch ôn riêng. Là thẻ phụ như JP-KJ_2: không phải loại thẻ từ, không tự chọn / đếm / tính điểm (tab Nghe bỏ
+qua). Bấm Build bộ có loại JP (vd `JP_<giờ>`, `JP+VN_<giờ>`; mọi tab, cả tab Câu, tự build lúc 0:00; trừ bộ `EX`
+của tab Ngữ pháp) thì add-on tự tạo bộ đôi `JP-VN_2_<giờ>` cạnh nó: thẻ JP-VN_2 của đúng các note có thẻ JP_VN
+trong bộ đó, như bộ JP_2 (đang ở bộ thẻ lọc khác thì về deck gốc trước; suspend / bury không vào; tuỳ chọn chép từ
+bộ JP, cùng thứ tự, cùng tab; một bước Edit > Undo). Dòng tổng ghi thêm số thẻ bộ đôi, vd `JP 50, JP-VN_2 50`.
 Config cũ có ô tích `moi_kanji` (…) được tự chuyển vào `moi_tach` (…); ô tách cũ có JP_KJ chung bộ với loại từ
 (`[["JP_VN", "JP_KJ"], ["VN_JP", "JP_LS"]]`) được tự tách thành bộ riêng (`[["JP_VN"], ["VN_JP", "JP_LS"], ["JP_KJ"]]`).
 Thẻ VN_KJ đã bỏ: config cũ có `tag_vn_kj` thì khoá đó và tag `VN_KJ` trong các ô tách được tự xoá.
@@ -420,8 +429,8 @@ thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ 
 đó). Deck chưa có thì Anki tự tạo; deck này phải là deck thường, không phải bộ thẻ lọc. Để trống = tạo ở ngoài cùng.
 
 Tên bộ thẻ lọc tạo ra = `<loại>_<giờ tạo>`: loại = tên ngắn các loại trong bộ (JP = JP_VN, VN = VN_JP,
-LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `JP_1`, bộ đôi của nó `JP_2`; tab Ngữ pháp: `GM` điểm, `EX` câu ví dụ). Vd
-`JP+VN+LS_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
+LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `JP_1`, bộ đôi của nó `JP_2`; bộ đôi của bộ JP: `JP-VN_2`; tab Ngữ pháp:
+`GM` điểm, `EX` câu ví dụ). Vd `JP+VN+LS_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
 `JP_08:30`, `VN+LS_08:30`, `JP_1_08:30` + `JP_2_08:30`; mỗi loại một bộ (mặc định): `JP_08:30`,
 `VN+LS::VN_08:30`, `VN+LS::LS_08:30` (deck gom, **gom_deck**); `JP+VN_22:05` (tab Tìm, JP_VN gốc + VN_JP tương ứng, ô
 tách gộp), `JP+VN+LS_22:00` (tab Nghe, ô tách gộp). Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
