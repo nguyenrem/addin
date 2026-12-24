@@ -15,11 +15,13 @@ from aqt.operations import CollectionOp
 from aqt.qt import (
     QByteArray,
     QComboBox,
+    QCursor,
     QDataStream,
     QHeaderView,
     QLineEdit,
     QStyledItemDelegate,
     QTableWidget,
+    QToolTip,
     Qt,
     qconnect,
 )
@@ -462,6 +464,40 @@ def mo_browser_the(cids):
     browser = aqt.dialogs.open("Browser", mw)
     browser.search_for("cid:" + ",".join(str(n) for n in cids))
     return browser
+
+
+MAU_CANH = "#e53935"  # chữ đỏ của câu cảnh báo
+MAU_CANH_NHAT = "#888"  # câu báo xám (vd thẻ kanji không thoả điều kiện)
+
+
+def canh_bao(chu, khoa, mau=MAU_CANH):
+    """Câu cảnh báo `chu` (HTML) bấm được: liên kết tới `khoa`; nhãn đã noi_canh_bao thì bấm là mở Browser các thẻ
+    của khoá đó."""
+    return f"<a href='{html.escape(khoa, quote=True)}' style='color:{mau}'>{chu}</a>"
+
+
+def noi_canh_bao(nhan, canh):
+    """Nhãn `nhan` (QLabel): bấm câu cảnh báo (canh_bao) là mở Browser đúng các thẻ bị cảnh báo. canh(): {khoá: [cid]
+    hoặc hàm trả [cid] (chỉ tính khi bấm)} của các câu đang hiện; rê chuột vào câu: gợi ý."""
+    nhan.setTextInteractionFlags(nhan.textInteractionFlags() | Qt.TextInteractionFlag.LinksAccessibleByMouse)
+    nhan.setOpenExternalLinks(False)
+
+    def bam(khoa):
+        cids = canh().get(khoa)
+        cids = cids() if callable(cids) else cids
+        if cids:
+            mo_browser_the(cids)
+        else:
+            tooltip("Không có thẻ nào để xem.", parent=nhan)
+
+    def re_chuot(khoa):
+        if khoa:
+            QToolTip.showText(QCursor.pos(), "Bấm: xem các thẻ này trong Browser", nhan)
+        else:
+            QToolTip.hideText()
+
+    qconnect(nhan.linkActivated, bam)
+    qconnect(nhan.linkHovered, re_chuot)
 
 
 def deck_cha():

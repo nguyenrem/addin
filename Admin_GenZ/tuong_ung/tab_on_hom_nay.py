@@ -47,6 +47,7 @@ from .hop_thoai_chung import (
     Diem,
     bo_the_phu,
     cac_loai,
+    canh_bao,
     chia_theo_tach,
     chu_ngay,
     chu_thuan,
@@ -55,6 +56,7 @@ from .hop_thoai_chung import (
     khoang_ngay,
     luu_cot,
     mo_browser,
+    noi_canh_bao,
     tao_nhieu_bo_loc,
     ten_bo_loc,
     ten_gom,
@@ -62,7 +64,7 @@ from .hop_thoai_chung import (
     tinh_diem,
     vua_tieu_de,
 )
-from .kanji import tu_cua_kanji
+from .kanji import tu_cua_kanji, tu_dang_on, tu_dang_on_tho
 from .loai import loai_cua_the
 from .nhom_cau import KANJI, NhomCau
 from .tab_the_moi import ChonTach
@@ -78,6 +80,16 @@ TUY_CHON_XUAT = [
     ("guid", "Include unique identifier", False),
 ]
 _DO = Qt.GlobalColor.red
+_KJ = "Thẻ kanji không có audio: xuất note JP_VN của các từ nhóm “Đang ôn” trong Note_. "
+# note kanji không có note JP_VN nào để xuất thay (_tim_jp_vn): lý do -> (câu cảnh báo, gợi ý ở ô File)
+_LY_DO = {
+    "trong": ("{n} note kanji chưa có từ “Đang ôn” trong Note_ (chưa điền ✎ KJ), không xuất.",
+              _KJ + "Note_ chưa có khối “Đang ôn” (chưa điền ✎ KJ, hoặc mọi từ đã sang “Đã học nhiều”) nên không xuất."),
+    "cau": ("{n} note kanji có Note_ cũ chỉ ghi câu, chưa có từ đơn (bấm ✎ KJ để điền lại), không xuất.",
+            _KJ + "Khối “Đang ôn” chỉ có câu (Note_ điền từ trước khi thẻ kanji chỉ lấy từ đơn): bấm ✎ KJ để điền lại."),
+    "the": ("{n} note kanji có từ “Đang ôn” nhưng các từ đó không có thẻ JP_VN, không xuất.",
+            _KJ + "Các từ đơn trong khối “Đang ôn” không có thẻ JP_VN (ngoài hệ thống) nên không xuất."),
+}
 _COT_DIEM, _COT_FILE = 4, 5
 # Khoảng gợi ý: điểm càng cao = hôm nay quên càng nhiều = chưa thuộc = cần lặp nhiều hơn.
 # Tên file = mức lặp (0 ít nhất, 3 nhiều nhất). Điểm luôn là bội của 0.5.
@@ -150,6 +162,9 @@ class TabOnHomNay(QWidget):
         self.theo_nid = {}
         self.jp_vn = {}  # nid note kanji trong ds -> [nid note JP_VN xuất thay] (_tim_jp_vn)
         self.ten_jv = {}  # nid các note JP_VN đó -> tên
+        self.ly_do = {}  # nid note kanji không có note JP_VN nào -> lý do (_LY_DO)
+        self.the_cua = {}  # nid -> [cid] các thẻ đã lọc của note
+        self._canh = {}  # khoá câu cảnh báo -> [cid] (noi_canh_bao)
         self.khoang = (1, 0)  # khoảng ngày tính điểm của lần lọc gần nhất (khoang_ngay; None = mọi lúc)
         self._dung_giao_dien()
 
@@ -176,6 +191,7 @@ class TabOnHomNay(QWidget):
 
         self.tom_tat = QLabel("Chọn điều kiện hoặc bấm <b>Lọc</b> để lấy thẻ.")
         self.tom_tat.setWordWrap(True)
+        noi_canh_bao(self.tom_tat, lambda: self._canh)
 
         self.bang = QTableWidget(0, 6)
         self.bang.setHorizontalHeaderLabels(["Thẻ", "Deck", "Again hôm nay", "Hard hôm nay", "Điểm", "File"])
@@ -394,17 +410,18 @@ class TabOnHomNay(QWidget):
         try:  # thẻ kanji: chỉ thẻ JP-KJ_1 (bo_the_phu), như trước khi tách hai loại thẻ
             cids = mw.col.find_cards(bo_the_phu(dk, (self.c.get("tag_jp_kj") or "").strip()))
         except SearchError as err:
-            self.ds, self.jp_vn, self.ten_jv = [], {}, {}
+            self.ds, self.jp_vn, self.ten_jv, self.ly_do, self.the_cua = [], {}, {}, {}, {}
             self._hien_bang()
             self.tom_tat.setText(f"<span style='color:#e53935'>Điều kiện bị lỗi: {html.escape(str(err))}</span>")
             return
         self.dk_da_loc = dk
-        did_cua = {}  # nid -> deck (thẻ đầu tiên)
+        did_cua, self.the_cua = {}, {}  # nid -> deck (thẻ đầu tiên); nid -> [cid] (câu cảnh báo)
         if cids:
-            for nid, did in mw.col.db.all(
-                f"select nid, case when odid then odid else did end from cards where id in {ids2str(cids)}"
+            for cid, nid, did in mw.col.db.all(
+                f"select id, nid, case when odid then odid else did end from cards where id in {ids2str(cids)}"
             ):
                 did_cua.setdefault(nid, did)
+                self.the_cua.setdefault(nid, []).append(cid)
         ten = {}
         if did_cua:
             ten = {nid: chu_thuan(s) for nid, s in mw.col.db.all(
@@ -426,18 +443,19 @@ class TabOnHomNay(QWidget):
             for nid, did in did_cua.items()
         ]
         self.theo_nid = {d.nid: d for d in self.ds}
-        self.jp_vn, self.ten_jv = self._tim_jp_vn(list(did_cua))
+        self.jp_vn, self.ten_jv, self.ly_do = self._tim_jp_vn(list(did_cua))
         self._luu()
         self._hien_bang()
 
     def _tim_jp_vn(self, nids):
         """Thẻ kanji (tag_jp_kj) không có audio, file nghe cần audio: ({nid note kanji trong `nids`: [nid note JP_VN xuất
-        thay]}, {nid các note JP_VN đó: tên}). Note JP_VN = note có thẻ JP_VN của các từ nhóm "Đang ôn" trong Note_
-        (kanji.tu_cua_kanji); note không có thẻ JP_VN (ngoài hệ thống) thì bỏ."""
+        thay]}, {nid các note JP_VN đó: tên}, {nid note kanji không có note JP_VN nào: lý do _LY_DO}). Note JP_VN = note
+        có thẻ JP_VN của các từ nhóm "Đang ôn" trong Note_ (kanji.tu_cua_kanji); note không có thẻ JP_VN (ngoài hệ
+        thống) thì bỏ."""
         c = self.c
         kj, jv = (c.get("tag_jp_kj") or "").strip(), (c.get("tag_jp_vn") or "").strip()
         if not nids or not kj or not jv or kj in cac_loai(c):
-            return {}, {}
+            return {}, {}, {}
         co_kj = set(mw.col.find_notes(f'"tag:{kj}"'))
         tu = tu_cua_kanji(c, [n for n in nids if n in co_kj], [jv])
         cids = [x for theo in tu.values() for x in theo[jv]]
@@ -445,7 +463,10 @@ class TabOnHomNay(QWidget):
         kq = {k: list(dict.fromkeys(nid_cua[x] for x in theo[jv] if x in nid_cua)) for k, theo in tu.items()}
         tat = {n for ds in kq.values() for n in ds}
         ten = mw.col.db.all(f"select id, sfld from notes where id in {ids2str(tat)}") if tat else []
-        return kq, {n: chu_thuan(s) for n, s in ten}
+        rong = [k for k, ds in kq.items() if not ds]
+        tho, don = (tu_dang_on_tho(c, rong), tu_dang_on(c, rong)) if rong else ({}, {})
+        ly_do = {k: "the" if don.get(k) else "cau" if tho.get(k) else "trong" for k in rong}
+        return kq, {n: chu_thuan(s) for n, s in ten}, ly_do
 
     def _ap_dung(self):
         self._cap_nhat_file()
@@ -479,7 +500,7 @@ class TabOnHomNay(QWidget):
         for k, ds in self.jp_vn.items():
             for n in ds:
                 nguoc.setdefault(n, []).append(k)
-        khong_file = khong_tu = 0
+        canh = {k: [] for k in ("khong_file", *_LY_DO)}  # khoá câu cảnh báo -> [nid]
         chu_thuong = self.bang.palette().text()
         self.bang.setUpdatesEnabled(False)
         self.bang.setSortingEnabled(False)
@@ -489,18 +510,20 @@ class TabOnHomNay(QWidget):
             if jv is None:  # note thường: xuất chính nó
                 chu = ke.get(d.nid)
                 if not chu:
-                    chu, khong_file = "(không xuất)", khong_file + 1
+                    chu = "(không xuất)"
+                    canh["khong_file"].append(d.nid)
                 elif chu != file:
                     goi_y = (f"Theo điểm: {file or 'không xuất'}. Note là từ “Đang ôn” của thẻ kanji "
                              f"{', '.join(self.theo_nid[k].ten for k in nguoc.get(d.nid, ()))} (điểm cao hơn): "
                              f"xuất vào {chu}.")
                     chu += " (theo kanji)"
             elif not file:
-                chu, khong_file = "(không xuất)", khong_file + 1
+                chu = "(không xuất)"
+                canh["khong_file"].append(d.nid)
             elif not jv:
-                chu, khong_tu = "(không có từ JP_VN)", khong_tu + 1
-                goi_y = ("Thẻ kanji không có audio: xuất note JP_VN của các từ nhóm “Đang ôn” trong Note_. Note_ chưa có "
-                         "từ nào (chưa điền ✎ KJ) nên không xuất.")
+                ly = self.ly_do.get(d.nid, "trong")
+                chu, goi_y = "(không có từ JP_VN)", _LY_DO[ly][1]
+                canh[ly].append(d.nid)
             else:
                 chu = f"{file} ← {len(jv)} JP_VN"
                 goi_y = "Thẻ kanji không có audio: xuất note JP_VN của các từ nhóm “Đang ôn” trong Note_:\n" + "\n".join(
@@ -511,6 +534,7 @@ class TabOnHomNay(QWidget):
             o_file.setForeground(_DO if chu.startswith("(") else chu_thuong)
         self.bang.setSortingEnabled(True)
         self.bang.setUpdatesEnabled(True)
+        self._canh = {k: [cid for n in ds for cid in self.the_cua.get(n, ())] for k, ds in canh.items() if ds}
         if not self.ds:
             if hasattr(self, "dk_da_loc"):
                 self.tom_tat.setText("Không có thẻ nào thoả điều kiện.")
@@ -525,11 +549,10 @@ class TabOnHomNay(QWidget):
                 so_jv = len(nguoc.keys() & ke.keys())
                 msg += (f" Thẻ kanji: {len(self.jp_vn)} note, không có audio nên xuất <b>{so_jv}</b> note JP_VN của các "
                         "từ “Đang ôn” trong Note_ thay vào.")
-            if khong_file:
-                msg += f" <span style='color:#e53935'>{khong_file} note không thuộc khoảng nào, sẽ không xuất.</span>"
-            if khong_tu:
-                msg += (f" <span style='color:#e53935'>{khong_tu} note kanji chưa có từ trong Note_ (chưa điền ✎ KJ), "
-                        "không xuất.</span>")
+            for khoa, chu in (("khong_file", "{n} note không thuộc khoảng nào, sẽ không xuất."),
+                              *((k, v[0]) for k, v in _LY_DO.items())):
+                if canh[khoa]:  # bấm: mở Browser các thẻ đó
+                    msg += " " + canh_bao(html.escape(chu.format(n=len(canh[khoa]))), khoa)
             self.tom_tat.setText(msg)
         self._bat_nut()
 

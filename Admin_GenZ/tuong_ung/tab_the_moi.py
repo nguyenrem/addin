@@ -59,9 +59,11 @@ from .hop_thoai_chung import (
     TEN_KJ_2,
     MOI_LOAI,
     cac_loai,
+    canh_bao,
     cot_keo_duoc,
     deck_gom,
     luu_cot,
+    noi_canh_bao,
     so_the_doi,
     tao_nhieu_bo_loc,
     ten_bo_loc,
@@ -70,7 +72,7 @@ from .hop_thoai_chung import (
 )
 from .dan_kanji import DanKanji
 from .kanji import DIEN_KJ, cac_kanji, goi_y, ham_dien, ke_hoach, kem, kieu_dien, so_hoc_nhieu, theo_tu, tom_tat
-from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, uu_tien_he_thong, xem_truoc
+from .kanji import LIEN_QUAN, cach_lien_quan, co_uu_tien, ten_co, the_chua_co, uu_tien_he_thong, xem_truoc
 from .loai import the_cung_cau, thoat, tim_cac_loai, tim_loai
 from .nhom_cau import KANJI, NhomCau
 from .tu_lien_quan import NutSo
@@ -693,7 +695,7 @@ class _Lay(NamedTuple):
     lay: list  # như chon, mỗi nhóm thêm thẻ tương ứng (ô kèm) của các thẻ của nhóm; không kèm: = chon
     loai_cua: dict  # cid -> loại, cả thẻ tương ứng
     kem: dict  # cid thẻ tương ứng đã thêm -> loại
-    thieu: Counter  # loại kèm -> số thẻ đã chọn không có thẻ loại đó tương ứng
+    thieu: dict  # loại kèm -> [cid thẻ đã chọn không có thẻ loại đó tương ứng]
 
 
 class BangChon(QWidget):
@@ -798,6 +800,8 @@ class BangChon(QWidget):
 
         self.tong = QLabel()
         self.tong.setWordWrap(True)
+        self._canh = {}  # khoá câu cảnh báo của dòng tổng -> [cid] / hàm trả [cid] (noi_canh_bao)
+        noi_canh_bao(self.tong, lambda: self._canh)
         self.nut_tao = _nut("Tạo bộ thẻ lọc…", self._tao)
         self.hang_nut = QHBoxLayout()  # tab chèn thêm ô của mình ngay sau nút tạo (vd ô chọn cách tách)
         self.hang_nut.addWidget(self.nut_tao)
@@ -968,10 +972,10 @@ class BangChon(QWidget):
         chon, loai_cua = self._chon(), self._loai_cua()
         dich = self._dich_kem()
         if not dich:
-            return _Lay(chon, chon, loai_cua, {}, Counter())
+            return _Lay(chon, chon, loai_cua, {}, {})
         ban_do, loai_kem = self._kem_san(dich)
         da_co = {cid for _, ds in chon for cid in ds}
-        lay, kem, thieu = [], {}, Counter()
+        lay, kem, thieu = [], {}, {}
         for tag, ds in chon:
             them = []
             for cid in ds:
@@ -982,7 +986,9 @@ class BangChon(QWidget):
                         da_co.add(k)
                         them.append(k)
                         kem[k] = l
-                thieu.update(l for l in dich if l != loai_cua.get(cid) and l not in co)
+                for l in dich:
+                    if l != loai_cua.get(cid) and l not in co:
+                        thieu.setdefault(l, []).append(cid)
             lay.append((tag, ds + them))
         return _Lay(chon, lay, {**loai_cua, **loai_kem}, kem, thieu)
 
@@ -994,9 +1000,8 @@ class BangChon(QWidget):
             return ""
         dem = Counter(ket_qua.kem.values())
         phan = [f"{html.escape(l)} {dem[l]}" for l in dich]
-        thieu = ", ".join(f"{ket_qua.thieu[l]} thẻ không có cặp {html.escape(l)}" for l in dich if ket_qua.thieu[l])
-        if thieu:
-            phan.append(f"<span style='color:red'>{thieu}</span>")
+        phan += [canh_bao(f"{len(ket_qua.thieu[l])} thẻ không có cặp {html.escape(l)}", f"cap:{l}")
+                 for l in dich if ket_qua.thieu.get(l)]  # bấm: mở Browser các thẻ đó (_canh)
         return f" + <b>{len(ket_qua.kem)} thẻ tương ứng</b> ({', '.join(phan)})"
 
     def _kanji(self, chon):
@@ -1072,12 +1077,14 @@ class BangChon(QWidget):
         chon, loai_cua = kq.chon, kq.loai_cua
         tong = sum(len(ds) for _, ds in chon)
         kj = self._kanji(kq.lay)  # chữ kanji của mọi thẻ sẽ lấy, cả thẻ tương ứng
+        cids_tu = [cid for _, ds in kq.lay for cid in ds]
+        self._canh = {**{f"cap:{l}": ds for l, ds in kq.thieu.items()},
+                      "kj_thieu": lambda: the_chua_co(kj, cids_tu)}
         bo = self._bo(kq.lay, loai_cua, kj)
         so_bo = len(bo) + sum(1 for b in bo if b[2])  # bộ thẻ kanji: thêm bộ đôi JP-KJ_2
         kieu = self.dien_kj() if self.dien_kj else "khong"
         xem, dong_xem = "", []
         if kieu != "khong":  # xem trước điền thẻ kanji theo từ: số note sẽ đổi, các chữ
-            cids_tu = [cid for _, ds in kq.lay for cid in ds]
             for k in self._cac_k():  # thẻ kanji: kèm theo chữ + thẻ kanji tự chọn (ke_hoach chỉ lấy note kanji)
                 the = cids_tu + [c for kk, _, t, _ in kj if kk is k for c in t]
                 xem, dong_xem = xem_truoc(ke_hoach(k, k.nids_tu(cids_tu), the, kieu))
@@ -1106,7 +1113,7 @@ class BangChon(QWidget):
         # kèm thẻ tương ứng từ một loại gốc: ghi loại đó, vd "20 thẻ JP_VN + 38 thẻ tương ứng (VN_JP 20, JP_LS 18)"
         the = f"{tong} thẻ {html.escape(self.hien[0])}" if dich and len(self.hien) == 1 else f"{tong} thẻ"
         self.tong.setText(
-            f"Sẽ lấy <b>{the}</b>{self._chu_kem(kq)}{tom_tat(kj)}{xem}{chia} — "
+            f"Sẽ lấy <b>{the}</b>{self._chu_kem(kq)}{tom_tat(kj, 'kj_thieu')}{xem}{chia} — "
             f"{'; '.join(phan) or 'chưa chọn số lượng'}"
         )
         kem_goi_y = (

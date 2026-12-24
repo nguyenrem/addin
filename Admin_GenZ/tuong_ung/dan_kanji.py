@@ -26,7 +26,8 @@ from aqt.qt import QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QTimer, QVB
 
 from . import ds_kanji
 
-from .hop_thoai_chung import KJ_1, KJ_2, cac_loai, so_the_doi, tao_nhieu_bo_loc, ten_bo_loc
+from .hop_thoai_chung import KJ_1, KJ_2, MAU_CANH_NHAT, cac_loai, canh_bao, noi_canh_bao, so_the_doi
+from .hop_thoai_chung import tao_nhieu_bo_loc, ten_bo_loc
 from .kanji import _RE_KANJI, _vi_tri, chu_kanji, ham_dien, ke_hoach, loc_dieu_kien, xem_truoc
 from .loai import dk_tu
 from ..chung.truong import vi_tri_nguon
@@ -117,6 +118,8 @@ class DanKanji(QWidget):
             qconnect(nut.clicked, ham)
         self.tom = QLabel()
         self.tom.setWordWrap(True)
+        self._canh = {}  # khoá câu báo -> hàm trả [cid] (noi_canh_bao)
+        noi_canh_bao(self.tom, lambda: self._canh)
 
         hang_browser = QHBoxLayout()
         hang_browser.addWidget(self.nhan_browser)
@@ -219,12 +222,15 @@ class DanKanji(QWidget):
             f"<b>{len(t)} thẻ {KJ_1}</b> + <b>{so_the_doi(t)} thẻ {KJ_2}</b>" for _, t, _, _ in the)]
         thieu = list(dict.fromkeys(ch for _, _, th, _ in the for ch in th))
         bo = list(dict.fromkeys(ch for _, _, _, b in the for ch in b))
-        if bo:
-            phan.append(f"<span style='color:#888'>không thoả điều kiện: {html.escape(' '.join(bo[:20]))}"
-                        f"{' …' if len(bo) > 20 else ''}</span>")
-        if thieu:
-            phan.append(f"<span style='color:red'>chưa có thẻ: {html.escape(' '.join(thieu[:20]))}"
-                        f"{' …' if len(thieu) > 20 else ''}</span>")
+        if bo:  # bấm: thẻ kanji của các chữ đó
+            phan.append(canh_bao(f"không thoả điều kiện: {html.escape(' '.join(bo[:20]))}{' …' if len(bo) > 20 else ''}",
+                                 "bo", MAU_CANH_NHAT))
+        if thieu:  # bấm: thẻ của các note từ (Browser, dòng dán) có các chữ đó
+            phan.append(canh_bao(f"chưa có thẻ: {html.escape(' '.join(thieu[:20]))}{' …' if len(thieu) > 20 else ''}",
+                                 "thieu"))
+        nids_tu = [*self.tu_browser, *(n for _, ns in khop for n in ns)]
+        self._canh = {"bo": lambda: [c for k, *_ in the for c in k.kem_chu(bo)[1]],
+                      "thieu": lambda: self._the_co_chu(nids_tu, thieu)}
         so_dong = len(khop) + len(khong)
         phan.append(f"Đang ôn: <b>{len(tu)}</b> từ đơn" + (f" (khớp {len(khop)}/{so_dong} dòng)" if so_dong else ""))
         dong_goi = []
@@ -244,6 +250,16 @@ class DanKanji(QWidget):
             dong_goi = [f"Chữ chưa có thẻ kanji ({len(thieu)}): {' '.join(thieu)}", *dong_goi]
         self.tom.setText(" · ".join(phan))
         self.tom.setToolTip("\n".join(dong_goi))
+
+    def _the_co_chu(self, nids, chu):
+        """Thẻ của các note từ `nids` có chữ kanji trong `chu` (câu "chưa có thẻ")."""
+        cac, chu = self._cac_k(), set(chu)
+        if not cac or not nids:
+            return []
+        k = cac[0]
+        k._doc_tu(list(dict.fromkeys(nids)))
+        co = [n for n in dict.fromkeys(nids) if chu.intersection(k.chu_cua(n))]
+        return mw.col.db.list(f"select id from cards where nid in {ids2str(co)} order by nid, ord") if co else []
 
     def noi_dung(self):
         """Các mục đang dùng, mỗi dòng một mục (lưu lịch sử): chữ của note kanji, từ của note từ chọn trong Browser
