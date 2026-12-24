@@ -1,6 +1,7 @@
 """Tab "Chia thể" của cửa sổ Tạo bộ thẻ lọc: thẻ chia thể động từ (note chia_kieu_note, mặc định Japanese_VB; mỗi
 thể một loại thẻ, tên loại = tên trường thể: V-辞, V-ます … V-使役受身) thành bộ thẻ lọc trong deck chứa chia_deck
-(mặc định 動詞_活用) của deck_bo_loc, vd …::Filter::動詞_活用::ます→て_Chia_08:30.
+(mặc định 3. 動詞_活用, số: thứ tự trong deck_bo_loc, xem nhom_cau) của deck_bo_loc, vd
+…::Filter::3. 動詞_活用::ます→て_Chia_08:30.
 
 - Ô "Hỏi từ thể" (chia_goc, mặc định 辞書形): mặt trước của thẻ hiện động từ ở thể này, hỏi thể đích (thể của loại thẻ).
   Một thể bất kỳ, hoặc Ngẫu nhiên (*: mỗi ngày một thể có dạng, khác thể đích; chọn Ngẫu nhiên thì tab tự tích mọi thể
@@ -37,7 +38,7 @@ from .tab_ngu_phap import ham_xep
 from .tab_the_moi import DIEU_KIEN_SAN, THU_TU, BangChon, _nut, xep_the
 
 KIEU_NOTE = "Japanese_VB"  # chia_kieu_note mặc định
-DECK_MAC_DINH = "動詞_活用"  # chia_deck mặc định
+DECK_MAC_DINH = "3. 動詞_活用"  # chia_deck mặc định
 TRUONG_GOC = "Thể gốc"  # trường ghi thể hỏi của từng thể đích, vd "て:ます た:*"
 TEN_HOAN_TAC_GOC = "Đặt thể hỏi (Chia thể)"
 GOC_MAC_DINH = "辞書形"  # thể hỏi khi trường Thể gốc không có mục (mẫu thẻ; thẻ đích thể từ điển: ます)
