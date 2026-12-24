@@ -289,17 +289,19 @@ suspend / bury; phần không có thẻ thì không tạo bộ). Muốn chỉ th
 **moi_dieu_kien**: điều kiện của tab "Tạo thẻ mới", mặc định `is:new`. Tab này chỉ lấy từ: note mang tag câu
 (**tag_cau_ghep**, mặc định `単文`, `長文`) để cho tab "Câu" (dưới).
 
-**moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`.
+**moi_thu_tu**: chọn thẻ nào trước: `due` (thứ tự trong deck), `cu` (thêm vào trước), `ngau_nhien`. Chỉ dùng khi
+"Từ thẻ" là một loại (**moi_goc**); Mọi loại luôn bốc ngẫu nhiên (ô mờ đi).
 
 **moi_goc**, **moi_kem**: hàng "Từ thẻ [loại ▾] → kèm thẻ tương ứng: ☑ …" của tab "Tạo thẻ mới", như tab Tìm tương
 ứng; add-on tự lưu. **moi_goc**: loại gốc, bảng chỉ chọn (và chỉ hiện cột) thẻ loại này, vd `"JP_VN"`; `"*"` = Mọi
-loại: bảng chọn chung thẻ của mọi loại; `""` = lấy theo khoá cũ `moi_loai` (đúng một loại thì loại đó, không thì Mọi
+loại: bảng bốc ngẫu nhiên trong thẻ của mọi loại cho đủ số Lấy (thẻ mang tag ưu tiên vẫn trước), không kèm (ẩn các ô
+tích); `""` = lấy theo khoá cũ `moi_loai` (đúng một loại thì loại đó, không thì Mọi
 loại). **moi_kem**: các ô tích sau mũi tên: mỗi thẻ chọn trong bảng kèm thẻ cùng câu (cùng note, như
 tab Tìm tương ứng) của các loại này khác loại của nó, mới hay đã học, trừ suspend/bury; `[]` = không kèm. Đổi loại
 gốc thì tích lại mọi loại còn lại (như tab Tìm tương ứng). Vd từ thẻ `"JP_VN"`, kèm `["VN_JP", "JP_LS"]`, ô tách
 `JP_VN | VN_JP + JP_LS | JP_KJ`: bảng chọn thẻ JP_VN (số Lấy như cũ, chỉ đếm thẻ JP_VN) vào bộ `JP_Mới_08:30`, thẻ
 VN_JP, JP_LS của chính các câu đó vào bộ `VN+LS_Mới_08:30`, thẻ JP_KJ của mọi chữ kanji trong chúng vào
-`JP-KJ_1_Mới_08:30` (và bộ đôi `JP-KJ_2_Mới_08:30`). Mọi loại + kèm cả 3: thẻ JP_VN đã chọn kèm VN_JP + JP_LS, thẻ VN_JP kèm JP_VN + JP_LS… Dòng tổng ghi
+`JP-KJ_1_Mới_08:30` (và bộ đôi `JP-KJ_2_Mới_08:30`). Dòng tổng ghi
 số thẻ tương ứng mỗi loại và số thẻ không có cặp (đỏ).
 
 **moi_dong**: các dòng (nhóm) của tab "Tạo thẻ mới", mỗi dòng `[khoá, câu tìm]`. Mặc định: N2, N3, N4, N5
@@ -311,9 +313,8 @@ Thẻ JP_LS nằm chung một deck nên không khớp các dòng theo deck: th�
 thẻ JP_VN cùng note với nó khớp câu tìm của dòng.
 
 **moi_so_luong**: số thẻ lấy của mỗi dòng (cột Lấy, ngay cạnh cột Nhóm), vd `{"N2": 30}` = lấy 30 thẻ loại gốc của
-nhóm N2 (Mọi loại: xen kẽ các loại, chia đều số Lấy: thẻ thứ nhất của JP_VN, VN_JP, JP_LS, rồi thẻ thứ hai…, mỗi
-loại theo **moi_thu_tu**, vd ngẫu nhiên; loại hết thẻ thì loại khác lấy tiếp; nhờ vậy thẻ mới của loại này không lấp
-hết chỗ của thẻ đến hạn loại kia; dòng tổng ghi số thẻ mỗi loại đã chọn);
+nhóm N2 (Mọi loại: bốc ngẫu nhiên chung mọi loại, số thẻ mỗi loại tuỳ lần bốc; dòng tổng ghi số thẻ mỗi loại đã
+chọn);
 thẻ kèm tương ứng (**moi_kem**) không tính vào số này.
 Add-on tự lưu; config cũ lưu theo từng loại (`{"N2": {"JP_VN": 10, "VN_JP": 5}}`) được cộng lại thành một số.
 Thẻ đã thuộc dòng trên thì dòng dưới không lấy lại; tất cả gom vào một bộ thẻ lọc.
@@ -344,7 +345,7 @@ hộp Xoá bộ thẻ lọc ghi tab `Câu`.
 **cau_uu_tien_tag** (ô "Ưu tiên tag:" ở hàng "Chọn thẻ nào trước": gõ tag, cách nhau bởi dấu cách hoặc dấu phẩy;
 mặc định `["聴解", "Video"]`; trống: không ưu tiên): thẻ của câu mang tag đó (cả tag con) được chọn trước, tag đứng
 trước ưu tiên hơn (theo **cau_thu_tu** trong từng phần), chưa đủ số thẻ mới lấy câu khác. Tag không có trong bộ sưu
-tập: báo đỏ cạnh ô. Gõ xong Enter hoặc rời ô thì lưu và đếm lại. Áp dụng trong từng loại (Mọi loại: mỗi loại thẻ mang tag lên trước, rồi xen kẽ các loại như **moi_so_luong**).
+tập: báo đỏ cạnh ô. Gõ xong Enter hoặc rời ô thì lưu và đếm lại. Áp dụng chung cho mọi loại đang tích của một nhóm (Mọi loại: thẻ mang tag của cả 3 loại bốc trước, rồi tới thẻ khác).
 
 **Tab "Ngữ pháp"** (`tuong_ung/tab_ngu_phap.py`): điểm ngữ pháp (note **gm_kieu_note**) một bộ thẻ lọc, câu ví dụ
 của chính các điểm đó một bộ riêng, cả hai trong deck chứa **gm_deck**, vd `文法::GM_08:30` + `文法::EX_GM_08:30`.
