@@ -280,6 +280,9 @@
         "song_song": 8,
         "request_moi_phut": 900,
         "phim_tat": "",
+        "cach_tao": "google",
+        "file_mau": "ReName.mp3",
+        "tao_lai_sau_xoa": true,
         "kieu_note": [
             {
                 "ten": [

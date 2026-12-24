@@ -659,7 +659,7 @@ CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html); chỉ giữ âm On / Ku
 `python -I tools/tao_am_on_kun.py kanjidic2.xml.gz`.
 Thư viện kèm trong `vendor/`: pykakasi 2.3.0 (GPLv3+), jaconv, deprecated, wrapt.
 
-## `audio`: Tạo audio (Google TTS)
+## `audio`: Tạo audio (Google TTS / bản sao file mẫu)
 
 **khoa_google**: đường dẫn file khoá service account (JSON) của Google Cloud. Để trống = dùng hồ sơ Google đang chọn
 của TextToImageWebAPI (`%APPDATA%\TextToImageWebAPI\settings.json`). Chọn file ngay trong cửa sổ bằng nút
@@ -690,6 +690,16 @@ tên đã có trong media thì không gọi Google, chỉ ghi vào trường. Ch
 (kể cả ảnh) giữ nguyên.
 
 **bo_chon**: các trường audio đang bỏ tích (`kiểu note::trường`), add-on tự lưu.
+
+**cach_tao**: cách tạo, chọn ở đầu cửa sổ (add-on tự lưu): `google` (mặc định) đọc chữ của trường nguồn bằng Google
+TTS; `sao_chep`: mỗi file mới là bản sao của **file_mau** (mặc định `ReName.mp3`, đặt sẵn trong thư mục media), tên
+đúng quy tắc trên, chỉ trường trống có chữ ở trường nguồn; không gọi Google, không cần khoá. Nút loa trên trình sửa
+dùng cách đang chọn.
+
+Nút **Xoá audio…**: bỏ `[sound:]` ở các trường audio đang tích của các note đã chọn (một bước Edit > Undo); file
+không còn note nào dùng chuyển vào thùng rác media của Anki (khôi phục: Tools > Check Media > Restore Deleted; không
+bao giờ xoá **file_mau**). Ô **Xoá xong tạo lại** (**tao_lai_sau_xoa**, mặc định bật): xoá xong tạo lại ngay đúng các
+trường vừa xoá, theo cách tạo đang chọn (note còn audio ở trường khác thì dùng lại cặp số đó, như trên).
 
 Nút loa trên thanh công cụ trình sửa note (Add / Browser / Edit): tạo ngay cho note đang mở, dùng giọng, khoảng lặng,
 tốc độ và các trường đang tích đã lưu; note chưa có số thì lấy cặp số mới của hôm nay. Cửa sổ Add: chỉ điền vào

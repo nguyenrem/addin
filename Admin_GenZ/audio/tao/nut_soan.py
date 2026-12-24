@@ -1,5 +1,6 @@
 """Nút loa trên thanh công cụ của trình sửa note (Add, Browser, Edit): tạo audio ngay cho các trường Audio còn
-trống của note đang mở, theo cài đặt đã lưu (giọng, khoảng lặng, tốc độ, các trường đang tích trong cửa sổ Tạo audio).
+trống của note đang mở, theo cài đặt đã lưu (cách tạo: Google TTS hoặc bản sao file mẫu; giọng, khoảng lặng, tốc độ,
+các trường đang tích trong cửa sổ Tạo audio).
 Note đã có [sound:] đúng mẫu thì dùng lại cặp số đó; chưa có thì lấy cặp số mới của hôm nay (như "Số bắt đầu" tự động).
 
 Note đã lưu: ghi luôn vào note (Edit > Undo được). Cửa sổ Add: chỉ điền vào trường, bấm Add mới lưu.
@@ -25,7 +26,7 @@ from . import hop_thoai
 
 LENH = "tao_audio"
 ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons", "loa.svg")
-GOI_Y = "Tạo audio (Google TTS) cho các trường Audio còn trống của note này"
+GOI_Y = "Tạo audio cho các trường Audio còn trống của note này (cách tạo như cửa sổ Tạo audio)"
 
 _lan = None  # lượt đang chạy: mỗi lúc một lượt, hai lượt cùng lấy số mới của một ngày dễ trùng nhau
 _khach = None  # ((đường dẫn khoá, mtime, request/phút), GoogleTTS): giữ token giữa các lần bấm
@@ -93,7 +94,9 @@ def _bat_dau(editor, lay_cau_hinh):
     tham_so = dict(kieu=kieu, gia_tri=dict(note.items()), nid=note.id, cau_hinh=cau_hinh, chon=chon,
                    giong=cfg["giong"], khoang_lang=float(cfg.get("khoang_lang") or 0),
                    toc_do=float(cfg.get("toc_do") or 1.0), tranh=hop_thoai.ten_dang_giu(),
-                   khoa=str(cfg.get("khoa_google") or "").strip(), moi_phut=cfg.get("request_moi_phut"))
+                   khoa=str(cfg.get("khoa_google") or "").strip(), moi_phut=cfg.get("request_moi_phut"),
+                   cach=core.CACH_SAO if cfg.get("cach_tao") == core.CACH_SAO else core.CACH_GOOGLE,
+                   file_mau=str(cfg.get("file_mau") or core.FILE_MAU))
     tooltip("Đang tạo audio…", parent=editor.widget)
     QueryOp(parent=mw, op=lambda col: _chay(col, lan, **tham_so), success=functools.partial(_xong, lan)).failure(
         functools.partial(_hong, lan)).run_in_background()
@@ -122,25 +125,31 @@ def _goi(khach, viec, dung):
         return None, f"{type(e).__name__}: {e}"
 
 
-def _chay(col, lan, kieu, gia_tri, nid, cau_hinh, chon, giong, khoang_lang, toc_do, tranh, khoa, moi_phut):
-    """Luồng phụ: lập kế hoạch cho một note, gọi Google, ghi file vào media."""
+def _chay(col, lan, kieu, gia_tri, nid, cau_hinh, chon, giong, khoang_lang, toc_do, tranh, khoa, moi_phut,
+          cach=core.CACH_GOOGLE, file_mau=core.FILE_MAU):
+    """Luồng phụ: lập kế hoạch cho một note, gọi Google (cách sao chép: chép file mẫu), ghi file vào media."""
     du = core.doc_mot_note(col, kieu, gia_tri, cau_hinh, nid, tranh)
-    kh = core.lap_ke_hoach(du, cau_hinh, chon, time.strftime("%d-%m-%Y"), 0, giong, khoang_lang, toc_do)
+    kh = core.lap_ke_hoach(du, cau_hinh, chon, time.strftime("%d-%m-%Y"), 0, giong, khoang_lang, toc_do, cach)
     ghi = {truong: v.ten for v in kh.co_san for _nid, truong in v.dich}
     moi, loi, su_dung = [], [], {}
     if not kh.tao:
         return KetQua(ghi, moi, loi, kh.bo_qua, su_dung)
     core.giu_so(kh.moi)
     try:
-        khach = _lay_khach(khoa, moi_phut)
         thu_muc = col.media.dir()
-        with concurrent.futures.ThreadPoolExecutor(len(kh.tao)) as ex:
-            ket_qua = list(ex.map(lambda v: _goi(khach, v, lan.dung), kh.tao))
+        if cach == core.CACH_SAO:
+            mau = core.doc_file_mau(thu_muc, file_mau)
+            ket_qua = [(mau, None)] * len(kh.tao)
+        else:
+            khach = _lay_khach(khoa, moi_phut)
+            with concurrent.futures.ThreadPoolExecutor(len(kh.tao)) as ex:
+                ket_qua = list(ex.map(lambda v: _goi(khach, v, lan.dung), kh.tao))
         for v, (du_lieu, sai) in zip(kh.tao, ket_qua):
             if sai is None:
-                dem = su_dung.setdefault(tts.hang_giong(v.giong), [0, 0])
-                dem[0] += len(v.ssml)
-                dem[1] += 1
+                if v.ssml:
+                    dem = su_dung.setdefault(tts.hang_giong(v.giong), [0, 0])
+                    dem[0] += len(v.ssml)
+                    dem[1] += 1
                 try:
                     if core.ghi_file(thu_muc, v.ten, du_lieu):
                         moi.append(v.ten)
@@ -150,7 +159,7 @@ def _chay(col, lan, kieu, gia_tri, nid, cau_hinh, chon, giong, khoang_lang, toc_
                 except OSError as e:
                     sai = f"không ghi được file: {e.strerror or e}"
             loi.append(f"{v.mo_ta}: {sai}")
-    except tts.LoiTTS as e:  # khoá: cả lượt không gọi được
+    except (tts.LoiTTS, core.LoiMau) as e:  # khoá / file mẫu: cả lượt không tạo được
         loi.append(str(e))
     finally:
         core.giu_so(kh.moi, giu=False)
