@@ -56,7 +56,7 @@ from aqt.utils import tooltip
 from .. import chung
 from ..chung.truong import vi_tri as vi_tri_truong
 from ..chung.truong import vi_tri_nguon
-from .hop_thoai_chung import KJ_1, cac_loai
+from .hop_thoai_chung import TEN_KJ_1, cac_loai
 from .loai import dk_he_thong, loai_cua_the, mid_tu
 from .nhom_cau import tu_don
 from .tieng_ngat import NGAT, TEP_NGAT, dam_bao
@@ -258,7 +258,7 @@ class KanjiKem:
         except (TypeError, ValueError):
             self.kj_note_ngan = NGAN
         # tên loại trong tên bộ thẻ lọc: JP-KJ_1 (bộ đôi JP-KJ_2 tự tạo sau khi Build, hop_thoai_chung.tao_bo_doi)
-        self.ngan = KJ_1 if self.kj else ""
+        self.ngan = TEN_KJ_1 if self.kj else ""  # loại trong tên bộ thẻ lọc (JP_1)
         self.lam_moi()
 
     def co(self):

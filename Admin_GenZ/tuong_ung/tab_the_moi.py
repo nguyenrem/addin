@@ -56,7 +56,7 @@ from aqt.theme import theme_manager
 from aqt.utils import showWarning
 
 from .hop_thoai_chung import (
-    KJ_2,
+    TEN_KJ_2,
     MOI_LOAI,
     cac_loai,
     cot_keo_duoc,
@@ -705,7 +705,7 @@ class BangChon(QWidget):
 
     so_luong: {nhóm: số thẻ lấy}; dong: [(nhóm, câu tìm)]; loai: mọi loại theo thứ tự config;
     tim(câu tìm của dòng, loại hoặc list loại) -> câu tìm của ô; xep(cids) -> cids theo thứ tự chọn;
-    luu() lưu config; ten_bo: nhiệm vụ trong tên bộ lọc (hop_thoai_chung.VIEC, vd "Mới"); lay_het: [nhóm] đang
+    luu() lưu config; ten_bo: tab tạo bộ (hop_thoai_chung.VIEC, vd "Mới"; ghi nhớ cho hộp Xoá: ghi_tab); lay_het: [nhóm] đang
     tích lấy hết (mọi thẻ của nhóm, bỏ qua số); khoa_cot: khoá lưu độ rộng cột;
     tach() -> [[loại]] hoặc None: tách thẻ đã chọn thành nhiều bộ thẻ lọc theo loại (cach_tach), None = một bộ;
     kanji() -> [kanji.KanjiKem] các loại thẻ kanji đang kèm: thẻ kanji của các chữ kanji trong thẻ đã chọn, mỗi
@@ -1041,7 +1041,7 @@ class BangChon(QWidget):
         for nc, p, kj_bo, ten in bo:
             chu = f"{ten.rsplit('::', 1)[-1]} {sum(len(ds) for _, ds in p) + sum(len(t) for _, t in kj_bo)}"
             if kj_bo:
-                chu = [chu, f"{KJ_2} {so_the_doi([c for _, t in kj_bo for c in t])}"]
+                chu = [chu, f"{TEN_KJ_2} {so_the_doi([c for _, t in kj_bo for c in t])}"]
             chu = chu if isinstance(chu, list) else [chu]
             if gom and gom[-1][0] == nc:
                 gom[-1][1].extend(chu)
@@ -1125,23 +1125,22 @@ class BangChon(QWidget):
             return
         self.luu()
         kj = self._kanji(lay)
-        # mỗi bộ một tên: <loại của bộ (_bo)>_<nhiệm vụ>_<giờ>, vd JP_VN | VN_JP + JP_LS | JP_KJ: "JP_Mới_08:30",
-        # "VN+LS_Mới_08:30", "JP-KJ_1_Mới_08:30" (Build xong tự thêm bộ đôi "JP-KJ_2_Mới_08:30"); JP_VN | VN_JP | JP_LS:
-        # "JP_Mới_08:30", "VN+LS::VN_Mới_08:30", "VN+LS::LS_Mới_08:30" (deck_gom); bộ thẻ từ nằm trong
-        # deck chứa nhóm câu của nó, bộ thẻ kanji trong deck chứa kanji, vd "漢字_語彙::JP_Mới_08:30",
-        # "単文_長文::JP_Mới_08:30", "JP_KJ::JP-KJ_1_Mới_08:30"
+        # mỗi bộ một tên: <loại của bộ (_bo)>_<giờ>, vd JP_VN | VN_JP + JP_LS | JP_KJ: "JP_08:30", "VN+LS_08:30",
+        # "JP_1_08:30" (Build xong tự thêm bộ đôi "JP_2_08:30"); JP_VN | VN_JP | JP_LS: "JP_08:30", "VN+LS::VN_08:30",
+        # "VN+LS::LS_08:30" (deck_gom); bộ thẻ từ nằm trong deck chứa nhóm câu của nó, bộ thẻ kanji trong deck chứa
+        # kanji, vd "2. 漢字_語彙::JP_08:30", "5. 単文_長文::JP_08:30", "1. JP_KJ::JP_1_08:30"; tab: ghi nhớ (ten_bo)
         kieu = self.dien_kj() if self.dien_kj else "khong"
         cids_tu = [cid for _, ds in lay for cid in ds]  # âm / Note_ của thẻ kanji: mọi thẻ từ sẽ lấy
         cac_bo = []
         for nc, phan, kj_bo, loai in self._bo(lay, kq.loai_cua, kj):
-            ten = ten_bo_loc(loai, self.ten_bo)
+            ten = ten_bo_loc(loai)
             if nc and self.nhom_cau is not None:
                 ten = self.nhom_cau.trong_nhom(nc, ten)
             cids = [cid for _, ds in phan for cid in ds] + [c for _, t in kj_bo for c in t]
             # bộ thẻ kanji: điền mọi thẻ kanji trong bộ theo mọi thẻ từ đã chọn (ke_hoach chỉ lấy note kanji)
             dien = ham_dien(self._cac_k(), cids_tu, cids, kieu, self.window()) if kj_bo else None
             cac_bo.append((f"cid:{','.join(map(str, cids))}", ten, dien))
-        tao_nhieu_bo_loc(cac_bo, parent=self.window())
+        tao_nhieu_bo_loc(cac_bo, parent=self.window(), viec=self.ten_bo)
 
     def _xoa_bo_loc(self):
         mo_xoa_bo_loc(self.window(), self.ten_bo)  # các bộ của tab này (Mới / Điểm) được tích sẵn
@@ -1166,7 +1165,7 @@ class BangChon(QWidget):
 
 class TabTheMoi(QWidget):
     """Tab Tạo thẻ mới: thẻ của note từ (không mang tag câu tag_cau_ghep, vd 単文 / 長文; câu: tab Câu, tab_cau).
-    Lớp con đổi các thuộc tính lớp: TIEN_TO (đầu khoá config, vd moi_so_luong), VIEC (nhiệm vụ trong tên bộ),
+    Lớp con đổi các thuộc tính lớp: TIEN_TO (đầu khoá config, vd moi_so_luong), VIEC (tab tạo bộ, ghi nhớ cho hộp Xoá),
     UU_TIEN (ô "Ưu tiên tag:" người dùng gõ, khoá <TIEN_TO>_uu_tien_tag), CO_DAN (khung Bộ JP_KJ từ danh sách), _nhom_cau, _loc."""
 
     TIEN_TO = "moi"

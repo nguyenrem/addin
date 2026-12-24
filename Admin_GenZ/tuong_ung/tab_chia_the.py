@@ -1,7 +1,7 @@
 """Tab "Chia thể" của cửa sổ Tạo bộ thẻ lọc: thẻ chia thể động từ (note chia_kieu_note, mặc định Japanese_VB; mỗi
 thể một loại thẻ, tên loại = tên trường thể: V-辞, V-ます … V-使役受身) thành bộ thẻ lọc trong deck chứa chia_deck
 (mặc định 3. 動詞_活用, số: thứ tự trong deck_bo_loc, xem nhom_cau) của deck_bo_loc, vd
-…::Filter::3. 動詞_活用::ます→て_Chia_08:30.
+…::Filter::3. 動詞_活用::VB_08:30.
 
 - Ô "Hỏi từ thể" (chia_goc, mặc định 辞書形): mặt trước của thẻ hiện động từ ở thể này, hỏi thể đích (thể của loại thẻ).
   Một thể bất kỳ, hoặc Ngẫu nhiên (*: mỗi ngày một thể có dạng, khác thể đích; chọn Ngẫu nhiên thì tab tự tích mọi thể
@@ -14,11 +14,10 @@ thể một loại thẻ, tên loại = tên trường thể: V-辞, V-ます �
 - Bảng: mỗi dòng một cấp (chia_dong, mặc định N5…N1: tag VB::N5…), ô số Lấy chung các thể đang tích (chọn theo ô
   "Chọn thẻ nào trước", chia_thu_tu), ô tích lấy hết (chia_lay_het); ô Điều kiện (chia_dieu_kien, mặc định mới hoặc
   đến hạn) như tab Tạo thẻ mới. Thẻ suspend / bury không tính. Thể Excel ghi "(không dùng)" không có thẻ.
-- Ô "Mỗi thể một bộ" (chia_tach): tích thì mỗi thể một bộ (て_Chia_08:30, た_Chia_08:30), không tích thì gộp một bộ
-  (て+た_Chia_08:30; từ 5 thể: 5thể_Chia_08:30). Thể hỏi khác thể từ điển đứng trước: ます→て_Chia_08:30,
-  ?→て+た_Chia_08:30 (ngẫu nhiên).
-- Nhiệm vụ trong tên bộ: Chia (hop_thoai_chung.VIEC_CHIA): hộp Xoá bộ thẻ lọc tích sẵn các bộ của tab này; Cập nhật
-  nhóm câu để yên các bộ này.
+- Ô "Mỗi thể một bộ" (chia_tach): tích thì mỗi thể một bộ (VB_て_08:30, VB_た_08:30), không tích thì gộp một bộ
+  (VB_08:30); thể hỏi không có trong tên.
+- Tab ghi nhớ VIEC_CHIA (hop_thoai_chung.ghi_tab): hộp Xoá bộ thẻ lọc tích sẵn các bộ của tab này; Cập nhật nhóm câu để
+  yên các bộ này (cả bộ loại VB…).
 - Build xong: ghi thể hỏi (ghi_goc), rồi thẻ trong bộ xếp đúng thứ tự đã chọn (tab_ngu_phap.ham_xep); Rebuild của
   Anki xếp lại theo ô Order.
 bo_mau(): câu tìm + tên một bộ, ghi_goc(): ghi thể hỏi, để add-on khác tạo sẵn bộ mẫu (vd add-on nhập thẻ chia thể)."""
@@ -32,7 +31,7 @@ from aqt import mw
 from aqt.operations import CollectionOp
 from aqt.qt import QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget, qconnect
 
-from .hop_thoai_chung import VIEC_CHIA, ChonDieuKien, deck_cha, tao_nhieu_bo_loc, ten_bo_loc
+from .hop_thoai_chung import LOAI_VB, VIEC_CHIA, ChonDieuKien, deck_cha, tao_nhieu_bo_loc, ten_bo_loc
 from .loai import thoat
 from .tab_ngu_phap import ham_xep
 from .tab_the_moi import DIEU_KIEN_SAN, THU_TU, BangChon, _nut, xep_the
@@ -102,13 +101,6 @@ def ten_cac_the(ds):
     return "+".join(ds) if len(ds) <= _GOP_TOI_DA else f"{len(ds)}thể"
 
 
-def tien_to(goc):
-    """Phần thể hỏi đứng trước tên các thể trong tên bộ: "" (thể từ điển), "ます→", "?→" (ngẫu nhiên)."""
-    if goc == GOC_MAC_DINH or goc not in CAC_THE and goc != NGAU_NHIEN:
-        return ""
-    return f"{'?' if goc == NGAU_NHIEN else goc}→"
-
-
 def ten_day_du(c, ten):
     """Tên đầy đủ của bộ tên `ten` (ten_bo_loc) trong deck chứa chia_deck của deck_bo_loc."""
     return "::".join(p for p in (deck_cha(), deck_chua(c), ten) if p)
@@ -123,12 +115,13 @@ def dong_mac_dinh(c):
 
 def bo_mau(c, the, cap, goc=GOC_MAC_DINH, dk=None):
     """(câu tìm, tên đầy đủ) một bộ: các thẻ thể `the` (một thể hoặc list) của cấp `cap` (khoá của chia_dong, vd N5),
-    hỏi từ thể `goc`, thoả `dk` (None = chia_dieu_kien). Tên như tab tạo, vd
-    Daily_JP::復習::Filter::動詞_活用::ます→て_Chia_08:30. Build xong nhớ ghi_goc cho các thẻ của bộ."""
+    hỏi từ thể `goc`, thoả `dk` (None = chia_dieu_kien). Tên như tab tạo khi gộp, vd
+    Daily_JP::復習::Filter::3. 動詞_活用::VB_08:30. Build xong nhớ ghi_goc cho các thẻ của bộ, ghi_tab(col, did,
+    VIEC_CHIA) để hộp Xoá bộ thẻ lọc ghi tab Chia thể."""
     dong = dict(dong_mac_dinh(c))
     ds = [t for t in ([the] if isinstance(the, str) else list(the)) if t != goc]
     dk = str(c.get("chia_dieu_kien", "(is:new or is:due)") or "") if dk is None else dk
-    ten = ten_bo_loc(tien_to(goc) + ten_cac_the(ds), VIEC_CHIA)
+    ten = ten_bo_loc(LOAI_VB)
     return tim_the(c, dong.get(cap, ""), ds, dk.strip(), goc), ten_day_du(c, ten)
 
 
@@ -237,12 +230,13 @@ class BangChiaThe(BangChon):
             return
         self.luu()
         cha, goc = deck_chua(self.c), self.goc()
+        moi_the = bool(self.tach and self.tach())  # mỗi thể một bộ: VB_<thể>; gộp: VB
         cac_bo = []
         for _nc, phan, _kj, loai in self._bo(lay, kq.loai_cua):
             cids = [cid for _, ds in phan for cid in ds]
-            ten = ten_bo_loc(tien_to(goc) + loai, VIEC_CHIA)
+            ten = ten_bo_loc(f"{LOAI_VB}_{loai}" if moi_the else LOAI_VB)
             cac_bo.append((f"cid:{','.join(map(str, cids))}", f"{cha}::{ten}" if cha else ten, ham_goc(cids, goc)))
-        tao_nhieu_bo_loc(cac_bo, parent=self.window())
+        tao_nhieu_bo_loc(cac_bo, parent=self.window(), viec=VIEC_CHIA)
 
 
 class TabChiaThe(QWidget):
@@ -262,8 +256,7 @@ class TabChiaThe(QWidget):
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
 
         self.o_tach = QCheckBox("Mỗi thể một bộ")
-        self.o_tach.setToolTip("Tích: mỗi thể đang chọn một bộ thẻ lọc (て_Chia, た_Chia…); không tích: gộp một bộ "
-                               "(て+た_Chia)")
+        self.o_tach.setToolTip("Tích: mỗi thể đang chọn một bộ thẻ lọc (VB_て, VB_た…); không tích: gộp một bộ (VB)")
         self.o_tach.setChecked(bool(c.get("chia_tach", False)))
 
         hang_dk = QHBoxLayout()
