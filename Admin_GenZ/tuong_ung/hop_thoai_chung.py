@@ -298,11 +298,14 @@ TEN_KJ_1, TEN_KJ_2 = "JP_1", "JP_2"  # loại trong tên bộ thẻ kanji
 LOAI_KJ = (TEN_KJ_1, TEN_KJ_2)
 LOAI_GM, LOAI_EX, LOAI_VB = "GM", "EX", "VB"  # loại trong tên bộ: điểm ngữ pháp, câu ví dụ, chia thể
 # Kiểu note từ (loai.py) có thêm loại thẻ JP-VN_2: mặt trước như JP_VN nhưng ẩn chữ Hán của một từ, mặt sau như JP_VN.
-# Bộ thẻ lọc có loại JP (tên ngắn của loại JP_VN, vd "JP_08:30", "JP+VN_08:30"; la_bo_vn) bấm Build xong thì add-on
-# tự tạo bộ đôi "JP-VN_2_<giờ>" (tao_bo_doi) chứa thẻ JP-VN_2 của đúng các note có thẻ JP_VN trong bộ, cùng thứ tự.
+# Bộ thẻ lọc có loại JP (tên ngắn của loại JP_VN, vd "JP_08:30", "JP+VN_08:30"; la_bo_vn) nằm trong deck thường GOM_VN
+# ở chỗ của nó, loại JP thành JP_1 (chế độ cũ; ten_cap_vn), vd "2. 漢字_語彙::JP_1+JP_2::JP_1_08:30"; bấm Build xong
+# thì add-on tự tạo bộ đôi "JP_2_<giờ>" (chế độ mới, tao_bo_doi) cạnh nó: thẻ JP-VN_2 của đúng các note có thẻ JP_VN
+# trong bộ, cùng thứ tự. Cặp này tên như cặp kanji nhưng không phải bộ thẻ kanji (la_bo_kj_1: nằm trong GOM_VN).
 # Thẻ JP-VN_2 là thẻ phụ như JP-KJ_2: không phải loại thẻ từ, không tự chọn (bo_the_phu).
-VN_2 = "JP-VN_2"  # tên loại thẻ, cũng là loại trong tên bộ đôi
-DOI_KJ, DOI_VN = "kj", "vn"  # kiểu bộ đôi: JP_2 của bộ JP_1, JP-VN_2 của bộ JP
+VN_2 = "JP-VN_2"  # tên loại thẻ
+GOM_VN = f"{TEN_KJ_1}+{TEN_KJ_2}"  # deck thường chứa cặp bộ JP_1 / JP_2 của bộ JP
+DOI_KJ, DOI_VN = "kj", "vn"  # kiểu bộ đôi: JP_2 (thẻ JP-KJ_2) của bộ JP_1 kanji, JP_2 (thẻ JP-VN_2) của bộ JP
 _KJ_CU = {KJ_1: TEN_KJ_1, KJ_2: TEN_KJ_2, "KJ": TEN_KJ_1}  # loại kanji trong tên bản trước ("KJ": trước khi tách)
 # tên kiểu cũ: "<nhiệm vụ> <loại, cấp, khoảng điểm, ngày…> HH:MM", vd "Mới JP N2-5 08:30", "Nghe hôm qua 22:00"
 _RE_TEN_CU = re.compile(r"^(?P<viec>Mới|Tìm|Điểm|Nghe) (?:.* )?(?P<gio>\d{1,2}:\d{2})(?P<cong>\+*)$")
@@ -427,14 +430,15 @@ def ten_gom(gom, phan, ten):
 
 
 def ten_cac_gom():
-    """Tên các deck gom có thể có (tên ngắn mỗi nhóm gom_deck), vd {"VN+LS"}."""
+    """Tên các deck gom có thể có: tên ngắn mỗi nhóm gom_deck và deck cặp của bộ JP (GOM_VN), vd {"VN+LS",
+    "JP_1+JP_2"}."""
     cac = cac_loai(chung.cau_hinh("tuong_ung"))
-    return {ten_loai(nhom, cac) for nhom in chung.cau_hinh("tuong_ung").get("gom_deck") or []} - {""}
+    return ({ten_loai(nhom, cac) for nhom in chung.cau_hinh("tuong_ung").get("gom_deck") or []} - {""}) | {GOM_VN}
 
 
 def gom_trong(col, xoa):
-    """[DeckId] deck gom (deck thường tên ten_cac_gom, thẳng trong deck_bo_loc hoặc trong một deck chứa) sẽ trống khi
-    xoá các bộ `xoa`: không có thẻ, có deck con và mọi deck con đều trong `xoa`."""
+    """[DeckId] deck gom (deck thường tên ten_cac_gom, ở tầng nào trong deck_bo_loc cũng được, vd trong deck chứa hai
+    tầng của tab Câu) sẽ trống khi xoá các bộ `xoa`: không có thẻ, có deck con và mọi deck con đều trong `xoa`."""
     cha, ten_gom_ = deck_cha(), {t.casefold() for t in ten_cac_gom()}
     tien_to, xoa = (f"{cha}::" if cha else "").casefold(), set(xoa)
     ds = col.decks.all_names_and_ids(include_filtered=True)
@@ -443,7 +447,7 @@ def gom_trong(col, xoa):
         ten = d.name.casefold()
         if not ten.startswith(tien_to) or ten.rsplit("::", 1)[-1] not in ten_gom_:
             continue
-        if ten[len(tien_to):].count("::") > 1 or col.decks.is_filtered(d.id):
+        if col.decks.is_filtered(d.id):
             continue
         con = [x.id for x in ds if x.name.casefold().startswith(ten + "::")]
         if con and all(x in xoa for x in con) and not col.decks.card_count(DeckId(d.id), include_subdecks=False):
@@ -569,9 +573,10 @@ def tao_nhieu_bo_loc(cac_bo, parent=None, viec=""):
 
 
 def la_bo_kj_1(ten):
-    """Tên (gợi ý, có thể kèm deck chứa) là của bộ thẻ JP-KJ_1: loại trong tên lá là TEN_KJ_1 (JP_1)."""
+    """Tên (gợi ý, có thể kèm deck chứa) là của bộ thẻ JP-KJ_1: loại trong tên lá là TEN_KJ_1 (JP_1), không nằm trong
+    deck cặp của bộ JP (GOM_VN)."""
     doc = doc_ten_bo_loc(ten.rsplit("::", 1)[-1])
-    return bool(doc) and doc[0] == TEN_KJ_1
+    return bool(doc) and doc[0] == TEN_KJ_1 and not trong_cap_vn(ten)
 
 
 def _ngan_vn(c=None):
@@ -588,12 +593,50 @@ def cap_vn(col=None, c=None):
             if vn in o and VN_2 in o}
 
 
+def trong_cap_vn(ten):
+    """Tên (đầy đủ hoặc sau deck_cha) là của bộ nằm thẳng trong deck cặp GOM_VN."""
+    phan = ten.split("::")
+    return len(phan) > 1 and phan[-2].casefold() == GOM_VN.casefold()
+
+
+def _loai_la(ten):
+    """Loại trong tên lá (doc_ten_bo_loc; tên chưa có giờ: cả tên lá), vd "JP" của "2. 漢字_語彙::JP_08:30"."""
+    la = ten.rsplit("::", 1)[-1]
+    doc = doc_ten_bo_loc(la)
+    return doc[0] if doc else la
+
+
+def _co_jp(loai):
+    """Loại (vd JP, JP+VN) có tên ngắn của loại JP_VN."""
+    ngan = _ngan_vn()
+    return bool(ngan) and ngan in loai.split("+")
+
+
 def la_bo_vn(ten):
     """Tên (gợi ý, có thể kèm deck chứa; có giờ hoặc chưa) là của bộ có thẻ JP_VN: loại trong tên lá có tên ngắn của
-    loại JP_VN (vd JP, JP+VN), và kiểu note từ đã có loại thẻ JP-VN_2 (cap_vn)."""
-    la = ten.rsplit("::", 1)[-1]
-    doc, ngan = doc_ten_bo_loc(la), _ngan_vn()
-    return bool(ngan) and ngan in (doc[0] if doc else la).split("+") and bool(cap_vn())
+    loại JP_VN (vd JP, JP+VN; trong deck cặp GOM_VN: cả JP_1), và kiểu note từ đã có loại thẻ JP-VN_2 (cap_vn)."""
+    loai = _loai_la(ten)
+    return (_co_jp(loai) or trong_cap_vn(ten) and loai == TEN_KJ_1) and bool(cap_vn())
+
+
+def ten_cap_vn(ten):
+    """Tên bộ có loại JP trong deck cặp GOM_VN ở cùng chỗ (lá JP -> JP_1, loại khác giữ), vd "2. 漢字_語彙::JP_08:30"
+    -> "2. 漢字_語彙::JP_1+JP_2::JP_1_08:30", "JP+VN_08:30" -> "JP_1+JP_2::JP+VN_08:30", tên chưa có giờ "JP" ->
+    "JP_1+JP_2::JP_1". Đã trong deck cặp, loại không có JP: giữ nguyên. Không xét cap_vn (gọi sau la_bo_vn)."""
+    if trong_cap_vn(ten) or not _co_jp(_loai_la(ten)):
+        return ten
+    dau, _, la = ten.rpartition("::")
+    doc = doc_ten_bo_loc(la)
+    loai = (doc[0] if doc else la)
+    loai = TEN_KJ_1 if loai == _ngan_vn() else loai
+    la = f"{GOM_VN}::{loai}_{doc[2]}" if doc else f"{GOM_VN}::{loai}"
+    return f"{dau}::{la}" if dau else la
+
+
+def nhan_bo(ten):
+    """Tên lá hiện ở dòng tổng của bộ sẽ tạo `ten` (chưa có giờ, có thể kèm deck gom), vd "VN" của "VN+LS::VN", "JP_1"
+    của bộ JP (la_bo_vn: ten_cap_vn)."""
+    return (ten_cap_vn(ten) if la_bo_vn(ten) else ten).rsplit("::", 1)[-1]
 
 
 def so_the_doi(cids, kieu=DOI_KJ):
@@ -629,7 +672,7 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None, viec="")
     tiep(da_tao): gọi khi hộp đóng, True nếu đã bấm Build (bộ đã tạo), False nếu huỷ.
     khi_tao(): gọi khi đã bấm Build (trước tiep), vd điền thẻ kanji theo từ. viec: tab tạo (VIEC): ghi nhớ (ghi_tab).
     Bộ JP_1 (la_bo_kj_1): chỉ lấy thẻ loại đầu (card:1); Build xong thì tạo bộ đôi JP_2 (tao_bo_doi); bộ có loại
-    JP (la_bo_vn): Build xong thì tạo bộ đôi JP-VN_2. Deck chứa
+    JP (la_bo_vn): nằm trong deck cặp GOM_VN (ten_cap_vn), Build xong thì tạo bộ đôi JP_2 (thẻ JP-VN_2). Deck chứa
     đã có bộ JP_1 (bo_kj_cung_cho, vd bộ của tab Tạo thẻ mới, giờ tạo bộ của tab Câu): không mở hộp, gộp vào bộ cũ
     nhất (gop_bo_kj): mỗi deck chứa chỉ một bộ JP_1 và một bộ JP_2.
     """
@@ -637,6 +680,8 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None, viec="")
     doi = DOI_KJ if la_bo_kj_1(ten_goi_y) else DOI_VN if la_bo_vn(ten_goi_y) else ""  # kiểu bộ đôi sẽ tạo
     if doi == DOI_KJ:
         tim = f"({tim}) card:1"
+    elif doi == DOI_VN:
+        ten_goi_y = ten_cap_vn(ten_goi_y)
     if _hop_loc_dang_mo() and not _TU_DONG:
         tooltip("Hộp tạo bộ thẻ lọc của Anki đang mở: bấm Build hoặc đóng nó trước.", parent=parent)
         return
@@ -715,7 +760,7 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi="", noi_mo=
             tiep(True)
 
     # Build xong (hộp đã đóng hẳn, để hộp kế tiếp mở được): bộ có thẻ kanji thì xếp theo số nét (config kj_xep_net),
-    # bộ JP_1 / bộ JP thì tạo bộ đôi (JP_2 / JP-VN_2) theo thứ tự đã xếp, rồi khi_tao, tiep
+    # bộ JP_1 / bộ JP thì tạo bộ đôi JP_2 (thẻ JP-KJ_2 / JP-VN_2) theo thứ tự đã xếp, rồi khi_tao, tiep
     def da_tao(did):
         c = chung.cau_hinh("tuong_ung")
         if mw.col is None:
@@ -798,19 +843,24 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi="", noi_mo=
 
 def ten_bo_doi(ten, kieu=DOI_KJ):
     """Tên đầy đủ của bộ đôi theo tên đầy đủ của bộ gốc (cả tên bản trước, vd JP-KJ_1_Mới_08:30): cùng deck chứa,
-    DOI_KJ: bộ JP_1 -> "JP_2_<giờ>"; DOI_VN: bộ JP (loại có JP, vd JP+VN_08:30) -> "JP-VN_2_<giờ>". Tên chưa có
-    giờ (chú thích trước khi tạo): JP_2 / JP-VN_2; tên lá đã sửa tay, không đọc được: thêm " (JP_2)" / " (JP-VN_2)"."""
+    "JP_2_<giờ>". DOI_KJ: của bộ JP_1; DOI_VN: của bộ có loại JP trong deck cặp GOM_VN (tên chưa vào deck cặp thì
+    ten_cap_vn trước), vd "…::JP_1+JP_2::JP_1_08:30" / "…::JP_1+JP_2::JP+VN_08:30" -> "…::JP_1+JP_2::JP_2_08:30".
+    Tên chưa có giờ (chú thích trước khi tạo): JP_2; tên lá đã sửa tay, không đọc được: thêm " (JP_2)"."""
+    if kieu == DOI_VN:
+        ten = ten_cap_vn(ten)
     dau, _, la = ten.rpartition("::")
     doc = doc_ten_bo_loc(la)
-    if kieu == DOI_VN:
-        if doc and _ngan_vn() in doc[0].split("+"):
-            la = f"{VN_2}_{doc[2]}"
-        else:
-            la = VN_2 if not doc and _ngan_vn() in la.split("+") else f"{la} ({VN_2})"
-    elif la == TEN_KJ_1:  # tên chưa có giờ (chú thích trước khi tạo)
+    vn = kieu == DOI_VN and trong_cap_vn(ten)
+
+    def goc(loai):
+        return loai == TEN_KJ_1 or vn and _co_jp(loai)
+
+    if doc and goc(doc[0]):
+        la = f"{TEN_KJ_2}_{doc[2]}"
+    elif not doc and goc(la):  # tên chưa có giờ (chú thích trước khi tạo)
         la = TEN_KJ_2
     else:
-        la = f"{TEN_KJ_2}_{doc[2]}" if doc and doc[0] == TEN_KJ_1 else f"{la} ({TEN_KJ_2})"
+        la = f"{la} ({TEN_KJ_2})"
     return f"{dau}::{la}" if dau else la
 
 
@@ -835,7 +885,8 @@ def thu_tu_doi(the1, the2):
     return [(t[0], v) for t, v in zip(xep, vi_tri) if t[4] != v]
 
 
-_TEN_DOI = {DOI_KJ: (TEN_KJ_2, KJ_1, KJ_2), DOI_VN: (VN_2, "JP_VN", VN_2)}  # (tên bộ đôi, loại thẻ gốc, loại thẻ đôi)
+# (tên bộ đôi trong câu báo, loại thẻ gốc, loại thẻ đôi)
+_TEN_DOI = {DOI_KJ: (TEN_KJ_2, KJ_1, KJ_2), DOI_VN: (f"{TEN_KJ_2} ({VN_2})", "JP_VN", VN_2)}
 
 
 def _the_doi(col, did1, kieu):
@@ -1048,11 +1099,11 @@ def gop_bo_kj(tim, cu1, cu2, parent=None, tiep=None, khi_tao=None):
 
 
 def tao_bo_doi(did1, xong=None, parent=None, kieu=DOI_KJ):
-    """Bộ đôi của bộ `did1` vừa Build: DOI_KJ: bộ JP_2 của bộ JP_1, thẻ JP-KJ_2 (ord 1); DOI_VN: bộ JP-VN_2 của bộ JP,
-    thẻ JP-VN_2 (_the_doi) của đúng các note có thẻ gốc trong bộ đó (thẻ đang ở bộ thẻ lọc khác về deck gốc trước;
-    suspend / bury thì không vào), tuỳ chọn chép từ bộ đó, cùng thứ tự (thu_tu_doi), tên ten_bo_doi. Một bước hoàn
-    tác. Bộ JP không có thẻ JP_VN (vd chỉ có thẻ VN_JP): không tạo, không báo. xong(): gọi sau cùng, kể cả khi không
-    tạo được hay lỗi."""
+    """Bộ đôi JP_2 của bộ `did1` vừa Build: DOI_KJ: của bộ JP_1, thẻ JP-KJ_2 (ord 1); DOI_VN: của bộ JP (trong deck
+    cặp GOM_VN), thẻ JP-VN_2 (_the_doi). Thẻ đôi của đúng các note có thẻ gốc trong bộ đó (thẻ đang ở bộ thẻ lọc khác
+    về deck gốc trước; suspend / bury thì không vào), tuỳ chọn chép từ bộ đó, cùng thứ tự (thu_tu_doi), tên
+    ten_bo_doi. Một bước hoàn tác. Bộ JP không có thẻ JP_VN (vd chỉ có thẻ VN_JP): không tạo, không báo. xong(): gọi
+    sau cùng, kể cả khi không tạo được hay lỗi."""
     kq = {}
     cha = parent or mw
     ten_doi, goc, phu = _TEN_DOI[kieu]

@@ -51,7 +51,7 @@ from .hop_thoai_chung import MOI_LOAI as _MOI_LOAI
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser_the as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, deck_gom, tao_nhieu_bo_loc, ten_bo_loc, ten_gom, ten_loai
-from .hop_thoai_chung import DOI_VN, TEN_KJ_2, VN_2, la_bo_vn, so_the_doi, ten_bo_doi
+from .hop_thoai_chung import DOI_VN, TEN_KJ_2, VN_2, la_bo_vn, nhan_bo, so_the_doi, ten_bo_doi, ten_cap_vn
 from .hop_thoai_chung import ChonDieuKien, canh_bao, du_ba_nut, noi_canh_bao, vua_tieu_de
 from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, the_chua_co, tom_tat, tu_cua_kanji, xem_truoc
 from .kanji import goi_y as goi_y_kanji
@@ -936,18 +936,18 @@ class HopThoaiTimThe(QDialog):
 
     @staticmethod
     def _chu_bo(cac_bo, so):
-        """Số thẻ từng bộ sẽ tạo (_cac_bo) như dòng tổng tab Tạo thẻ mới, gom theo nhóm câu, vd "từ: <b>JP 300</b>,
-        <b>VN+LS 900</b> · câu: <b>JP 200</b>, <b>VN+LS 600</b> · <b>JP_1 541</b>, <b>JP_2 541</b>" (bộ thẻ
-        kanji, bộ có loại JP rồi bộ đôi của nó: JP_2, JP-VN_2; bỏ deck gom ở đầu); so: {cid: số thẻ vào bộ}
-        (_so_the)."""
+        """Số thẻ từng bộ sẽ tạo (_cac_bo) như dòng tổng tab Tạo thẻ mới, gom theo nhóm câu, vd "từ: <b>JP_1 300</b>,
+        <b>JP_2 300</b>, <b>VN+LS 900</b> · câu: <b>JP+VN 200</b>, <b>JP_2 200</b> · <b>JP_1 541</b>, <b>JP_2
+        541</b>" (bộ thẻ kanji, bộ có loại JP rồi bộ đôi JP_2 của nó; bỏ deck gom ở đầu: nhan_bo); so: {cid: số thẻ
+        vào bộ} (_so_the)."""
         gom = []  # [(nhóm câu, [chữ từng bộ])], các bộ liền nhau cùng nhóm câu
         for b in cac_bo:
             ns, kj, _, ten, nc = b
-            chu = [f"{ten.rsplit('::', 1)[-1]} {sum(so.get(x, 0) for x in ns) + sum(len(t) for _, t in kj)}"]
+            chu = [f"{nhan_bo(ten)} {sum(so.get(x, 0) for x in ns) + sum(len(t) for _, t in kj)}"]
             if kj:  # bộ thẻ kanji và bộ đôi của nó
                 chu.append(f"{TEN_KJ_2} {so_the_doi([c for _, t in kj for c in t])}")
-            elif _so_doi_vn(b):  # bộ JP và bộ đôi JP-VN_2
-                chu.append(f"{VN_2} {_so_doi_vn(b)}")
+            elif _so_doi_vn(b):  # bộ JP và bộ đôi JP_2 (thẻ JP-VN_2)
+                chu.append(f"{TEN_KJ_2} {_so_doi_vn(b)}")
             if gom and gom[-1][0] == nc:
                 gom[-1][1].extend(chu)
             else:
@@ -960,8 +960,8 @@ class HopThoaiTimThe(QDialog):
     def _chu_thich(self, cac_bo, loai_cua, so):
         """Chú thích (tooltip) một mục menu / dòng tổng: mỗi bộ sẽ tạo một dòng, tên (chưa có giờ; deck chứa nhóm câu / kanji ở
         đầu) và số thẻ từng loại, vd "2. 漢字_語彙::JP+VN+LS: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ",
-        "1. JP_KJ::JP_1: JP_KJ 540 thẻ" và dòng của bộ đôi "1. JP_KJ::JP_2: JP_KJ 540 thẻ"; bộ JP: dòng bộ đôi
-        "2. 漢字_語彙::JP-VN_2: JP-VN_2 500 thẻ"."""
+        "1. JP_KJ::JP_1: JP_KJ 540 thẻ" và dòng của bộ đôi "1. JP_KJ::JP_2: JP_KJ 540 thẻ"; bộ có loại JP: trong
+        deck cặp (ten_cap_vn), dòng bộ đôi "2. 漢字_語彙::JP_1+JP_2::JP_2: JP-VN_2 500 thẻ"."""
         dong = []
         for b in cac_bo:
             ns, kj, loai, ten, nc = b
@@ -969,6 +969,7 @@ class HopThoaiTimThe(QDialog):
             phan += [(k.kj, len(t)) for k, t in kj]
             tong = f" = {sum(n for _, n in phan)} thẻ" if len(phan) > 1 else " thẻ"
             ten_bo = self.nhom_cau.trong_nhom(nc, ten)
+            ten_bo = ten_cap_vn(ten_bo) if not kj and la_bo_vn(ten) else ten_bo
             dong.append(f"{ten_bo}: {' + '.join(f'{l} {n}' for l, n in phan)}{tong}")
             if kj:
                 n2 = so_the_doi([c for _, t in kj for c in t])
