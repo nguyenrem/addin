@@ -47,6 +47,8 @@
         "tim_diem_tu": null,
         "tim_diem_den": null,
         "deck_bo_loc": "Daily_JP::復習::Filter",
+        "tu_build": true,
+        "tu_build_sync": true,
         "nhom_cau_deck": [
             "2. 漢字_語彙",
             "5. 単文_長文"

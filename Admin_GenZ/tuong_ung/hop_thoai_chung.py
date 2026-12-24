@@ -516,23 +516,50 @@ def _hop_loc_dang_mo():
     return bool(o and o[1])
 
 
+# đang tự build (tu_build): "xong" = hàm gọi khi chuỗi tạo bộ (tao_nhieu_bo_loc) của một tab xong, "nhan" = tab đã
+# gọi tao_nhieu_bo_loc. Trống: chạy tay, như thường
+_TU_DONG = {}
+
+
+def bat_tu_dong(xong):
+    """Từ giờ tới tat_tu_dong: tạo bộ thẻ lọc không mở hộp Build của Anki (bộ tạo thẳng, tuỳ chọn như hộp để mặc
+    định), bộ không tạo được thì làm bộ sau; chuỗi bộ của tab xong thì gọi xong()."""
+    _TU_DONG.clear()
+    _TU_DONG["xong"] = xong
+
+
+def tat_tu_dong():
+    _TU_DONG.clear()
+
+
+def da_nhan_tu_dong():
+    """Tab đã gọi tao_nhieu_bo_loc từ lần bat_tu_dong gần nhất (không: tab không có gì để tạo, xong() sẽ không gọi)."""
+    return bool(_TU_DONG.get("nhan"))
+
+
 def tao_nhieu_bo_loc(cac_bo, parent=None, viec=""):
     """Tạo lần lượt các bộ thẻ lọc [(câu tìm, tên gợi ý[, khi_tao])] qua hộp của Anki: bấm Build ở hộp của bộ trước
     thì hộp của bộ sau mới mở. Huỷ một hộp thì dừng, báo các bộ chưa tạo. Tên gợi ý (sau deck_cha) có thể kèm deck chứa
     của nhóm câu / kanji, vd "2. 漢字_語彙::JP_08:30" (nhom_cau). khi_tao(): gọi sau khi bộ đó đã tạo (vd điền thẻ kanji
-    theo từ, kanji.ham_dien); None = không. viec: tab tạo (VIEC), ghi nhớ cho mỗi bộ đã tạo (ghi_tab)."""
+    theo từ, kanji.ham_dien); None = không. viec: tab tạo (VIEC), ghi nhớ cho mỗi bộ đã tạo (ghi_tab). Tự build
+    (bat_tu_dong): không mở hộp, bộ không tạo được thì làm bộ sau, hết thì gọi xong()."""
+    if _TU_DONG:
+        _TU_DONG["nhan"] = True
     if not cac_bo:
+        if _TU_DONG:
+            _TU_DONG["xong"]()
         return
     (tim, ten, *khi_tao), con_lai = cac_bo[0], list(cac_bo[1:])
 
     def tiep(da_tao):
-        if da_tao:
+        if da_tao or _TU_DONG:
             tao_nhieu_bo_loc(con_lai, parent, viec)
         else:
             ds = ", ".join(f"<b>{html.escape(b[1])}</b>" for b in con_lai)
             tooltip(f"Đã huỷ, chưa tạo: {ds}", period=6000, parent=chung.song(parent))
 
-    mo_tao_bo_loc(tim, ten, parent=parent, tiep=tiep if con_lai else None, khi_tao=(khi_tao or [None])[0], viec=viec)
+    mo_tao_bo_loc(tim, ten, parent=parent, tiep=tiep if con_lai or _TU_DONG else None,
+                  khi_tao=(khi_tao or [None])[0], viec=viec)
 
 
 def la_bo_kj_1(ten):
@@ -576,12 +603,14 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None, viec="")
     doi = la_bo_kj_1(ten_goi_y)
     if doi:
         tim = f"({tim}) card:1"
-    if _hop_loc_dang_mo():
+    if _hop_loc_dang_mo() and not _TU_DONG:
         tooltip("Hộp tạo bộ thẻ lọc của Anki đang mở: bấm Build hoặc đóng nó trước.", parent=parent)
         return
     cids = mw.col.find_cards(tim)
     if not cids:
         tooltip("Không có thẻ nào.", parent=parent)
+        if _TU_DONG and tiep:
+            tiep(False)
         return
     if doi:
         cu1, cu2 = bo_kj_cung_cho(ten_goi_y)
@@ -622,7 +651,10 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None, viec="")
         )
         _mo_hop_loc(tim, ten_goi_y, len(cids), tiep, khi_tao, doi, parent, viec)
 
-    CollectionOp(parent, dua_ve).success(xong).run_in_background()
+    op = CollectionOp(parent, dua_ve).success(xong)
+    if _TU_DONG and tiep:
+        op = op.failure(lambda _e: tiep(False))
+    op.run_in_background()
 
 
 def _ve_cua_so(w):
@@ -638,8 +670,52 @@ def _ve_cua_so(w):
 
 def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi=False, noi_mo=None, viec=""):
     """Mở hộp Build của Anki (mo_tao_bo_loc). noi_mo: widget đã mở hộp: hộp đóng (Build / huỷ) thì cửa sổ của nó nhận
-    lại bàn phím (_ve_cua_so). viec: tab tạo, ghi nhớ cho bộ vừa Build (ghi_tab)."""
+    lại bàn phím (_ve_cua_so). viec: tab tạo, ghi nhớ cho bộ vừa Build (ghi_tab). Tự build (bat_tu_dong): không mở
+    hộp, tạo thẳng bộ như hộp để mặc định (một câu tìm, tên, giới hạn đủ lấy hết thẻ)."""
     from aqt import gui_hooks
+
+    def sau_xep():
+        if khi_tao:
+            khi_tao()
+        if tiep:
+            tiep(True)
+
+    # Build xong (hộp đã đóng hẳn, để hộp kế tiếp mở được): bộ có thẻ kanji thì xếp theo số nét (config kj_xep_net),
+    # bộ JP_1 thì tạo bộ đôi theo thứ tự đã xếp, rồi khi_tao, tiep
+    def da_tao(did):
+        c = chung.cau_hinh("tuong_ung")
+        if mw.col is None:
+            return
+        if did:
+            ghi_tab(mw.col, did, viec)
+        sau = (lambda: tao_bo_doi(did, xong=sau_xep)) if doi and did else sau_xep
+        if did and c.get("kj_xep_net", True):
+            from .so_net import xep_bo
+
+            xep_bo(did, c, xong=sau, bao="khong" if khi_tao else "da_xep")
+        else:
+            sau()
+
+    if _TU_DONG:
+        cha = deck_cha()
+        ten = f"{cha}::{ten_goi_y}" if cha else ten_goi_y
+
+        def build(col):
+            bo = col.sched.get_or_create_filtered_deck(DeckId(0))
+            bo.name = ten
+            tim_ = bo.config.search_terms
+            del tim_[1:]  # hộp Build: ô lọc thứ hai mặc định tắt
+            tim_[0].search = tim
+            tim_[0].limit = max(tim_[0].limit, so_the)
+            return col.sched.add_or_update_filtered_deck(bo)
+
+        def loi(e):
+            tooltip(f"Tạo bộ {html.escape(ten_goi_y)}: lỗi {html.escape(str(e))}", period=7000)
+            if tiep:
+                tiep(False)
+
+        CollectionOp(mw, build).success(lambda kq: da_tao(kq.id)).failure(loi).run_in_background()
+        return
 
     def da_nap(hop, deck):
         gui_hooks.filtered_deck_dialog_did_load_deck.remove(da_nap)
@@ -670,30 +746,8 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi=False, noi_
         gui_hooks.filtered_deck_dialog_did_add_or_update_deck.append(da_luu)
         qconnect(hop.finished, bo_hook)
         qconnect(hop.finished, lambda *_: mw.progress.single_shot(0, lambda: _ve_cua_so(noi_mo)))
-
-        def sau_xep():
-            if khi_tao:
-                khi_tao()
-            if tiep:
-                tiep(True)
-
-        # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X:
-        # reject. Làm tiếp sau khi hộp đóng hẳn, để hộp kế tiếp mở được: bộ có thẻ kanji thì xếp theo số nét
-        # (config kj_xep_net), bộ JP_1 thì tạo bộ đôi theo thứ tự đã xếp, rồi khi_tao, tiep.
-        def da_tao():
-            c = chung.cau_hinh("tuong_ung")
-            did = moi.get("did") if mw.col is not None else None
-            if did:
-                ghi_tab(mw.col, did, viec)
-            sau = (lambda: tao_bo_doi(did, xong=sau_xep)) if doi and did else sau_xep
-            if did and c.get("kj_xep_net", True):
-                from .so_net import xep_bo
-
-                xep_bo(did, c, xong=sau, bao="khong" if khi_tao else "da_xep")
-            else:
-                sau()
-
-        qconnect(hop.accepted, lambda: mw.progress.single_shot(0, da_tao))
+        # Build thành công: Anki gọi QDialog.accept sau khi đã đánh dấu hộp đóng; Cancel / nút X: reject
+        qconnect(hop.accepted, lambda: mw.progress.single_shot(0, lambda: da_tao(moi.get("did"))))
         if tiep:
             qconnect(hop.rejected, lambda: mw.progress.single_shot(0, lambda: tiep(False)))
 

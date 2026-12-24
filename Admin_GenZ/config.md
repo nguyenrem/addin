@@ -394,6 +394,14 @@ câu, chưa có từ đơn (bấm ✎ KJ để điền lại); các từ không 
 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).
 
+**tu_build** (mặc định `true`), **tu_build_sync** (mặc định `true`): menu Admin_GenZ > Ôn tập > "Tự build bộ thẻ lọc
+mỗi ngày" (ô tích Bật, Sync sau khi build; "Build lại ngay..."). Lúc Anki sang ngày mới (Preferences > Next day starts at;
+đặt 0:00 thì đúng nửa đêm; Anki tắt lúc đó thì mở lên là build bù), các tab Tạo thẻ mới, Câu, Ngữ pháp đang có
+bộ thẻ lọc thì: xoá các bộ cũ của tab đó (thẻ về deck gốc), tạo lại như bấm nút tạo của tab với cài đặt đã lưu (không
+mở hộp Build; tên theo giờ build, vd `JP_00:00`), xong thì Sync (cần đã đăng nhập AnkiWeb). Đang ôn, có hộp đang mở,
+cửa sổ Tạo bộ thẻ lọc đang mở: đợi, mỗi phút thử lại. Bộ của tab Tìm tương ứng / Nghe và bộ tự làm: để yên. Tab không
+còn bộ nào (đã xoá hết): không tạo lại. Ngày đã build ghi trong bộ sưu tập (máy khác sync về không build lại).
+
 **deck_bo_loc**: deck chứa mọi bộ thẻ lọc add-on tạo ra (mọi tab), mặc định `Daily_JP::復習::Filter`: hộp tạo bộ
 thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ lọc>`, chọn sẵn phần tên bộ lọc (gõ đè chỉ đổi phần
 đó). Deck chưa có thì Anki tự tạo; deck này phải là deck thường, không phải bộ thẻ lọc. Để trống = tạo ở ngoài cùng.
