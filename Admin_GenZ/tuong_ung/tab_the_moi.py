@@ -59,13 +59,13 @@ from .hop_thoai_chung import (
     DOI_VN,
     TEN_KJ_2,
     MOI_LOAI,
-    VN_2,
     cac_loai,
     canh_bao,
     cot_keo_duoc,
     deck_gom,
     la_bo_vn,
     luu_cot,
+    nhan_bo,
     noi_canh_bao,
     so_the_doi,
     tao_nhieu_bo_loc,
@@ -1050,7 +1050,8 @@ class BangChon(QWidget):
         nhom_cau.KANJI, phần nhóm rỗng). Tên loại (đầu tên bộ thẻ lọc): các loại sẽ lấy (đang hiện + loại kèm) của ô
         tách, vd "VN+LS" cả khi bộ chỉ có thẻ VN_JP, để các nhóm câu của một lần tạo cùng tên (nhom_cau.cap_nhat ghép
         thành một họ), kèm deck gom ở đầu (deck_gom, vd "VN+LS::VN"); bộ thẻ kanji: JP-KJ_1 (KanjiKem.ngan; Build xong
-        tự thêm bộ đôi JP-KJ_2); bộ có loại JP: Build xong tự thêm bộ đôi JP-VN_2 (_so_doi_vn)."""
+        tự thêm bộ đôi JP-KJ_2); bộ có loại JP: vào deck cặp JP_1+JP_2, Build xong tự thêm bộ đôi JP_2 (thẻ JP-VN_2,
+        _so_doi_vn)."""
         bo, lay = [], set(self.hien) | set(self._dich_kem())
         tach = self.tach() if self.tach else None
         gom = deck_gom(tach, self.loai)
@@ -1073,17 +1074,17 @@ class BangChon(QWidget):
         return 0 if kj_bo or not la_bo_vn(ten) else so_the_doi([c for _, ds in p for c in ds], DOI_VN)
 
     def _chu_bo(self, bo):
-        """Số thẻ từng bộ (_bo), gom theo nhóm câu: "từ: <b>JP 50</b>, <b>JP-VN_2 50</b>, <b>VN+LS 80</b> · câu:
-        <b>JP 20</b>, <b>JP-VN_2 20</b> · <b>JP-KJ_1 75</b>, <b>JP-KJ_2 75</b>" (bộ JP rồi bộ đôi JP-VN_2 của nó; bộ
-        thẻ kanji: phần nhóm rỗng, rồi bộ đôi của nó; bỏ deck gom ở đầu)."""
+        """Số thẻ từng bộ (_bo), gom theo nhóm câu: "từ: <b>JP_1 50</b>, <b>JP_2 50</b>, <b>VN+LS 80</b> · câu:
+        <b>JP_1 20</b>, <b>JP_2 20</b> · <b>JP_1 75</b>, <b>JP_2 75</b>" (bộ JP: JP_1 rồi bộ đôi JP_2 của nó, thẻ
+        JP-VN_2; bộ thẻ kanji: phần nhóm rỗng, rồi bộ đôi của nó; bỏ deck gom ở đầu: nhan_bo)."""
         gom = []  # [(nhóm câu, [chữ từng bộ])], các bộ liền nhau cùng nhóm câu
         for b in bo:
             nc, p, kj_bo, ten = b
-            chu = f"{ten.rsplit('::', 1)[-1]} {sum(len(ds) for _, ds in p) + sum(len(t) for _, t in kj_bo)}"
+            chu = f"{nhan_bo(ten)} {sum(len(ds) for _, ds in p) + sum(len(t) for _, t in kj_bo)}"
             if kj_bo:
                 chu = [chu, f"{TEN_KJ_2} {so_the_doi([c for _, t in kj_bo for c in t])}"]
             elif self._so_doi_vn(b):
-                chu = [chu, f"{VN_2} {self._so_doi_vn(b)}"]
+                chu = [chu, f"{TEN_KJ_2} {self._so_doi_vn(b)}"]
             chu = chu if isinstance(chu, list) else [chu]
             if gom and gom[-1][0] == nc:
                 gom[-1][1].extend(chu)
@@ -1144,8 +1145,8 @@ class BangChon(QWidget):
             phan.append(chu)
         chia = ""
         if so_bo > 1 or any(self._ten_nhom(b[0]) for b in bo):
-            # số thẻ từng bộ, vd "vào 8 bộ: từ: JP 50, JP-VN_2 50, VN+LS 80 · câu: JP 20, JP-VN_2 20, VN+LS 30 ·
-            # JP-KJ_1 75, JP-KJ_2 75"
+            # số thẻ từng bộ, vd "vào 8 bộ: từ: JP_1 50, JP_2 50, VN+LS 80 · câu: JP_1 20, JP_2 20, VN+LS 30 ·
+            # JP_1 75, JP_2 75"
             chia = f" vào {so_bo} bộ: " + self._chu_bo(bo)
         dich = self._dich_kem()
         # kèm thẻ tương ứng từ một loại gốc: ghi loại đó, vd "20 thẻ JP_VN + 38 thẻ tương ứng (VN_JP 20, JP_LS 18)"
