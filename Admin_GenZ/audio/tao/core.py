@@ -6,6 +6,10 @@ Note đã có [sound:] đúng mẫu ở một trường audio đã cấu hình t
 "Theo công thức trong Excel"); note chưa có thì lấy cặp số mới theo ngày, bỏ qua số đã có trong media, note khác hay
 Output Folder của web app (file đã tạo nhưng chưa copy vào media).
 File cùng tên đã có trong media thì không tạo lại, chỉ ghi vào trường. Chỉ ghi vào trường đang trống.
+Hai cách tạo (config "cach_tao"): CACH_GOOGLE đọc chữ của trường nguồn bằng Google TTS; CACH_SAO mỗi file mới là bản
+sao của file mẫu trong media (config "file_mau", mặc định ReName.mp3), cùng quy tắc tên, không gọi Google.
+Xoá audio (ke_hoach_xoa, xoa_audio): bỏ [sound:] ở các trường audio đã chọn, file không còn note nào dùng vào thùng
+rác media của Anki.
 """
 
 import collections
@@ -22,6 +26,9 @@ from anki.utils import ids2str
 from . import google_tts as tts
 
 TEN_HOAN_TAC = "Tạo audio"
+TEN_XOA = "Xoá audio"
+CACH_GOOGLE, CACH_SAO = "google", "sao_chep"  # cách tạo (config "cach_tao")
+FILE_MAU = "ReName.mp3"  # mặc định "file_mau": file mẫu trong media của cách sao chép
 LOI_TRUNG_TEN = "tên file vừa có trong media (lượt tạo khác dùng cùng số): bỏ, tạo lại để lấy số mới"
 _RE_SO = re.compile(r"^(le|chan)(?:-(\d+))?$")
 _RE_SOUND = re.compile(r"\[sound:([^\]]+)\]")
@@ -190,14 +197,17 @@ def doc_mot_note(col, kieu, gia_tri, cau_hinh, nid=0, tranh=()):
 
 
 def thong_ke(du_lieu, cau_hinh):
-    """{khoá trường: [số note của kiểu đó, số trường audio trống]} cho các kiểu note có trong lựa chọn."""
+    """{khoá trường: [số note của kiểu đó, số trường audio trống, số trường có [sound:]]} cho các kiểu note có trong
+    lựa chọn."""
     ra = {}
     for na in du_lieu.notes:
         for t in cau_hinh.get(na.kieu) or []:
-            dem = ra.setdefault(t.khoa, [0, 0])
+            dem = ra.setdefault(t.khoa, [0, 0, 0])
             dem[0] += 1
             if t.audio in na.truong and la_trong(na.truong[t.audio]):
                 dem[1] += 1
+            if _RE_SOUND.search(na.truong.get(t.audio, "")):
+                dem[2] += 1
     return ra
 
 
@@ -210,7 +220,7 @@ class Viec:
         self.ten = ten
         self.ngon_ngu = ngon_ngu
         self.giong = giong
-        self.ssml = ssml
+        self.ssml = ssml  # "" = cách sao chép: không gọi Google
         self.dich = []  # [(nid, trường audio)]
         self.co_san = co_san
         self.mo_ta = mo_ta  # "Audio_EN ← Mean_JP": hiện trong danh sách lỗi
@@ -230,19 +240,27 @@ def _so_dau(bat_dau, dung):
     return so + 1 if so % 2 == 0 else so
 
 
-def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc_do):
+def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc_do, cach=CACH_GOOGLE, chi=None):
     """chon: tập khoá trường được tích. bat_dau: số lẻ đầu cho note chưa có số; 0 = ngay sau số lớn nhất đã dùng
-    của ngày đó. giong: {ngôn ngữ: tên giọng}."""
+    của ngày đó. giong: {ngôn ngữ: tên giọng}. cach: CACH_GOOGLE (SSML gửi Google) hoặc CACH_SAO (bản sao file mẫu:
+    Viec.ssml rỗng, chỉ cần trường nguồn có chữ như khi đọc). chi: tập (nid, trường audio) được tạo (vd đúng các trường
+    vừa xoá); None = mọi trường."""
     ke_tiep, theo_ten, bo_qua, nids, moi = {}, {}, collections.Counter(), set(), []
     for na in du_lieu.notes:
         can = []
         for t in cau_hinh.get(na.kieu) or []:
-            if t.khoa not in chon:
+            if t.khoa not in chon or chi is not None and (na.nid, t.audio) not in chi:
                 continue
             if t.audio not in na.truong or t.nguon not in na.truong:
                 bo_qua["kiểu note thiếu trường đã cấu hình"] += 1
                 continue
             if not la_trong(na.truong[t.audio]):
+                continue
+            if cach == CACH_SAO:
+                if tts.lam_sach(na.truong[t.nguon]):
+                    can.append((t, ""))
+                else:
+                    bo_qua[f"{t.nguon} trống"] += 1
                 continue
             ssml = tts.tao_ssml(na.truong[t.nguon], giong[t.ngon_ngu], khoang_lang, toc_do)
             if not ssml:
@@ -277,6 +295,25 @@ def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc
     tao = [v for v in theo_ten.values() if not v.co_san]
     co_san = [v for v in theo_ten.values() if v.co_san]
     return KeHoach(tao, co_san, bo_qua, len(nids), sum(len(v.ssml) for v in tao), moi)
+
+
+class LoiMau(Exception):
+    """Không dùng được file mẫu của cách sao chép."""
+
+
+def doc_file_mau(thu_muc, ten):
+    """Nội dung file mẫu `ten` (vd ReName.mp3) trong thư mục media `thu_muc`; không có / rỗng: LoiMau."""
+    ten = os.path.basename(str(ten or "").strip())
+    if not ten:
+        raise LoiMau("chưa đặt file mẫu (config audio: file_mau)")
+    try:
+        with open(os.path.join(thu_muc, ten), "rb") as f:
+            du_lieu = f.read()
+    except OSError as e:
+        raise LoiMau(f"không mở được file mẫu {ten} trong media: {e.strerror or e}") from None
+    if not du_lieu:
+        raise LoiMau(f"file mẫu {ten} rỗng")
+    return du_lieu
 
 
 def ghi_file(thu_muc, ten, du_lieu):
@@ -320,6 +357,70 @@ def ghi_truong(col, ket_qua):
     if notes:
         col.update_notes(notes)
     return KetQuaGhi(col.merge_undo_entries(pos), len(notes), bo_qua)
+
+
+# ---------- xoá audio ----------
+
+
+class KeHoachXoa(NamedTuple):
+    truong: dict  # {nid: [trường audio có [sound:]]}
+    file: list  # tên file trong các trường đó, theo thứ tự gặp, không lặp
+    dem: collections.Counter  # khoá trường -> số trường sẽ xoá
+
+
+def ke_hoach_xoa(du_lieu, cau_hinh, chon):
+    """Các trường audio đang tích (`chon`) có [sound:] của các note đã đọc (doc)."""
+    truong, file, dem = {}, {}, collections.Counter()
+    for na in du_lieu.notes:
+        for t in cau_hinh.get(na.kieu) or []:
+            ten = _RE_SOUND.findall(na.truong.get(t.audio, "")) if t.khoa in chon else []
+            if not ten or t.audio in truong.get(na.nid, ()):
+                continue
+            truong.setdefault(na.nid, []).append(t.audio)
+            dem[t.khoa] += 1
+            file.update((x.strip(), None) for x in ten)
+    return KeHoachXoa(truong, list(file), dem)
+
+
+class KetQuaXoa(NamedTuple):
+    changes: object  # OpChanges (CollectionOp đọc thuộc tính này)
+    so_note: int
+    so_truong: int
+    rac: list  # file đã chuyển vào thùng rác media
+    con_dung: int  # số file note khác vẫn dùng: giữ
+
+
+def xoa_audio(col, kh, giu=()):
+    """Bỏ mọi [sound:] trong các trường của kế hoạch (còn lại chỉ khoảng trắng / thẻ rỗng thì để trống), rồi chuyển
+    vào thùng rác media của Anki các file đó mà không note nào còn dùng (khôi phục: Tools > Check Media > Restore
+    Deleted), trừ file trong `giu` (vd file mẫu). Một bước Undo cho phần trường; file trong thùng rác không theo Undo."""
+    pos = col.add_custom_undo_entry(TEN_XOA)
+    notes, so_truong = [], 0
+    for nid, ds in kh.truong.items():
+        try:
+            note = col.get_note(nid)
+        except NotFoundError:
+            continue
+        doi = False
+        for f in ds:
+            if f in note and _RE_SOUND.search(note[f]):
+                con = _RE_SOUND.sub("", note[f])
+                note[f] = "" if la_trong(con) else con.strip()
+                so_truong += 1
+                doi = True
+        if doi:
+            notes.append(note)
+    if notes:
+        col.update_notes(notes)
+    dung = {x.strip().lower() for flds in col.db.list("select flds from notes where flds like '%[sound:%'")
+            for x in _RE_SOUND.findall(flds)}
+    bo = dung | {str(x).lower() for x in giu}
+    media = {t.lower(): t for t in os.listdir(col.media.dir())}
+    rac = [media[t.lower()] for t in kh.file if t.lower() in media and t.lower() not in bo]
+    if rac:
+        col.media.trash_files(rac)
+    return KetQuaXoa(col.merge_undo_entries(pos), len(notes), so_truong, rac,
+                     sum(1 for t in kh.file if t.lower() in dung))
 
 
 # ---------- bộ đếm kí tự (Google không có API báo còn bao nhiêu kí tự miễn phí) ----------

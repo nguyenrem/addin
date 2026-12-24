@@ -1,4 +1,5 @@
-"""Tạo audio bằng Google Cloud Text-to-Speech và ghi [sound:] vào các trường Audio.
+"""Tạo audio bằng Google Cloud Text-to-Speech (hoặc bản sao file mẫu ReName.mp3, cùng quy tắc tên) và ghi [sound:]
+vào các trường Audio; xoá audio của các trường đã chọn (xoá xong tạo lại).
 
 Browser: chọn note, rồi menu Admin_GenZ > "Tạo audio..." (hoặc chuột phải > Admin_GenZ). Thanh menu chính: Admin_GenZ >
 Tạo thẻ > cùng mục đó (mở Browser, dùng các note đang chọn ở đó). Trong trình sửa note (Add / Browser / Edit) có nút

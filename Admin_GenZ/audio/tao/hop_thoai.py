@@ -1,5 +1,8 @@
 """Cửa sổ "Tạo audio": chọn trường audio cần tạo cho các note đã chọn, giọng đọc, ngày + số bắt đầu, khoảng lặng,
 tốc độ; gọi Google TTS ở luồng phụ, ghi file vào media và [sound:] vào trường (Edit > Undo để hoàn tác).
+Cách tạo thứ hai: bản sao file mẫu (ReName.mp3 trong media) đặt tên theo quy tắc của trường, không gọi Google.
+Nút "Xoá audio…": bỏ [sound:] ở các trường đang tích, file không còn note nào dùng vào thùng rác media; ô "Xoá xong
+tạo lại": tạo lại ngay đúng các trường vừa xoá, theo cách tạo đang chọn.
 
 Lượt chạy (_LanChay) sống độc lập với cửa sổ: đóng cửa sổ khi đang chạy = dừng, file đã tạo vẫn được ghi vào note.
 """
@@ -32,6 +35,7 @@ from aqt.qt import (
     QLineEdit,
     QProgressBar,
     QPushButton,
+    QRadioButton,
     QSpinBox,
     QTimer,
     QVBoxLayout,
@@ -158,6 +162,16 @@ def _luu_su_dung(chay):
 # ---------- lượt chạy ----------
 
 
+class _SaoChep:
+    """Thay GoogleTTS khi tạo bằng bản sao: file mới nào cũng là nội dung file mẫu."""
+
+    def __init__(self, du_lieu):
+        self.du_lieu = du_lieu
+
+    def tong_hop(self, ssml, giong, dung=None):
+        return self.du_lieu
+
+
 class _LanChay:
     """Trạng thái một lượt tạo audio, dùng chung giữa cửa sổ, các luồng phụ và bước ghi vào note."""
 
@@ -168,7 +182,7 @@ class _LanChay:
             self.hang_doi.put(v)
         self.tong = len(ke_hoach.tao)
         self.so_co_san = len(ke_hoach.co_san)
-        self.khach = khach  # GoogleTTS (None khi chỉ ghi file có sẵn)
+        self.khach = khach  # GoogleTTS / _SaoChep (None khi chỉ ghi file có sẵn)
         self.thu_muc_media = mw.col.media.dir()
         self.so_tho = so_tho  # số luồng phụ còn chạy
         self.cho_ghi = {}  # {nid: {trường: tên file}} chưa ghi vào note
@@ -178,6 +192,7 @@ class _LanChay:
         self.loi_lien_tiep = 0
         self.ly_do_dung = ""  # lỗi làm dừng cả lượt (khoá / quyền)
         self.loi_ghi = ""
+        self.bao_xoa = ""  # câu báo của lần Xoá ngay trước (Xoá xong tạo lại): đứng đầu câu Xong
         self.su_dung = {}  # {hạng giọng: [kí tự, request]} chưa cộng vào su_dung.json
         self.so_note_ghi = 0
         self.bo_qua_ghi = 0
@@ -229,9 +244,10 @@ def _nhan(chay, viec, du_lieu, loi):
             chay.dung.set()
     else:
         chay.loi_lien_tiep = 0
-        dem = chay.su_dung.setdefault(tts.hang_giong(viec.giong), [0, 0])
-        dem[0] += len(viec.ssml)
-        dem[1] += 1
+        if viec.ssml:  # bản sao file mẫu: không gửi Google
+            dem = chay.su_dung.setdefault(tts.hang_giong(viec.giong), [0, 0])
+            dem[0] += len(viec.ssml)
+            dem[1] += 1
         try:
             da_ghi = core.ghi_file(chay.thu_muc_media, viec.ten, du_lieu)
         except OSError as e:
@@ -342,6 +358,10 @@ class HopThoaiAudio(QDialog):
         self.ke_hoach = None
         self.chay = None
         self.da_dong = False
+        self.dang_xoa = False
+        self.chi_tao = None  # {(nid, trường)} vừa xoá: lần tạo kế tiếp chỉ tạo các trường này
+        self.tao_sau_doc = False  # đọc lại note xong thì tạo luôn (Xoá xong tạo lại)
+        self.bao_xoa = ""  # câu báo xoá chờ ghép vào câu Xong của lượt tạo lại
         self.khoa = None  # tts.KhoaGoogle
         self.giong_tai = _doc_giong_tai()
         self.o_chon = {}  # khoá trường -> QCheckBox
@@ -369,6 +389,21 @@ class HopThoaiAudio(QDialog):
     def _dung_giao_dien(self):
         v = QVBoxLayout(self)
 
+        self.hop_cach = QGroupBox("Cách tạo")
+        hc = QHBoxLayout(self.hop_cach)
+        self.cach_google = QRadioButton("Đọc bằng Google TTS")
+        self.cach_sao = QRadioButton(f"Bản sao {self._file_mau()}, đặt tên theo quy tắc của trường")
+        self.cach_sao.setToolTip(f"Mỗi file mới là bản sao của {self._file_mau()} trong thư mục media (config audio: "
+                                 "file_mau), tên như cách Google; không gọi Google, không cần khoá")
+        (self.cach_sao if self.c.get("cach_tao") == core.CACH_SAO else self.cach_google).setChecked(True)
+        qconnect(self.cach_sao.toggled, self._doi_cach)
+        self.nhan_mau = QLabel()
+        self.nhan_mau.setTextFormat(Qt.TextFormat.RichText)
+        for w in (self.cach_google, self.cach_sao):
+            hc.addWidget(w)
+        hc.addWidget(self.nhan_mau, 1)
+        v.addWidget(self.hop_cach)
+
         dong = QHBoxLayout()
         self.nhan_khoa = QLabel()
         self.nhan_khoa.setTextFormat(Qt.TextFormat.RichText)
@@ -380,7 +415,7 @@ class HopThoaiAudio(QDialog):
         dong.addWidget(self.nut_khoa)
         v.addLayout(dong)
 
-        self.hop_truong = QGroupBox("Trường audio cần tạo (chỉ ghi vào trường đang trống)")
+        self.hop_truong = QGroupBox("Trường audio (Tạo: chỉ ghi vào trường đang trống · Xoá: trường có audio)")
         self.luoi_truong = QGridLayout(self.hop_truong)
         self.luoi_truong.setColumnStretch(1, 1)
         self.nhan_cho = QLabel("Đang đọc note…")
@@ -437,11 +472,15 @@ class HopThoaiAudio(QDialog):
         self.toc_do.setSuffix("x")
         self.toc_do.setValue(float(self.c.get("toc_do") or 1.0))
         qconnect(self.toc_do.valueChanged, self._doi)
+        self.o_am = []  # nhãn + ô khoảng lặng, tốc độ: chỉ cách Google
         for chu, w in (("Ngày", self.ngay), ("Số bắt đầu", self.bat_dau), ("Khoảng lặng", self.khoang_lang),
                        ("Tốc độ", self.toc_do)):
-            h.addWidget(QLabel(chu))
+            nhan = QLabel(chu)
+            h.addWidget(nhan)
             h.addWidget(w)
             h.addSpacing(10)
+            if w in (self.khoang_lang, self.toc_do):
+                self.o_am += [nhan, w]
         h.addStretch()
         v.addWidget(self.hop_ten)
 
@@ -469,6 +508,16 @@ class HopThoaiAudio(QDialog):
         v.addStretch()
 
         dong = QHBoxLayout()
+        self.nut_xoa = QPushButton("Xoá audio…")
+        self.nut_xoa.setAutoDefault(False)
+        self.nut_xoa.setToolTip("Bỏ [sound:] ở các trường audio đang tích của các note đã chọn; file không còn note nào "
+                                "dùng vào thùng rác media của Anki (Tools > Check Media > Restore Deleted)")
+        qconnect(self.nut_xoa.clicked, self._xoa)
+        self.o_tao_lai = QCheckBox("Xoá xong tạo lại")
+        self.o_tao_lai.setChecked(bool(self.c.get("tao_lai_sau_xoa", True)))
+        self.o_tao_lai.setToolTip("Xoá xong thì tạo lại ngay đúng các trường vừa xoá, theo cách tạo đang chọn")
+        dong.addWidget(self.nut_xoa)
+        dong.addWidget(self.o_tao_lai)
         dong.addStretch()
         self.nut_tao = QPushButton("Tạo audio")
         self.nut_tao.setDefault(True)
@@ -482,6 +531,35 @@ class HopThoaiAudio(QDialog):
         for w in (self.nut_tao, self.nut_dung, nut_dong):
             dong.addWidget(w)
         v.addLayout(dong)
+        self._doi_cach()
+
+    def _file_mau(self):
+        return os.path.basename(str(self.c.get("file_mau") or core.FILE_MAU).strip()) or core.FILE_MAU
+
+    def _sao(self):
+        """Đang chọn cách tạo bản sao file mẫu."""
+        return self.cach_sao.isChecked()
+
+    def _cach(self):
+        return core.CACH_SAO if self._sao() else core.CACH_GOOGLE
+
+    def _doi_cach(self, *_):
+        """Cách sao chép: ẩn khoá, giọng, khoảng lặng, tốc độ (không gọi Google); báo file mẫu có trong media không."""
+        sao = self._sao()
+        for w in (self.nhan_khoa, self.nut_khoa, self.hop_giong, self.nhan_su_dung, *self.o_am):
+            w.setVisible(not sao)
+        self.hop_ten.setTitle("Tên file" if sao else "Tên file và âm thanh")
+        mau = self._file_mau()
+        if not sao:
+            self.nhan_mau.setText("")
+        elif mw.col is not None and os.path.isfile(os.path.join(mw.col.media.dir(), mau)):
+            self.nhan_mau.setText(f"<span style='color:{_MAU_PHU}'>{html.escape(mau)} có trong media</span>")
+        else:
+            self.nhan_mau.setText(f"<span style='color:{_MAU_LOI}'>Không thấy {html.escape(mau)} trong thư mục media"
+                                  "</span>")
+        if self.o_chon:
+            self._hien_giong()
+        self.hen_gio.start()
 
     def _nap_khoa(self):
         duong, nguon = tts.tim_file_khoa(str(self.c.get("khoa_google") or "").strip())
@@ -561,6 +639,9 @@ class HopThoaiAudio(QDialog):
             self._hien_truong()
             self._lap_ke_hoach()
             self.nut_tao.setEnabled(True)
+            if self.tao_sau_doc:
+                self.tao_sau_doc = False
+                self._tao()
 
         def loi(e):
             if not self.da_dong:
@@ -574,8 +655,7 @@ class HopThoaiAudio(QDialog):
         dem = core.thong_ke(self.du_lieu, self.cau_hinh_truong)
         if self.o_chon:
             for k, nhan in self.nhan_dem.items():
-                tong, trong = dem.get(k, (0, 0))
-                nhan.setText(f"trống {_so(trong)}/{_so(tong)}")
+                nhan.setText(self._chu_dem(*dem.get(k, (0, 0, 0))))
             return
         self.nhan_cho.hide()
         bo_chon = set(self.c.get("bo_chon") or [])
@@ -587,14 +667,13 @@ class HopThoaiAudio(QDialog):
         chua = collections.Counter(na.kieu for na in self.du_lieu.notes if na.kieu not in self.cau_hinh_truong)
         for kieu in kieu_thay:
             for t in self.cau_hinh_truong.get(kieu) or []:
-                tong, trong = dem.get(t.khoa, (0, 0))
                 o = QCheckBox(f"{t.audio}  ←  {t.nguon}")
                 o.setChecked(t.khoa not in bo_chon)
                 o.setToolTip(f"Tên file: phần số «{t.so}»; giọng {tts.TEN_NGON_NGU[t.ngon_ngu]}")
                 qconnect(o.toggled, self._doi)
                 nhan_kieu = QLabel(f"{kieu} · {tts.TEN_NGON_NGU[t.ngon_ngu]}")
                 nhan_kieu.setStyleSheet(f"color: {_MAU_PHU}")
-                nhan = QLabel(f"trống {_so(trong)}/{_so(tong)}")
+                nhan = QLabel(self._chu_dem(*dem.get(t.khoa, (0, 0, 0))))
                 nhan.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.luoi_truong.addWidget(o, dong, 0)
                 self.luoi_truong.addWidget(nhan_kieu, dong, 1)
@@ -619,6 +698,10 @@ class HopThoaiAudio(QDialog):
             self.luoi_truong.addWidget(nhan, dong, 0, 1, 3)
         self._hien_giong()
 
+    @staticmethod
+    def _chu_dem(tong, trong, co):
+        return f"trống {_so(trong)}/{_so(tong)} · có audio {_so(co)}"
+
     def _chon(self):
         return {k for k, o in self.o_chon.items() if o.isChecked()}
 
@@ -627,7 +710,7 @@ class HopThoaiAudio(QDialog):
         return {t.ngon_ngu for ds in self.cau_hinh_truong.values() for t in ds if t.khoa in chon}
 
     def _hien_giong(self):
-        dung = self._ngon_ngu_dung()
+        dung = set() if self._sao() else self._ngon_ngu_dung()
         for nn, cac_o in self.dong_giong.items():
             for w in cac_o:
                 w.setVisible(nn in dung)
@@ -643,12 +726,13 @@ class HopThoaiAudio(QDialog):
             self._hien_giong()
         self.hen_gio.start()
 
-    def _lap_ke_hoach(self):
+    def _lap_ke_hoach(self, chi=None):
+        """chi: {(nid, trường)} chỉ tạo các trường này (vừa xoá); None = mọi trường đang tích."""
         if self.du_lieu is None or self.dang_chay():
             return
         self.ke_hoach = core.lap_ke_hoach(
             self.du_lieu, self.cau_hinh_truong, self._chon(), self._ngay(), self.bat_dau.value(), self._giong(),
-            self.khoang_lang.value(), self.toc_do.value())
+            self.khoang_lang.value(), self.toc_do.value(), self._cach(), chi)
         self._hien_tom_tat()
 
     def _hien_tom_tat(self):
@@ -656,8 +740,8 @@ class HopThoaiAudio(QDialog):
         if not kh.tao and not kh.co_san:
             chu = "Không có trường trống nào cần tạo."
         else:
-            chu = (f"Sẽ tạo <b>{_so(len(kh.tao))}</b> file mới (~{_so(kh.ky_tu)} kí tự gửi Google), "
-                   f"ghi vào <b>{_so(kh.so_note)}</b> note.")
+            nguon = f"bản sao {html.escape(self._file_mau())}" if self._sao() else f"~{_so(kh.ky_tu)} kí tự gửi Google"
+            chu = f"Sẽ tạo <b>{_so(len(kh.tao))}</b> file mới ({nguon}), ghi vào <b>{_so(kh.so_note)}</b> note."
             if kh.co_san:
                 chu += f" <b>{_so(len(kh.co_san))}</b> file đã có sẵn trong media: chỉ ghi vào trường."
         if kh.moi:
@@ -670,6 +754,10 @@ class HopThoaiAudio(QDialog):
         if kh.bo_qua:
             chu += "<br><span style='color:%s'>Bỏ qua: %s</span>" % (
                 _MAU_PHU, html.escape(", ".join(f"{ly_do} ({_so(n)})" for ly_do, n in kh.bo_qua.most_common())))
+        kx = core.ke_hoach_xoa(self.du_lieu, self.cau_hinh_truong, self._chon())
+        if kx.truong:
+            chu += (f"<br><span style='color:{_MAU_PHU}'>Xoá audio…: {_so(sum(kx.dem.values()))} trường có audio ở "
+                    f"{_so(len(kx.truong))} note (trường đang tích).</span>")
         self.tom_tat.setText(chu)
 
     # ---------- chạy ----------
@@ -682,6 +770,8 @@ class HopThoaiAudio(QDialog):
         self.c["giong"] = self._giong()
         self.c["khoang_lang"] = round(self.khoang_lang.value(), 1)
         self.c["toc_do"] = round(self.toc_do.value(), 2)
+        self.c["cach_tao"] = self._cach()
+        self.c["tao_lai_sau_xoa"] = self.o_tao_lai.isChecked()
         if self.o_chon:
             cu = [k for k in self.c.get("bo_chon") or [] if k not in self.o_chon]
             self.c["bo_chon"] = cu + [k for k, o in self.o_chon.items() if not o.isChecked()]
@@ -690,27 +780,43 @@ class HopThoaiAudio(QDialog):
     def _tao(self):
         global _dang_chay
         self.hen_gio.stop()
-        self._lap_ke_hoach()
+        chi, self.chi_tao = self.chi_tao, None
+        bao_xoa, self.bao_xoa = self.bao_xoa, ""
+        self._lap_ke_hoach(chi)
         kh = self.ke_hoach
         if kh is None:
             return
         if not kh.tao and not kh.co_san:
             tooltip("Không có trường trống nào cần tạo.", parent=self)
             return
-        if kh.tao and self.khoa is None:
+        sao = self._sao()
+        if kh.tao and self.khoa is None and not sao:
             showWarning("Chưa có khoá Google: bấm «Chọn file khoá…».", parent=self)
             return
-        if len(kh.tao) >= _HOI_KHI_TU and not askUser(
+        mau = None
+        if kh.tao and sao:
+            try:
+                mau = core.doc_file_mau(mw.col.media.dir(), self._file_mau())
+            except core.LoiMau as e:
+                showWarning(f"Chưa tạo được bằng bản sao: {e}.", parent=self)
+                return
+        elif len(kh.tao) >= _HOI_KHI_TU and not askUser(
                 f"Tạo {_so(len(kh.tao))} file mới (~{_so(kh.ky_tu)} kí tự gửi Google)?", parent=self):
             return
         if _dang_chay is not None:
             tooltip("Lượt trước đang ghi nốt vào note, thử lại sau ít giây.", parent=self)
             return
         self._luu()
-        so_tho = min(max(1, int(self.c.get("song_song") or 8)), 32, len(kh.tao))
-        khach = tts.GoogleTTS(self.khoa, int(self.c.get("request_moi_phut") or 0)) if kh.tao else None
+        so_tho = min(1 if sao else max(1, int(self.c.get("song_song") or 8)), 32, len(kh.tao))
+        if not kh.tao:
+            khach = None
+        elif sao:
+            khach = _SaoChep(mau)
+        else:
+            khach = tts.GoogleTTS(self.khoa, int(self.c.get("request_moi_phut") or 0))
         chay = _LanChay(kh, khach, so_tho)
         chay.hop_thoai = self
+        chay.bao_xoa = bao_xoa
         self.chay = _dang_chay = chay
         self.o_loi.clear()
         self.o_loi.hide()
@@ -724,7 +830,8 @@ class HopThoaiAudio(QDialog):
             _ghi(chay, cuoi=True)
 
     def _dat_dang_chay(self, dang):
-        for w in (self.hop_truong, self.hop_giong, self.hop_ten, self.nut_khoa):
+        for w in (self.hop_cach, self.hop_truong, self.hop_giong, self.hop_ten, self.nut_khoa, self.nut_xoa,
+                  self.o_tao_lai):
             w.setEnabled(not dang)
         self.nut_tao.setVisible(not dang)
         self.nut_dung.setVisible(dang)
@@ -734,6 +841,61 @@ class HopThoaiAudio(QDialog):
             self.dong_ho.start()
         else:
             self.dong_ho.stop()
+
+    def _xoa(self):
+        """Hỏi rồi xoá audio ở các trường đang tích (core.xoa_audio); ô Xoá xong tạo lại: tạo lại đúng các trường đó."""
+        if self.du_lieu is None or self.dang_chay() or self.dang_xoa:
+            return
+        self.hen_gio.stop()
+        kx = core.ke_hoach_xoa(self.du_lieu, self.cau_hinh_truong, self._chon())
+        if not kx.truong:
+            tooltip("Các trường audio đang tích không có audio nào để xoá.", parent=self)
+            return
+        tao_lai = self.o_tao_lai.isChecked()
+        dong = "<br>".join(f"• {html.escape(k.split('::', 1)[-1])} ({html.escape(k.split('::', 1)[0])}): "
+                           f"{_so(n)} trường" for k, n in kx.dem.items())
+        chu = (f"Xoá audio ở <b>{_so(sum(kx.dem.values()))}</b> trường của <b>{_so(len(kx.truong))}</b> note:<br>"
+               f"{dong}<br><br>Bỏ [sound:] khỏi trường (Edit > Undo được); {_so(len(kx.file))} file, file nào không "
+               "còn note nào dùng thì vào thùng rác media của Anki (khôi phục: Tools > Check Media > Restore Deleted).")
+        if tao_lai:
+            cach = f"bản sao {html.escape(self._file_mau())}" if self._sao() else "Google TTS"
+            chu += f"<br><br>Xoá xong tạo lại ngay đúng các trường này ({cach})."
+        if not askUser(chu + "<br><br>Xoá?", parent=self, defaultno=True):
+            return
+        self._luu()
+        chi = {(nid, f) for nid, ds in kx.truong.items() for f in ds}
+        giu = [self._file_mau()]
+        self.dang_xoa = True
+        for w in (self.hop_cach, self.hop_truong, self.nut_tao, self.nut_xoa, self.o_tao_lai):
+            w.setEnabled(False)
+        self.trang_thai.setText("Đang xoá audio…")
+
+        def het(chu):
+            self.dang_xoa = False
+            if self.da_dong:
+                return False
+            for w in (self.hop_cach, self.hop_truong, self.nut_xoa, self.o_tao_lai):
+                w.setEnabled(True)
+            self.trang_thai.setText(chu)
+            return True
+
+        def xong(kq):
+            chu = f"Đã xoá audio ở {_so(kq.so_truong)} trường ({_so(kq.so_note)} note), {_so(len(kq.rac))} file vào " \
+                  "thùng rác media"
+            if kq.con_dung:
+                chu += f", {_so(kq.con_dung)} file note khác còn dùng: giữ"
+            if not het(chu + ". Hoàn tác phần trường: Edit > Undo."):
+                return
+            if tao_lai:
+                self.chi_tao, self.tao_sau_doc, self.bao_xoa = chi, True, chu + "."
+            self._doc()
+
+        def that_bai(e):
+            if het(f"<span style='color:{_MAU_LOI}'>Lỗi xoá audio: {html.escape(str(e))}</span>"):
+                self._doc()
+
+        CollectionOp(parent=self, op=lambda col: core.xoa_audio(col, kx, giu)).success(xong).failure(
+            that_bai).run_in_background()
 
     def _bam_dung(self):
         if self.dang_chay():
@@ -771,6 +933,8 @@ class HopThoaiAudio(QDialog):
         self._dat_dang_chay(False)
         dau = "Đã dừng" if chay.dung.is_set() else "Xong"
         chu = f"{dau} ({self._thoi_gian(chay)}): tạo {_so(chay.da_tao)} file mới, ghi {_so(chay.so_note_ghi)} note."
+        if chay.bao_xoa:
+            chu = f"{chay.bao_xoa} {chu}"
         if chay.so_note_ghi:
             chu += " Hoàn tác: Edit > Undo."
         if chay.loi:
