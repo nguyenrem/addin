@@ -1,5 +1,7 @@
 """Tìm thẻ tương ứng giữa JP_VN, VN_JP và JP_LS: ba loại thẻ của một note từ (loai.py), thẻ tương ứng = thẻ cùng note.
 
+Menu Admin_GenZ > Ôn tập > "Tự build bộ thẻ lọc mỗi ngày" (tu_build): sang ngày mới (0:00 khi Anki đặt ngày mới bắt
+đầu lúc 0:00) tự xoá rồi tạo lại các bộ của tab Tạo thẻ mới / Câu / Ngữ pháp / Chia thể theo cài đặt đã lưu, rồi Sync.
 Menu Admin_GenZ > Ôn tập > "Tạo bộ thẻ lọc..." mở cửa sổ 6 tab:
 - Tạo thẻ mới: chọn số thẻ từ (không lấy câu 単文 / 長文) theo tag N2–N5 × JP_VN/VN_JP/JP_LS (mọi deck), gom vào
   một bộ thẻ lọc; hàng "Từ thẻ [loại] → kèm thẻ tương ứng" như tab Tìm tương ứng, vd từ thẻ JP_VN kèm VN_JP + JP_LS
@@ -66,7 +68,7 @@ from aqt import gui_hooks, mw
 from aqt.qt import QAction, qconnect
 
 from .. import chung
-from . import ngu_canh, ngu_phap_nguoc, thanh_nghe, tieng_ngat
+from . import ngu_canh, ngu_phap_nguoc, thanh_nghe, tieng_ngat, tu_build
 from .tu_lien_quan import theo_doi_bo_loc
 
 PHAN = "tuong_ung"
@@ -360,6 +362,8 @@ def _them_menu():
                                     ("Liên kết ngữ pháp...", lambda: _lien_ket()))):
         chung.them_menu("on_tap", chu, ham, thu_tu=10 * (i + 1))
     chung.them_menu("on_tap", "Ôn chia thể động từ...", _mo_chia, thu_tu=15)
+    a = chung.them_menu("on_tap", tu_build.MENU, lambda: None, thu_tu=12)
+    a.setMenu(tu_build.menu(_cau_hinh_dang_dung, _luu_cau_hinh))
     chung.them_menu("on_tap", "Ghép câu ví dụ ngữ pháp theo tag...", _ghep_tag, thu_tu=35)
     a = chung.them_menu("on_tap", tieng_ngat.MENU, lambda: None, thu_tu=40)
     a.setMenu(tieng_ngat.menu(_cau_hinh_dang_dung, _luu_cau_hinh))
@@ -421,6 +425,7 @@ gui_hooks.reviewer_will_show_context_menu.append(_on_chuot_phai)
 gui_hooks.deck_browser_will_show_options_menu.append(_menu_bo)
 gui_hooks.overview_will_render_bottom.append(_nut_duoi)
 theo_doi_bo_loc()  # Build / Rebuild bộ thẻ lọc: làm mới từ liên quan của thẻ JP_VN
+tu_build.cai(_cau_hinh, _luu_cau_hinh)  # sang ngày mới: tự build lại bộ thẻ lọc
 thanh_nghe.cai_dat()  # trình phát có thanh chạy của mẫu: tên file, cho tự phát, chờ Anki phát xong, phím R / F5
 ngu_phap_nguoc.cai_dat()  # thẻ câu: các điểm ngữ pháp nhận câu làm ví dụ (data-gm)
 ngu_canh.cai_dat()  # thẻ câu nghe (聴解): các câu trước / sau cùng ngày (data-ngc)
