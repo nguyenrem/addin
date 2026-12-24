@@ -207,7 +207,7 @@ class BangNguPhap(BangChon):
         cac_bo = [(f"cid:{','.join(map(str, diem))}", ten(LOAI_GM), ham_xep(diem))]
         if cac_vd:
             cac_bo.append((f"cid:{','.join(map(str, cac_vd))}", ten(LOAI_VD), ham_xep(cac_vd)))
-        tao_nhieu_bo_loc(cac_bo, parent=self.window(), viec=VIEC_GM)
+        tao_nhieu_bo_loc(self._kem_kj(cac_bo), parent=self.window(), viec=VIEC_GM)
 
     def _xem(self):
         """Mở trong Browser mọi thẻ sẽ vào hai bộ: điểm, rồi câu ví dụ."""
@@ -260,7 +260,7 @@ class TabNguPhap(QWidget):
         self.bang = BangNguPhap(
             c, self.o_vd.value, lambda: self._dk_dem, so_luong=c.get("gm_so_luong"), dong=dong, loai=[LOAI_GM],
             tim=self._tim, xep=self._xep, luu=self.luu, ten_bo=VIEC_GM, lay_het=c.get("gm_lay_het"),
-            khoa_cot="chon_gm",
+            khoa_cot="chon_gm", dk_kanji=lambda: self._dk_dem, kanji_chung=c,
         )
         self.bang.dat_loai([LOAI_GM])  # một loại: ẩn cột Tổng
         qconnect(self.o_vd.valueChanged, self.bang._cap_nhat_tong)

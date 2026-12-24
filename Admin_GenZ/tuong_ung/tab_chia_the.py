@@ -275,7 +275,7 @@ class BangChiaThe(BangChon):
             cids = [cid for _, ds in phan for cid in ds]
             ten = ten_bo_loc(f"{LOAI_VB}_{loai}" if moi_the else LOAI_VB)
             cac_bo.append((f"cid:{','.join(map(str, cids))}", f"{cha}::{ten}" if cha else ten, ham_goc(cids, goc)))
-        tao_nhieu_bo_loc(cac_bo, parent=self.window(), viec=VIEC_CHIA)
+        tao_nhieu_bo_loc(self._kem_kj(cac_bo), parent=self.window(), viec=VIEC_CHIA)
 
 
 class TabChiaThe(QWidget):
@@ -352,7 +352,7 @@ class TabChiaThe(QWidget):
         self.bang = BangChiaThe(
             c, self._goc, so_luong=c.get("chia_so_luong"), dong=dong_mac_dinh(c), loai=list(CAC_THE), tim=self._tim,
             xep=self._xep, luu=self.luu, ten_bo=VIEC_CHIA, lay_het=c.get("chia_lay_het"), khoa_cot="chon_chia",
-            tach=self._tach,
+            tach=self._tach, dk_kanji=lambda: self.o_dk.text().strip(), kanji_chung=c,
         )
         self.bang.dat_loai(self._the())
         qconnect(self.o_tach.toggled, lambda _b: (self.bang._cap_nhat_tong(), self.luu()))
