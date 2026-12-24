@@ -6,11 +6,20 @@ Mỗi note một dòng: note từ có ba thẻ (JP_VN, VN_JP, JP_LS) thì điể
 Thẻ kanji (tag_jp_kj) không có audio: không xuất note kanji mà xuất các note từ có thẻ JP_VN (note trong hệ thống,
 loai.py) của từ nhóm "Đang ôn" trong Note_ (✎ KJ ghi), vào file theo điểm thẻ kanji. Một note xuất từ nhiều dòng
 (dòng của nó, các thẻ kanji) vào file của điểm cao nhất.
+Thẻ chia thể (note chia_kieu_note, mặc định Japanese_VB) có âm cho từng thể: không xuất cả note (13 âm) mà mỗi thẻ đã
+lọc một dòng theo cột note từ (kieu_tu): Audio_JP = âm mặt trước (thể hỏi, như mẫu thẻ chọn: tab_chia_the.the_hoi, thể
+ngẫu nhiên theo ngày của lần bấm cuối), Audio_VN = âm mặt sau (thể đích); Expression / Japan = dạng mặt trước, Mean_VI
+= dạng mặt sau · nghĩa. Thẻ thiếu một trong hai âm: không xuất (câu cảnh báo).
 Bộ thẻ lọc: thẻ từ chia theo nhóm câu (nhom_cau), trong mỗi nhóm tách theo loại như ô tách cạnh nút tạo (on_tach, mặc
 định mỗi loại một bộ: JP_VN | VN_JP | JP_LS); thẻ kanji một bộ riêng."""
 
+import csv
 import html
+import io
 import os
+import re
+import tempfile
+from datetime import date, datetime
 from typing import NamedTuple
 
 from anki.collection import NoteIdsLimit
@@ -54,6 +63,7 @@ from .hop_thoai_chung import (
     cot_keo_duoc,
     deck_gom,
     khoang_ngay,
+    lan_bam_cuoi,
     luu_cot,
     mo_browser,
     noi_canh_bao,
@@ -65,8 +75,9 @@ from .hop_thoai_chung import (
     vua_tieu_de,
 )
 from .kanji import tu_cua_kanji, tu_dang_on, tu_dang_on_tho
-from .loai import loai_cua_the
+from .loai import kieu_tu, loai_cua_the
 from .nhom_cau import KANJI, NhomCau
+from .tab_chia_the import KIEU_NOTE, THE_CUA_LOAI, loai_the, the_hoi, truong_am, truong_nghia
 from .tab_the_moi import ChonTach
 from .tu_lien_quan import NutSo
 from .xoa_bo_loc import mo_xoa_bo_loc
@@ -90,6 +101,13 @@ _LY_DO = {
     "the": ("{n} note kanji có từ “Đang ôn” nhưng các từ đó không có thẻ JP_VN, không xuất.",
             _KJ + "Các từ đơn trong khối “Đang ôn” không có thẻ JP_VN (ngoài hệ thống) nên không xuất."),
 }
+_VB = "Thẻ chia thể: mỗi thẻ một dòng, Audio_JP = âm mặt trước (thể hỏi), Audio_VN = âm mặt sau (thể đích)"
+_VB_THIEU = "{n} thẻ chia thể thiếu âm mặt trước hoặc mặt sau (trường Audio_<thể> trống), không xuất."
+# cột note từ khi không có kiểu note từ (kieu_tu) trong collection
+_COT_TU = ("Mean_JP", "Pro_EN", "Expression", "Japan", "Pro_JP", "Mean_VI", "Note_", "Image_JP-1", "Audio_EN",
+           "Audio_JP", "Audio_VN", "MP4", "Image_Anime_JP", "Image_JP-2", "Image_JP-3", "Audio_Example_JP1",
+           "Audio_Example_JP2", "VN_JP", "JP_LS", "Tu_KJ")
+_RE_DOC = re.compile(r" ?([^ >]+?)\[(.+?)\]")  # 会[あ]う -> 会う, như {{kanji:}} của Anki
 _COT_DIEM, _COT_FILE = 4, 5
 # Khoảng gợi ý: điểm càng cao = hôm nay quên càng nhiều = chưa thuộc = cần lặp nhiều hơn.
 # Tên file = mức lặp (0 ít nhất, 3 nhiều nhất). Điểm luôn là bội của 0.5.
@@ -122,6 +140,91 @@ def _chu_so(so):
     return str(int(so)) if so.is_integer() else str(so)
 
 _VAI_TRO_NID = Qt.ItemDataRole.UserRole
+
+
+class DongVB(NamedTuple):
+    """Một thẻ chia thể đã lọc: một dòng của file nghe."""
+    cid: int
+    the: str  # thể đích (mặt sau)
+    goc: str  # thể hỏi (mặt trước, tab_chia_the.the_hoi)
+    truoc: str  # dạng mặt trước, bỏ cách đọc, vd 会う
+    sau: str  # dạng mặt sau, vd 会って
+    co_am: bool  # cả hai trường âm (Audio_<thể hỏi>, Audio_<thể đích>) có nội dung
+
+
+def _o(s):
+    """Một ô như export_note_csv: có tab, ngoặc kép, xuống dòng hoặc # thì bọc ngoặc kép."""
+    return '"' + s.replace('"', '""') + '"' if re.search(r'[\t"\r\n#]', s) else s
+
+
+def _doc_xuat(duong):
+    """Các hàng (list ô) của file export_note_csv, bỏ các dòng đầu "#…"."""
+    with open(duong, encoding="utf-8", newline="") as f:
+        s = f.read()
+    while s.startswith("#"):
+        s = s.partition("\n")[2]
+    return list(csv.reader(io.StringIO(s), delimiter="\t"))
+
+
+def _dong_vb(x, f):
+    """{cột note từ: ô} dòng của thẻ chia thể `x` (DongVB) từ các ô `f` ({trường: ô}) của note."""
+    truoc, sau, nghia = f.get(loai_the(x.goc), ""), f.get(loai_the(x.the), ""), f.get(truong_nghia(x.the), "").strip()
+    sau = _RE_DOC.sub(r"\1", sau)
+    return {"Expression": truoc, "Japan": _RE_DOC.sub(r"\1", truoc), "Mean_VI": f"{sau} · {nghia}" if nghia else sau,
+            "Image_JP-1": f.get("Image_JP-1", ""), "Audio_JP": f.get(truong_am(x.goc), ""),
+            "Audio_VN": f.get(truong_am(x.the), "")}
+
+
+def _ghi_co_vb(col, duong, thuong, vb, ten_vb, cot, chon):
+    """Ghi file `duong` như export_note_csv với tuỳ chọn `chon` (dòng đầu, cột guid / notetype / deck, các trường,
+    tags): các note `thuong` nguyên note, rồi mỗi thẻ của `vb` ({nid note chia thể: [DongVB]}) một dòng theo cột note
+    từ `cot` (_dong_vb). Ô của note chia thể lấy từ export_note_csv của chính note (cùng tuỳ chọn HTML; trường theo
+    `ten_vb`). Trả (số note thường, số dòng chia thể)."""
+    def xuat(ra, nids, guid):
+        return col.export_note_csv(
+            out_path=ra, limit=NoteIdsLimit(note_ids=nids), with_html=chon["html"], with_tags=chon["tags"],
+            with_deck=chon["deck"], with_notetype=chon["notetype"], with_guid=guid)
+
+    truoc = sum(1 for k in ("guid", "notetype", "deck") if chon[k])  # số cột trước các trường
+    duoi = 1 if chon["tags"] else 0
+    hang = []  # [(ô trước, ô trường, ô tags)]
+    if thuong:
+        xuat(duong, thuong, chon["guid"])
+        hang = [(h[:truoc], h[truoc:len(h) - duoi], h[len(h) - duoi:]) for h in _doc_xuat(duong)]
+    so_vb = 0
+    if vb:
+        nid_cua = dict(col.db.all(f"select guid, id from notes where id in {ids2str(vb)}"))
+        fd, tam = tempfile.mkstemp(suffix=".txt")
+        os.close(fd)
+        try:
+            xuat(tam, list(vb), True)  # cột 1 là guid: biết hàng của note nào
+            cua = {}
+            for h in _doc_xuat(tam):
+                cua[nid_cua.get(h[0])] = h
+        finally:
+            os.remove(tam)
+        p = truoc + (0 if chon["guid"] else 1)
+        for nid, ds in vb.items():
+            h = cua.get(nid)
+            if h is None:
+                continue
+            f = dict(zip(ten_vb, h[p:]))
+            for x in ds:
+                o = _dong_vb(x, f)
+                hang.append((h[1 - chon["guid"]:p], [o.get(t, "") for t in cot], h[len(h) - duoi:]))
+                so_vb += 1
+    rong = max([len(cot)] + [len(t) for _, t, _ in hang])
+    dau = ["#separator:tab", f"#html:{'true' if chon['html'] else 'false'}"]
+    for k in ("guid", "notetype", "deck"):
+        if chon[k]:
+            dau.append(f"#{k} column:{len(dau) - 1}")
+    if duoi:
+        dau.append(f"#tags column:{truoc + rong + 1}")
+    with open(duong, "w", encoding="utf-8", newline="") as f:
+        f.write("\n".join(dau) + "\n")
+        for a, t, b in hang:
+            f.write("\t".join(map(_o, [*a, *t, *[""] * (rong - len(t)), *b])) + "\n")
+    return len(thuong), so_vb
 
 
 class Dong(NamedTuple):
@@ -164,6 +267,7 @@ class TabOnHomNay(QWidget):
         self.ten_jv = {}  # nid các note JP_VN đó -> tên
         self.ly_do = {}  # nid note kanji không có note JP_VN nào -> lý do (_LY_DO)
         self.the_cua = {}  # nid -> [cid] các thẻ đã lọc của note
+        self.vb = {}  # nid note chia thể (chia_kieu_note) -> [DongVB] các thẻ đã lọc (_tim_vb)
         self._canh = {}  # khoá câu cảnh báo -> [cid] (noi_canh_bao)
         self.khoang = (1, 0)  # khoảng ngày tính điểm của lần lọc gần nhất (khoang_ngay; None = mọi lúc)
         self._dung_giao_dien()
@@ -410,7 +514,7 @@ class TabOnHomNay(QWidget):
         try:  # thẻ kanji: chỉ thẻ JP-KJ_1 (bo_the_phu), như trước khi tách hai loại thẻ
             cids = mw.col.find_cards(bo_the_phu(dk, (self.c.get("tag_jp_kj") or "").strip()))
         except SearchError as err:
-            self.ds, self.jp_vn, self.ten_jv, self.ly_do, self.the_cua = [], {}, {}, {}, {}
+            self.ds, self.jp_vn, self.ten_jv, self.ly_do, self.the_cua, self.vb = [], {}, {}, {}, {}, {}
             self._hien_bang()
             self.tom_tat.setText(f"<span style='color:#e53935'>Điều kiện bị lỗi: {html.escape(str(err))}</span>")
             return
@@ -444,6 +548,7 @@ class TabOnHomNay(QWidget):
         ]
         self.theo_nid = {d.nid: d for d in self.ds}
         self.jp_vn, self.ten_jv, self.ly_do = self._tim_jp_vn(list(did_cua))
+        self.vb = self._tim_vb()
         self._luu()
         self._hien_bang()
 
@@ -467,6 +572,31 @@ class TabOnHomNay(QWidget):
         tho, don = (tu_dang_on_tho(c, rong), tu_dang_on(c, rong)) if rong else ({}, {})
         ly_do = {k: "the" if don.get(k) else "cau" if tho.get(k) else "trong" for k in rong}
         return kq, {n: chu_thuan(s) for n, s in ten}, ly_do
+
+    def _tim_vb(self):
+        """{nid note chia thể (chia_kieu_note) trong ds: [DongVB] các thẻ đã lọc, theo thứ tự thể}. Thể mặt trước như mẫu
+        thẻ (the_hoi), thể ngẫu nhiên: theo ngày của lần bấm cuối trong khoảng tính điểm (chưa bấm: hôm nay)."""
+        m = mw.col.models.by_name(self.c.get("chia_kieu_note") or KIEU_NOTE)
+        cids = [x for ds in self.the_cua.values() for x in ds]
+        if not m or not cids:
+            return {}
+        ten = [f["name"] for f in m["flds"]]
+        the_cua_ord = [THE_CUA_LOAI.get(t["name"]) for t in m["tmpls"]]
+        hang = mw.col.db.all(
+            "select c.id, c.nid, c.ord, n.flds from cards c join notes n on n.id = c.nid "
+            f"where c.id in {ids2str(cids)} and n.mid = ? order by c.nid, c.ord", m["id"])
+        bam = lan_bam_cuoi(self.khoang, [h[0] for h in hang])
+        kq = {}
+        for cid, nid, ord_, flds in hang:
+            the = the_cua_ord[ord_] if ord_ < len(the_cua_ord) else None
+            if not the:
+                continue
+            truong = dict(zip(ten, flds.split("\x1f")))
+            goc = the_hoi(truong, the, datetime.fromtimestamp(bam[cid] / 1000).date() if cid in bam else date.today())
+            truoc, sau = (_RE_DOC.sub(r"\1", chu_thuan(truong.get(loai_the(t)))) for t in (goc, the))
+            co_am = all(chu_thuan(truong.get(truong_am(t))) for t in (goc, the))
+            kq.setdefault(nid, []).append(DongVB(cid, the, goc, truoc, sau, co_am))
+        return kq
 
     def _ap_dung(self):
         self._cap_nhat_file()
@@ -500,7 +630,7 @@ class TabOnHomNay(QWidget):
         for k, ds in self.jp_vn.items():
             for n in ds:
                 nguoc.setdefault(n, []).append(k)
-        canh = {k: [] for k in ("khong_file", *_LY_DO)}  # khoá câu cảnh báo -> [nid]
+        canh = {k: [] for k in ("khong_file", *_LY_DO, "vb_am")}  # khoá câu cảnh báo -> [nid] (vb_am: [cid])
         chu_thuong = self.bang.palette().text()
         self.bang.setUpdatesEnabled(False)
         self.bang.setSortingEnabled(False)
@@ -508,10 +638,17 @@ class TabOnHomNay(QWidget):
             d = self.theo_nid[self.bang.item(hang, 0).data(_VAI_TRO_NID)]
             file, jv, goi_y = self._file_cua(d.diem, nhom), self.jp_vn.get(d.nid), ""
             if jv is None:  # note thường: xuất chính nó
-                chu = ke.get(d.nid)
+                chu, vb = ke.get(d.nid), self.vb.get(d.nid)
                 if not chu:
                     chu = "(không xuất)"
                     canh["khong_file"].append(d.nid)
+                elif vb is not None:  # thẻ chia thể: mỗi thẻ một dòng
+                    canh["vb_am"] += [x.cid for x in vb if not x.co_am]
+                    so = sum(x.co_am for x in vb)
+                    chu = f"{chu} ← {so} thẻ" if so else "(thiếu âm)"
+                    goi_y = _VB + ":\n" + "\n".join(
+                        f"• {loai_the(x.the)}: {x.truoc} → {x.sau}" + ("" if x.co_am else "  (thiếu âm, không xuất)")
+                        for x in vb)
                 elif chu != file:
                     goi_y = (f"Theo điểm: {file or 'không xuất'}. Note là từ “Đang ôn” của thẻ kanji "
                              f"{', '.join(self.theo_nid[k].ten for k in nguoc.get(d.nid, ()))} (điểm cao hơn): "
@@ -534,7 +671,8 @@ class TabOnHomNay(QWidget):
             o_file.setForeground(_DO if chu.startswith("(") else chu_thuong)
         self.bang.setSortingEnabled(True)
         self.bang.setUpdatesEnabled(True)
-        self._canh = {k: [cid for n in ds for cid in self.the_cua.get(n, ())] for k, ds in canh.items() if ds}
+        self._canh = {k: ds if k == "vb_am" else [cid for n in ds for cid in self.the_cua.get(n, ())]
+                      for k, ds in canh.items() if ds}
         if not self.ds:
             if hasattr(self, "dk_da_loc"):
                 self.tom_tat.setText("Không có thẻ nào thoả điều kiện.")
@@ -549,8 +687,12 @@ class TabOnHomNay(QWidget):
                 so_jv = len(nguoc.keys() & ke.keys())
                 msg += (f" Thẻ kanji: {len(self.jp_vn)} note, không có audio nên xuất <b>{so_jv}</b> note JP_VN của các "
                         "từ “Đang ôn” trong Note_ thay vào.")
+            vb = [n for n in self.vb if n in ke]
+            if vb:
+                msg += (f" Thẻ chia thể: {len(vb)} note, mỗi thẻ một dòng (<b>{sum(x.co_am for n in vb for x in self.vb[n])}"
+                        "</b> dòng): Audio_JP = âm mặt trước, Audio_VN = âm mặt sau.")
             for khoa, chu in (("khong_file", "{n} note không thuộc khoảng nào, sẽ không xuất."),
-                              *((k, v[0]) for k, v in _LY_DO.items())):
+                              *((k, v[0]) for k, v in _LY_DO.items()), ("vb_am", _VB_THIEU)):
                 if canh[khoa]:  # bấm: mở Browser các thẻ đó
                     msg += " " + canh_bao(html.escape(chu.format(n=len(canh[khoa]))), khoa)
             self.tom_tat.setText(msg)
@@ -623,27 +765,40 @@ class TabOnHomNay(QWidget):
         for nid, file in self._ke_hoach(nhom).items():
             theo_file.setdefault(file, []).append(nid)
         chon = {k: o.isChecked() for k, o in self.tuy_chon.items()}
+        vb = {n: [x for x in ds if x.co_am] for n, ds in self.vb.items()}  # thẻ chia thể: mỗi thẻ có đủ âm một dòng
+        m_vb, m_tu = (mw.col.models.by_name(t) for t in (self.c.get("chia_kieu_note") or KIEU_NOTE, kieu_tu(self.c)))
+        ten_vb = [f["name"] for f in m_vb["flds"]] if m_vb else []
+        cot = [f["name"] for f in m_tu["flds"]] if m_tu else list(_COT_TU)
 
         def chay(col):
             os.makedirs(thu_muc, exist_ok=True)
-            kq = []
+            kq = []  # [(file, số note, số dòng chia thể)]
             for file, nids in theo_file.items():
                 duong = os.path.join(thu_muc, file)
-                so = col.export_note_csv(
-                    out_path=duong,
-                    limit=NoteIdsLimit(note_ids=nids),
-                    with_html=chon["html"],
-                    with_tags=chon["tags"],
-                    with_deck=chon["deck"],
-                    with_notetype=chon["notetype"],
-                    with_guid=chon["guid"],
-                )
-                kq.append((file, so))
+                thuong = [n for n in nids if n not in vb]
+                if len(thuong) == len(nids):
+                    so = col.export_note_csv(
+                        out_path=duong,
+                        limit=NoteIdsLimit(note_ids=nids),
+                        with_html=chon["html"],
+                        with_tags=chon["tags"],
+                        with_deck=chon["deck"],
+                        with_notetype=chon["notetype"],
+                        with_guid=chon["guid"],
+                    )
+                    kq.append((file, so, 0))
+                    continue
+                co_vb = {n: vb[n] for n in nids if vb.get(n)}
+                if thuong or co_vb:  # chỉ có thẻ chia thể thiếu âm: không ghi
+                    kq.append((file, *_ghi_co_vb(col, duong, thuong, co_vb, ten_vb, cot, chon)))
             return kq
 
         def xong(kq):
-            bo_trong = [ten for _, _, ten in nhom if ten not in theo_file]
-            msg = "Đã xuất: " + ", ".join(f"{f} ({n} note)" for f, n in kq)
+            da = {f for f, *_ in kq}
+            bo_trong = [ten for _, _, ten in nhom if ten not in da]
+            msg = "Đã xuất: " + ", ".join(
+                f"{f} (" + ", ".join(p for p in (f"{n} note" if n or not v else "", f"{v} thẻ chia thể" if v else "") if p)
+                + ")" for f, n, v in kq)
             if bo_trong:
                 msg += "<br>Không có note, không ghi: " + ", ".join(bo_trong)
             tooltip(msg, period=6000, parent=chung.song(cha))

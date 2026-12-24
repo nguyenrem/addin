@@ -413,6 +413,13 @@ nhất. Cột File của thẻ kanji: `2.txt ← 3 JP_VN` (rê chuột: các t�
 `(không có từ JP_VN)` và dòng tóm tắt báo đỏ theo lý do: Note_ chưa có từ "Đang ôn" (chưa điền ✎ KJ); Note_ cũ chỉ ghi
 câu, chưa có từ đơn (bấm ✎ KJ để điền lại); các từ không có thẻ JP_VN.
 
+Thẻ chia thể (note **chia_kieu_note**, mặc định Japanese_VB) có âm riêng cho từng thể, nên không xuất cả note (13 âm)
+mà mỗi thẻ đã lọc một dòng, cùng cột với note từ (Japanese_JP-VN): Audio_JP = âm mặt trước (thể hỏi), Audio_VN = âm mặt
+sau (thể đích); Expression / Japan = dạng mặt trước, Mean_VI = dạng mặt sau · nghĩa, Image_JP-1; cột khác trống.
+Thể hỏi đúng như mẫu thẻ chọn (trường Thể gốc; thể ngẫu nhiên `*`: theo ngày của lần bấm cuối trong khoảng tính điểm).
+Cột File: `0.txt ← 2 thẻ` (rê chuột: từng thẻ, mặt trước → mặt sau). Thẻ thiếu một trong hai âm (trường Audio_<thể>
+trống) không xuất: cột File `(thiếu âm)` nếu cả note không còn thẻ nào, dòng tóm tắt báo đỏ (bấm: xem các thẻ đó).
+
 **cach_tinh_diem**: add-on tự đặt; dùng để đổi khoảng của cách tính cũ `(Again + Hard) / 2` sang khoảng mới.
 
 **tuy_chon_xuat**: các ô tích giống hộp Export của Anki (html, tags, deck, notetype, guid).

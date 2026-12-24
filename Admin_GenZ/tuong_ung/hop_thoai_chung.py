@@ -145,6 +145,19 @@ def _moc(khoang):
     return (cuoi_ngay - 86400 * a) * 1000, ((cuoi_ngay - 86400 * b) * 1000 if b else None)
 
 
+def lan_bam_cuoi(khoang, cids):
+    """{cid: id revlog (ms)} lần bấm cuối của mỗi thẻ `cids` trong khoảng ngày `khoang` (khoang_ngay; None = mọi lúc);
+    thẻ chưa bấm lần nào trong khoảng thì không có."""
+    if not cids:
+        return {}
+    tu, den = _moc(khoang)
+    return dict(mw.col.db.all(
+        f"select cid, max(id) from revlog where cid in {ids2str(cids)} and id >= ?"
+        f"{'' if den is None else ' and id < ?'} and ease > 0 group by cid",
+        *([tu] if den is None else [tu, den]),
+    ))
+
+
 CONG_THUC = "Again + 0.5 × Hard, +1 nếu lần bấm cuối vẫn là Again (chưa nhớ ra)"
 
 

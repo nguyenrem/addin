@@ -20,7 +20,8 @@ thể một loại thẻ, tên loại = tên trường thể: V-辞, V-ます �
   yên các bộ này (cả bộ loại VB…).
 - Build xong: ghi thể hỏi (ghi_goc), rồi thẻ trong bộ xếp đúng thứ tự đã chọn (tab_ngu_phap.ham_xep); Rebuild của
   Anki xếp lại theo ô Order.
-bo_mau(): câu tìm + tên một bộ, ghi_goc(): ghi thể hỏi, để add-on khác tạo sẵn bộ mẫu (vd add-on nhập thẻ chia thể)."""
+bo_mau(): câu tìm + tên một bộ, ghi_goc(): ghi thể hỏi, để add-on khác tạo sẵn bộ mẫu (vd add-on nhập thẻ chia thể).
+the_hoi(): thể mặt trước của một thẻ, đúng như mẫu thẻ chọn (tab Nghe xuất âm hai mặt)."""
 
 import html
 import re
@@ -61,6 +62,16 @@ def loai_the(the):
 
 
 THE_CUA_LOAI = {loai_the(t): t for t in CAC_THE}  # tên loại thẻ -> thể
+
+
+def truong_am(the):
+    """Trường âm của một thể, vd て -> Audio_て, 辞書形 -> Audio_辞."""
+    return "Audio_辞" if the == "辞書形" else f"Audio_{the}"
+
+
+def truong_nghia(the):
+    """Trường nghĩa của một thể, vd て -> Nghĩa (て), 辞書形 -> Nghĩa."""
+    return "Nghĩa" if the == "辞書形" else f"Nghĩa ({the})"
 
 
 def deck_chua(c):
@@ -129,6 +140,34 @@ def _chu(s):
     """Chữ của trường (bỏ thẻ HTML, giải mã &…;), như textContent của mẫu thẻ."""
     s = re.sub(r"(?i)<br\s*/?>|</?div[^>]*>", " ", s or "")
     return html.unescape(re.sub(r"<[^>]*>", "", s)).replace("\xa0", " ")
+
+
+def the_hoi(truong, the, ngay):
+    """Thể hiện ở mặt trước (thể hỏi) của thẻ thể đích `the`, như mẫu thẻ (vbChonGoc): mục của `the` trong trường Thể
+    gốc, không có mục: thể từ điển (thẻ đích thể từ điển: ます); "*" / "?": ngẫu nhiên theo ngày `ngay` (date, ngày
+    xem thẻ) và Tag, trong các thể có dạng; thể hỏi trùng thể đích hoặc không có dạng: thể mặc định, rồi thể có dạng
+    đầu tiên. truong: {tên trường: nội dung} của note."""
+    cac = {t: _chu(truong.get(loai_the(t))).strip() for t in CAC_THE}
+    mac = "ます" if the == GOC_MAC_DINH else GOC_MAC_DINH
+
+    def co(t):
+        return t != the and bool(cac.get(t))
+
+    muc = {}
+    for x in _RE_NGAN.split(_chu(truong.get(TRUONG_GOC)).strip()):
+        m = _RE_MUC.match(x)
+        if m:
+            muc[m.group(1).strip()] = m.group(2).strip()
+    g = muc.get(the) or mac
+    if g in (NGAU_NHIEN, "?"):
+        ds = [t for t in CAC_THE if co(t)]
+        h = 0  # băm như mẫu thẻ: h = h * 31 + mã ký tự, 32 bit không dấu
+        for ky_tu in f"{ngay.year}|{ngay.month}|{ngay.day}|{_chu(truong.get('Tag')).strip()}|{the}":
+            h = (h * 31 + ord(ky_tu)) & 0xFFFFFFFF
+        g = ds[h % len(ds)] if ds else mac
+    if not co(g):
+        g = mac if co(mac) else next((t for t in CAC_THE if co(t)), mac)
+    return g
 
 
 def dat_muc(chu, doi):
