@@ -447,6 +447,11 @@ bộ thẻ lọc thì: xoá các bộ cũ của tab đó (thẻ về deck gốc)
 mở hộp Build; tên theo giờ build, vd `JP_00:00`), xong thì Sync (cần đã đăng nhập AnkiWeb). Đang ôn, có hộp đang mở,
 cửa sổ Tạo bộ thẻ lọc đang mở: đợi, mỗi phút thử lại. Bộ của tab Tìm tương ứng / Nghe và bộ tự làm: để yên. Tab không
 còn bộ nào (đã xoá hết): không tạo lại. Ngày đã build ghi trong bộ sưu tập (máy khác sync về không build lại).
+Nút **Build toàn bộ** ở thanh dưới màn hình danh sách deck (sau Create Deck / Import File): bấm là xoá mọi bộ thẻ lọc
+add-on đã tạo (như danh sách của hộp Xoá bộ thẻ lọc: mọi bộ trong **deck_bo_loc**, cả bộ tab Tìm tương ứng / Nghe —
+các bộ này không tạo lại) rồi tạo lại cả 4 tab theo cài đặt đã lưu (cả tab đang không có bộ; tab không ra thẻ nào thì
+bỏ qua); không hỏi, không cần ô Bật; xong Sync theo ô Sync sau khi build. Thẻ về deck gốc; Edit > Undo được bước xoá.
+Đang ôn, có hộp đang mở: báo bận, không làm.
 
 **deck_bo_loc**: deck chứa mọi bộ thẻ lọc add-on tạo ra (mọi tab), mặc định `Daily_JP::復習::Filter`: hộp tạo bộ
 thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ lọc>`, chọn sẵn phần tên bộ lọc (gõ đè chỉ đổi phần
