@@ -51,7 +51,7 @@ from .hop_thoai_chung import MOI_LOAI as _MOI_LOAI
 from .hop_thoai_chung import CONG_THUC, Diem, cac_loai, chu_ngay, cot_keo_duoc, khoang_ngay, luu_cot, tinh_diem
 from .hop_thoai_chung import mo_browser_the as _mo_browser
 from .hop_thoai_chung import chia_theo_tach, deck_gom, tao_nhieu_bo_loc, ten_bo_loc, ten_gom, ten_loai
-from .hop_thoai_chung import DOI_VN, TEN_KJ_2, VN_2, la_bo_vn, nhan_bo, so_the_doi, ten_bo_doi, ten_cap_vn
+from .hop_thoai_chung import DOI_VN, TEN_KJ_2, VN_2, la_bo_vn, nhan_bo, so_the_doi, ten_bo_doi, ten_cap
 from .hop_thoai_chung import ChonDieuKien, canh_bao, du_ba_nut, noi_canh_bao, vua_tieu_de
 from .kanji import cac_kanji, ham_dien, kanji_cua_tu, ke_hoach, kem, the_chua_co, tom_tat, tu_cua_kanji, xem_truoc
 from .kanji import goi_y as goi_y_kanji
@@ -961,7 +961,7 @@ class HopThoaiTimThe(QDialog):
         """Chú thích (tooltip) một mục menu / dòng tổng: mỗi bộ sẽ tạo một dòng, tên (chưa có giờ; deck chứa nhóm câu / kanji ở
         đầu) và số thẻ từng loại, vd "2. 漢字_語彙::JP+VN+LS: JP_VN 500 + VN_JP 480 + JP_LS 460 = 1440 thẻ",
         "1. JP_KJ::JP_1: JP_KJ 540 thẻ" và dòng của bộ đôi "1. JP_KJ::JP_2: JP_KJ 540 thẻ"; bộ có loại JP: trong
-        deck cặp (ten_cap_vn), dòng bộ đôi "2. 漢字_語彙::JP_1+JP_2::JP_2: JP-VN_2 500 thẻ"."""
+        deck cặp (ten_cap), dòng bộ đôi "2. 漢字_語彙::JP_1+JP_2::JP_2: JP-VN_2 500 thẻ"."""
         dong = []
         for b in cac_bo:
             ns, kj, loai, ten, nc = b
@@ -969,7 +969,7 @@ class HopThoaiTimThe(QDialog):
             phan += [(k.kj, len(t)) for k, t in kj]
             tong = f" = {sum(n for _, n in phan)} thẻ" if len(phan) > 1 else " thẻ"
             ten_bo = self.nhom_cau.trong_nhom(nc, ten)
-            ten_bo = ten_cap_vn(ten_bo) if not kj and la_bo_vn(ten) else ten_bo
+            ten_bo = ten_cap(ten_bo) if not kj and la_bo_vn(ten) else ten_bo
             dong.append(f"{ten_bo}: {' + '.join(f'{l} {n}' for l, n in phan)}{tong}")
             if kj:
                 n2 = so_the_doi([c for _, t in kj for c in t])

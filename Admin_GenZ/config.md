@@ -25,8 +25,9 @@ Dữ liệu riêng: `Admin_GenZ/user_files/<phần>/` (giọng đã tải, bộ 
 trúc: `Japanese_JP-VN` chứa từ (漢字), `Japanese_Sentence` chứa câu (単文 / 長文; bản sao của `Japanese_JP-VN`). Thẻ
 của mọi kiểu note từ tính như nhau. Một note = một câu, 3 loại thẻ (card type): `JP_VN` (thẻ
 chính, luôn có), `VN_JP`, `JP_LS`; mỗi thẻ lịch ôn riêng. Trường `VN_JP` / `JP_LS` (trường điều khiển) có dữ liệu thì
-note có thẻ loại đó (Sinh thẻ điền `1`). Note **trong hệ thống** = có dữ liệu ở `VN_JP` hoặc `JP_LS`; thẻ tương ứng =
-thẻ cùng note. Note của kiểu đó ngoài hệ thống (vd mới nhập, chỉ có thẻ JP_VN) không thuộc loại nào cho tới khi Sinh
+note có thẻ loại đó (Sinh thẻ điền `1`). Note **trong hệ thống** = có dữ liệu ở `VN_JP` hoặc `JP_LS`, không mang tag
+**gm_tag_vd** (câu ví dụ ngữ pháp `EX_GM`: có thẻ VN_JP / JP_LS nhưng chỉ tab Ngữ pháp dùng); thẻ tương ứng = thẻ
+cùng note. Note của kiểu đó ngoài hệ thống (vd mới nhập, chỉ có thẻ JP_VN) không thuộc loại nào cho tới khi Sinh
 thẻ.
 
 **tag_jp_vn** / **tag_vn_jp** / **tag_jp_ls**: tên 3 loại thẻ (mặc định `JP_VN`, `VN_JP`, `JP_LS`) = tên loại thẻ của
@@ -68,8 +69,8 @@ bước Edit > Undo (Gộp bộ thẻ kanji).
 bằng add-on `nap_mau_vn2`): mặt trước như JP_VN nhưng ẩn chữ Hán của một từ chọn ngẫu nhiên, hiện cách đọc (gõ đúng
 thì hiện lại; không có bảng Từ liên quan; ảnh nét chữ ẩn sẵn cả trên điện thoại), mặt sau như JP_VN; dữ liệu chung
 note, lịch ôn riêng. Là thẻ phụ như JP-KJ_2: không phải loại thẻ từ, không tự chọn / đếm / tính điểm (tab Nghe bỏ
-qua). Bộ có loại JP (vd `JP_<giờ>`, `JP+VN_<giờ>`; mọi tab, cả tab Câu, tự build lúc 0:00; trừ bộ `EX` của tab Ngữ
-pháp) nằm trong deck thường `JP_1+JP_2` ở chỗ của nó, loại `JP` thành `JP_1` (chế độ cũ), vd
+qua). Bộ có loại JP (vd `JP_<giờ>`, `JP+VN_<giờ>`; mọi tab, cả tab Câu, tự build lúc 0:00; bộ `EX` của tab Ngữ pháp
+vào cặp riêng, xem tab Ngữ pháp) nằm trong deck thường `JP_1+JP_2` ở chỗ của nó, loại `JP` thành `JP_1` (chế độ cũ), vd
 `2. 漢字_語彙::JP_1+JP_2::JP_1_08:30`; bấm Build xong thì add-on tự tạo bộ đôi `JP_2_<giờ>` cạnh nó (chế độ mới):
 thẻ JP-VN_2 của đúng các note có thẻ JP_VN trong bộ đó, như bộ JP_2 của bộ thẻ kanji (đang ở bộ thẻ lọc khác thì
 về deck gốc trước; suspend / bury không vào; tuỳ chọn chép từ bộ JP_1, cùng thứ tự, cùng tab; một bước Edit >
@@ -372,13 +373,33 @@ mặc định `["聴解", "Video"]`; trống: không ưu tiên): thẻ của câ
 trước ưu tiên hơn (theo **cau_thu_tu** trong từng phần), chưa đủ số thẻ mới lấy câu khác. Tag không có trong bộ sưu
 tập: báo đỏ cạnh ô. Gõ xong Enter hoặc rời ô thì lưu và đếm lại. Áp dụng chung cho mọi loại đang tích của một nhóm (Mọi loại: thẻ mang tag của cả 3 loại bốc trước, rồi tới thẻ khác).
 
-**Tab "Ngữ pháp"** (`tuong_ung/tab_ngu_phap.py`): điểm ngữ pháp (note **gm_kieu_note**) một bộ thẻ lọc, câu ví dụ
-của chính các điểm đó một bộ riêng, cả hai trong deck chứa **gm_deck**, vd `4. 文法::GM_08:30` + `4. 文法::EX_08:30`.
+**Tab "Ngữ pháp"** (`tuong_ung/tab_ngu_phap.py`): điểm ngữ pháp (note **gm_kieu_note**) và câu ví dụ của chính các
+điểm đó, mỗi thứ một cặp bộ thẻ lọc, cùng thẻ VN_JP / JP_LS của các câu ví dụ, trong deck chứa **gm_deck**, vd:
+```
+4. 文法
+  1. GM_1+GM_2
+    GM_1_08:30    điểm: thẻ JP-GM_1 (mặt trước mẫu ngữ pháp)
+    GM_2_08:30    cùng điểm: thẻ JP-GM_2 (mặt trước nghĩa Việt)
+  2. EX_1+EX_2
+    EX_1_08:30    câu ví dụ: thẻ JP_VN
+    EX_2_08:30    cùng câu: thẻ JP-VN_2
+  VN+LS
+    LS_08:30      thẻ JP_LS của các câu ví dụ
+    VN_08:30      thẻ VN_JP của các câu ví dụ
+```
+(Anki xếp theo tên nên deck cặp có số đầu: GM trước EX.) **Loại thẻ JP-GM_2** (nạp một lần bằng add-on `nap_gm2`,
+thẻ cũ `Card 1` thành `JP-GM_1`): mặt trước chỉ nghĩa Việt (`Mean_VI`), nhớ ra mẫu; mặt sau như JP-GM_1; dữ liệu
+chung note, lịch ôn riêng; thẻ phụ như JP-VN_2: không tự chọn / đếm. Chưa có loại thẻ đôi (JP-GM_2 / JP-VN_2) thì
+bộ đó một mình như trước (`4. 文法::GM_08:30`, `4. 文法::EX_08:30`).
 Câu ví dụ = câu đã liên kết với điểm (khối trong **gm_truong_vd**, xem **Liên kết ngữ pháp** dưới), mỗi câu là thẻ
-JP_VN của nó, theo thứ tự dòng; phải thoả ô Điều kiện như điểm, trừ suspend/bury. Bấm Build ở hộp của bộ điểm thì
-hộp của bộ câu tự mở. Build xong, thẻ trong bộ xếp đúng thứ tự: điểm theo thứ tự đã chọn, câu theo thứ tự điểm (câu
-của điểm đầu trước; Rebuild của Anki xếp lại theo ô Order của nó). Hộp Xoá bộ thẻ lọc ghi tab `Ngữ pháp`; Cập nhật
-nhóm câu để yên hai bộ này. Add-on tự lưu:
+JP_VN của nó, theo thứ tự dòng; phải thoả ô Điều kiện như điểm, trừ suspend/bury. VN / LS: thẻ VN_JP / JP_LS của
+đúng các câu đó, mới hay đã học, trừ suspend / bury; câu `EX_GM` cũng có (nạp một lần bằng `nap_gm2`: điền `1` vào
+VN_JP / JP_LS còn trống; vẫn ngoài hệ thống); câu không có thẻ loại đó thì không có; bộ trống thì không tạo. Bấm Build ở hộp của bộ đầu thì hộp các bộ sau tự mở; bộ GM_2 / EX_2 tự tạo
+cạnh bộ gốc như bộ JP_2 (thẻ JP-GM_2 / JP-VN_2 của đúng các note trong bộ gốc). Build xong, thẻ trong bộ xếp đúng
+thứ tự: điểm theo thứ tự đã chọn, câu theo thứ tự điểm (câu của điểm đầu trước); bộ đôi, VN, LS cùng thứ tự đó
+(Rebuild của Anki xếp lại theo ô Order của nó). Dòng tổng ghi vd `4 điểm ngữ pháp + 6 câu ví dụ + 12 thẻ tương ứng
+(VN_JP 6, JP_LS 6) vào 6 bộ: GM_1 4, GM_2 4, EX_1 6, EX_2 6, VN 6, LS 6`. Xoá hết bộ trong một deck cặp / `VN+LS`
+thì deck đó cũng xoá. Hộp Xoá bộ thẻ lọc ghi tab `Ngữ pháp`; Cập nhật nhóm câu để yên các bộ này. Add-on tự lưu:
 - **gm_deck** (mặc định `4. 文法`): deck chứa trong **deck_bo_loc**; `""` = thẳng trong deck_bo_loc.
 - **gm_dong**: các dòng (cấp), mỗi dòng `[khoá, câu tìm]`, mặc định N5…N1: `["N5", "\"tag:GM::N5\""]`… (tag con
   `GM::N5::N5-G001` cũng khớp).
@@ -432,14 +453,15 @@ thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ 
 đó). Deck chưa có thì Anki tự tạo; deck này phải là deck thường, không phải bộ thẻ lọc. Để trống = tạo ở ngoài cùng.
 
 Tên bộ thẻ lọc tạo ra = `<loại>_<giờ tạo>`: loại = tên ngắn các loại trong bộ (JP = JP_VN, VN = VN_JP,
-LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `JP_1`, bộ đôi của nó `JP_2`; bộ JP: `JP_1+JP_2::JP_1`, bộ đôi của nó `JP_1+JP_2::JP_2`; tab Ngữ pháp:
-`GM` điểm, `EX` câu ví dụ). Vd `JP+VN+LS_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
+LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `JP_1`, bộ đôi của nó `JP_2`; bộ JP: `JP_1+JP_2::JP_1`, bộ đôi của nó `JP_1+JP_2::JP_2`; tab Ngữ pháp: `1. GM_1+GM_2::GM_1` điểm + bộ đôi
+`1. GM_1+GM_2::GM_2`, `2. EX_1+EX_2::EX_1` câu ví dụ + bộ đôi `2. EX_1+EX_2::EX_2`, `VN+LS::VN`, `VN+LS::LS` (chưa
+có loại thẻ đôi: `GM`, `EX`)). Vd `JP+VN+LS_08:30`; tách JP_VN | VN_JP + JP_LS | JP_KJ:
 `JP_08:30`, `VN+LS_08:30`, `JP_1_08:30` + `JP_2_08:30`; mỗi loại một bộ (mặc định): `JP_08:30`,
 `VN+LS::VN_08:30`, `VN+LS::LS_08:30` (deck gom, **gom_deck**); `JP+VN_22:05` (tab Tìm, JP_VN gốc + VN_JP tương ứng, ô
 tách gộp), `JP+VN+LS_22:00` (tab Nghe, ô tách gộp). Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
 thẻ VN_JP), nên các nhóm câu của một lần tạo cùng tên. Tab Nghe: thẻ không phải thẻ từ (vd ngữ pháp) thành bộ
 `Khác_22:00`. Tạo 2 lần trong cùng một phút thì Anki thêm `+` vào tên trùng. Tạo bộ xong (cả gộp vào cặp JP_1 / JP_2
-có sẵn) thì mọi deck cha của bộ (deck chứa, `VN+LS`, `JP_1+JP_2`, deck_bo_loc…) xoè ra ở danh sách deck: Anki tạo
+có sẵn) thì mọi deck cha của bộ (deck chứa, `VN+LS`, `JP_1+JP_2`, `1. GM_1+GM_2`, deck_bo_loc…) xoè ra ở danh sách deck: Anki tạo
 deck cha mới ở trạng thái gộp.
 Tên không ghi tab tạo ra bộ: add-on ghi nhớ lúc tạo (config bộ sưu tập `admin_genz_tab_bo_loc`, đồng bộ cùng bộ sưu
 tập) cho hộp Xoá bộ thẻ lọc (cột Tab, tích sẵn bộ của tab đang mở) và Cập nhật nhóm câu. Bộ tên bản trước có nhiệm vụ

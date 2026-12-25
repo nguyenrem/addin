@@ -39,7 +39,7 @@ from aqt.utils import askUser, tooltip
 from .. import chung
 
 from .hop_thoai_chung import LOAI_KJ, TEN_KJ_1, VIEC_GM, cac_loai, deck_cha, doc_ten_bo_loc, gom_trong, ten_cac_gom
-from .hop_thoai_chung import GOM_VN
+from .hop_thoai_chung import trong_cap
 from .hop_thoai_chung import LOAI_EX, LOAI_GM, LOAI_VB, VIEC_CAU, VIEC_CHIA, ghi_tab, tab_cua, ten_chuan
 from .loai import dk_tu
 
@@ -373,7 +373,7 @@ def _cac_bo_loc(nc):
         if doc is None:
             continue
         tab = doc[1] or tabs.get(d.id, "")
-        if tab in (VIEC_GM, VIEC_CHIA, VIEC_CAU) or doc[0] in (LOAI_GM, LOAI_EX) or doc[0].split("_")[0] == LOAI_VB:
+        if tab in (VIEC_GM, VIEC_CHIA, VIEC_CAU) or doc[0].split("_")[0] in (LOAI_GM, LOAI_EX, LOAI_VB):
             continue
         la = ten_chuan(phan[-1])
         kq.append(_Bo(d.id, d.name, nhom, f"{cha_gom}::{la}" if cha_gom else la, doc[0], tab))
@@ -401,10 +401,9 @@ def _chua_cu_trong(col, tien_to, nc, bo_di=()):
 
 def _nha(nc, b):
     """Nhóm của chỗ bộ `b` đang nằm: nhóm của deck chứa; bộ ngoài cùng tên loại kanji (LOAI_KJ, vd JP_1_08:30, KJ_Mới_08:30 của
-    bản trước) thuộc nhóm kanji khi có deck chứa kanji, trừ cặp của bộ JP trong deck GOM_VN (vd
+    bản trước) thuộc nhóm kanji khi có deck chứa kanji, trừ cặp của bộ JP trong deck cặp (trong_cap, vd
     JP_1+JP_2::JP_1_08:30)."""
-    cap_vn = b.la.casefold().startswith(f"{GOM_VN}::".casefold())
-    if b.nhom is None and nc.kj and b.loai in LOAI_KJ and not cap_vn and KANJI in nc.ten:
+    if b.nhom is None and nc.kj and b.loai in LOAI_KJ and not trong_cap(b.la) and KANJI in nc.ten:
         return KANJI
     return b.nhom
 
