@@ -11,14 +11,18 @@ của Anki, cần đã đăng nhập AnkiWeb). Ngày đã build ghi ở config b
 lại hôm đó); lần đầu (chưa có): ghi hôm nay, chưa build. "Build lại ngay": hỏi rồi build luôn, kể cả hôm nay đã build.
 Nút "Build toàn bộ" (CHU_HET, thanh dưới màn hình danh sách deck): không hỏi, xoá mọi bộ add-on đã tạo (bo_loc_da_tao,
 cả tab Tìm tương ứng / Nghe: không tạo lại) rồi tạo lại cả 4 tab TAB_TU_DONG, kể cả tab đang không có bộ.
+Lúc build Anki không đứng: lệnh collection gọi từ luồng giao diện (các tab đếm / tìm thẻ) chạy ở luồng phụ, luồng giao
+diện quay vòng sự kiện tới khi xong (_bat_nen); góc dưới báo đang làm tới đâu (_bao). Cửa sổ Tạo bộ thẻ lọc mở lúc đó
+không tạo bộ được (hop_thoai_chung.tao_nhieu_bo_loc).
 Config phần tuong_ung: tu_build (bật / tắt), tu_build_sync (Sync sau khi build)."""
 
 import sys
+import threading
 
 from aqt import gui_hooks, mw
 from aqt.deckbrowser import DeckBrowserBottomBar
 from aqt.operations import CollectionOp
-from aqt.qt import QApplication, QMenu, qconnect
+from aqt.qt import QApplication, QEventLoop, QMenu, QTimer, qconnect
 from aqt.utils import askUser, tooltip
 
 from .hop_thoai_chung import VIEC_CAU, VIEC_GM, bat_tu_dong, da_nhan_tu_dong, gom_trong, tat_tu_dong
@@ -74,6 +78,64 @@ def _dong():
     for t in _DONG_HO:
         t.stop()
     _DONG_HO.clear()
+    _tat_nen()
+
+
+_LENH = ("_run_command", "_db_command")  # mọi lệnh của collection (tìm, SQL…) đi qua hai hàm này của backend
+_NEN = []  # [backend đang bọc]
+
+
+def _nen(ham):
+    """Bọc một lệnh backend: gọi từ luồng giao diện thì chạy ở luồng phụ, luồng giao diện quay vòng sự kiện (vẽ lại,
+    nhận bấm) tới khi xong, rồi trả kết quả / ném lỗi như gọi thẳng; gọi từ luồng khác (CollectionOp…): chạy thẳng."""
+    def boc(*a, **k):
+        if threading.current_thread() is not threading.main_thread():
+            return ham(*a, **k)
+        kq = {}
+
+        def chay():
+            try:
+                kq["v"] = ham(*a, **k)
+            except BaseException as e:  # noqa: BLE001  (ném lại ở luồng giao diện)
+                kq["e"] = e
+
+        t = threading.Thread(target=chay, daemon=True)
+        t.start()
+        t.join(0.03)  # lệnh ngắn: khỏi quay vòng sự kiện
+        if t.is_alive():
+            vong, dong_ho = QEventLoop(), QTimer()
+            dong_ho.timeout.connect(lambda: None if t.is_alive() else vong.quit())
+            dong_ho.start(15)
+            vong.exec()
+            dong_ho.stop()
+            t.join()
+        if "e" in kq:
+            raise kq["e"]
+        return kq.get("v")
+
+    return boc
+
+
+def _bat_nen():
+    """Từ giờ tới _tat_nen: lệnh collection gọi từ luồng giao diện chạy ở luồng phụ (_nen)."""
+    be = getattr(mw.col, "_backend", None) if mw.col is not None else None
+    if be is None or _NEN:
+        return
+    for ten in _LENH:
+        setattr(be, ten, _nen(getattr(be, ten)))
+    _NEN.append(be)
+
+
+def _tat_nen():
+    for be in _NEN:
+        for ten in _LENH:
+            vars(be).pop(ten, None)
+    _NEN.clear()
+
+
+def _bao(chu):
+    """Báo tiến độ ở góc dưới (tooltip giữ tới lần báo sau)."""
+    tooltip(chu, period=600000)
 
 
 def _ban():
@@ -130,33 +192,50 @@ def _kiem(ep=False, het=False):
         col.set_config(KHOA_NGAY, hom_nay)
         return col.decks.remove(dids + gom_trong(col, dids))  # thẻ về deck gốc; deck gom (VN+LS) trống: xoá
 
+    ten_viec = CHU_HET if het else "Tự build bộ thẻ lọc"
+
     def loi(e):
         _DANG.clear()
-        tooltip(f"{CHU_HET if het else 'Tự build bộ thẻ lọc'}: lỗi {e}", period=8000)
+        _tat_nen()
+        tooltip(f"{ten_viec}: lỗi {e}", period=8000)
 
     dau = f"{CHU_HET}: xoá {len(dids)} bộ cũ, tạo" if het else "Tự build bộ thẻ lọc ngày mới:"
-    CollectionOp(mw, xoa).success(lambda _kq: _tao(c, tabs, dau)).failure(loi).run_in_background()
+    _bao(f"{ten_viec}: đang xoá {len(dids)} bộ cũ…")
+
+    def sau_xoa(_kq):
+        try:
+            _tao(c, tabs, dau, ten_viec)
+        except Exception as e:  # noqa: BLE001  (dựng cửa sổ ẩn lỗi)
+            loi(e)
+
+    CollectionOp(mw, xoa).success(sau_xoa).failure(loi).run_in_background()
 
 
-def _tao(c, tabs, dau):
-    """Từng tab tạo lại bộ như bấm nút tạo (trong cửa sổ Tạo bộ thẻ lọc ẩn), bộ nọ xong mới tới tab sau."""
+def _tao(c, tabs, dau, ten_viec):
+    """Từng tab tạo lại bộ như bấm nút tạo (trong cửa sổ Tạo bộ thẻ lọc ẩn), bộ nọ xong mới tới tab sau; suốt lúc đó
+    lệnh collection chạy nền (_bat_nen), góc dưới báo tab đang làm."""
     from .hop_thoai import HopThoaiTimThe
 
+    _bat_nen()
+    _bao(f"{ten_viec}: đang đọc cài đặt các tab…")
     hop = HopThoaiTimThe(c, _CH["luu"])
     _DANG[:] = [hop]
-    cac = [t for t in (getattr(hop, TAB_TU_DONG[v], None) for v in tabs) if t is not None]
-    loi = []
+    cac = [(v, t) for v, t in ((v, getattr(hop, TAB_TU_DONG[v], None)) for v in tabs) if t is not None]
+    so, loi = len(cac), []
 
     def tiep():
         if not cac:
             tat_tu_dong()
+            _bao(f"{ten_viec}: đợi các việc sau Build xong…")
             _cho_ranh(lambda: _het(c, tabs, hop, loi, dau))
             return
-        tab = cac.pop(0)
+        v, tab = cac.pop(0)
+        _bao(f"{ten_viec}: tab {TAB_CUA.get(v, v)} ({so - len(cac)}/{so})…")
         bang = getattr(tab, "bang_thuong", None) or tab.bang  # bảng có nút tạo (tab_the_moi.BangChon)
-        bat_tu_dong(lambda: mw.progress.single_shot(0, tiep))
+        bat_tu_dong(lambda: mw.progress.single_shot(0, tiep), hop)
         try:
-            tab.dem()
+            if tab is not hop.tab_moi:  # tab đầu đã đếm lúc dựng cửa sổ
+                tab.dem()
             bang._tao()
         except Exception as e:  # tab lỗi: làm tab sau
             loi.append(f"{type(tab).__name__}: {e}")
@@ -180,6 +259,7 @@ def _cho_ranh(ham, lan=0, ranh=0):
 
 def _het(c, tabs, hop, loi, dau):
     _DANG.clear()
+    _tat_nen()
     hop.deleteLater()
     if mw.col is None:
         return

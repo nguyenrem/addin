@@ -544,11 +544,13 @@ def _hop_loc_dang_mo():
 _TU_DONG = {}
 
 
-def bat_tu_dong(xong):
+def bat_tu_dong(xong, cua_so=None):
     """Từ giờ tới tat_tu_dong: tạo bộ thẻ lọc không mở hộp Build của Anki (bộ tạo thẳng, tuỳ chọn như hộp để mặc
-    định), bộ không tạo được thì làm bộ sau; chuỗi bộ của tab xong thì gọi xong()."""
+    định), bộ không tạo được thì làm bộ sau; chuỗi bộ của tab xong thì gọi xong(). cua_so: cửa sổ (ẩn) đang tự build:
+    cửa sổ khác gọi tao_nhieu_bo_loc lúc này thì bị từ chối (không lẫn vào chuỗi tự build)."""
     _TU_DONG.clear()
     _TU_DONG["xong"] = xong
+    _TU_DONG["cua_so"] = cua_so
 
 
 def tat_tu_dong():
@@ -566,6 +568,10 @@ def tao_nhieu_bo_loc(cac_bo, parent=None, viec=""):
     của nhóm câu / kanji, vd "2. 漢字_語彙::JP_08:30" (nhom_cau). khi_tao(): gọi sau khi bộ đó đã tạo (vd điền thẻ kanji
     theo từ, kanji.ham_dien); None = không. viec: tab tạo (VIEC), ghi nhớ cho mỗi bộ đã tạo (ghi_tab). Tự build
     (bat_tu_dong): không mở hộp, bộ không tạo được thì làm bộ sau, hết thì gọi xong()."""
+    cua_so = _TU_DONG.get("cua_so")
+    if cua_so is not None and parent is not None and parent.window() is not cua_so:
+        tooltip("Đang tự build bộ thẻ lọc: đợi xong (góc dưới báo) rồi tạo lại.", period=6000, parent=chung.song(parent))
+        return
     if _TU_DONG:
         _TU_DONG["nhan"] = True
     if not cac_bo:

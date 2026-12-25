@@ -452,6 +452,8 @@ add-on đã tạo (như danh sách của hộp Xoá bộ thẻ lọc: mọi bộ
 các bộ này không tạo lại) rồi tạo lại cả 4 tab theo cài đặt đã lưu (cả tab đang không có bộ; tab không ra thẻ nào thì
 bỏ qua); không hỏi, không cần ô Bật; xong Sync theo ô Sync sau khi build. Thẻ về deck gốc; Edit > Undo được bước xoá.
 Đang ôn, có hộp đang mở: báo bận, không làm.
+Lúc tự build / Build toàn bộ Anki không đứng màn hình: việc tìm, đếm thẻ chạy nền, góc dưới báo đang làm tới đâu
+(xoá bộ cũ, tab 1/4…4/4, đợi Sync). Lúc đó mở cửa sổ Tạo bộ thẻ lọc bấm tạo thì bị từ chối: đợi báo xong rồi tạo lại.
 
 **deck_bo_loc**: deck chứa mọi bộ thẻ lọc add-on tạo ra (mọi tab), mặc định `Daily_JP::復習::Filter`: hộp tạo bộ
 thẻ lọc của Anki điền sẵn tên `Daily_JP::復習::Filter::<tên bộ lọc>`, chọn sẵn phần tên bộ lọc (gõ đè chỉ đổi phần
