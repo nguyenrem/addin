@@ -664,7 +664,7 @@ def bo_the_phu(tim, kj):
 
 
 def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None, viec=""):
-    """Tạo bộ thẻ lọc từ câu tìm kiếm `tim`, đặt trong deck_cha().
+    """Tạo bộ thẻ lọc từ câu tìm kiếm `tim`, đặt trong deck_cha(); tạo xong thì các deck cha xoè ra (xoe_cha).
 
     Thẻ đang nằm trong bộ thẻ lọc khác sẽ bị Anki bỏ qua, nên LUÔN đưa chúng về deck
     gốc trước (một bước Edit > Undo), rồi mới mở hộp tạo bộ thẻ lọc của Anki, điền sẵn
@@ -736,6 +736,27 @@ def mo_tao_bo_loc(tim, ten_goi_y, parent=None, tiep=None, khi_tao=None, viec="")
     op.run_in_background()
 
 
+def xoe_cha(dids):
+    """Mọi deck cha của các bộ `dids` vừa tạo (deck chứa nhóm câu / kanji, deck gom VN+LS, deck cặp JP_1+JP_2,
+    deck_bo_loc và các tầng trên) xoè ra ở danh sách deck, không gộp, để thấy ngay các bộ đó. Anki không ghi xoè / gộp
+    vào Edit > Undo. Đang ở danh sách deck: vẽ lại. Lỗi: bỏ qua (chỉ là hiển thị, không làm dừng việc tạo bộ)."""
+    from anki.decks import DeckCollapseScope
+
+    try:
+        doi = False
+        for did in {d for d in dids if d}:
+            if not mw.col.decks.name_if_exists(DeckId(did)):
+                continue
+            for p in mw.col.decks.parents(DeckId(did)):
+                if p.get("collapsed"):
+                    mw.col.decks.set_collapsed(DeckId(p["id"]), False, DeckCollapseScope.REVIEWER)
+                    doi = True
+        if doi and getattr(mw, "state", "") == "deckBrowser" and getattr(mw, "deckBrowser", None) is not None:
+            mw.deckBrowser.refresh()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _ve_cua_so(w):
     """Đưa cửa sổ chứa `w` (vd hộp Tạo bộ thẻ lọc) lên trước, nhận bàn phím: hộp Build của Anki thuộc cửa sổ chính,
     đóng hộp đó thì Windows chuyển sang cửa sổ chính."""
@@ -767,6 +788,7 @@ def _mo_hop_loc(tim, ten_goi_y, so_the, tiep=None, khi_tao=None, doi="", noi_mo=
             return
         if did:
             ghi_tab(mw.col, did, viec)
+            xoe_cha([did])  # bộ đôi cùng deck cha
         sau = (lambda: tao_bo_doi(did, xong=sau_xep, kieu=doi)) if doi and did else sau_xep
         if did and c.get("kj_xep_net", True):
             from .so_net import xep_bo
@@ -1082,6 +1104,7 @@ def gop_bo_kj(tim, cu1, cu2, parent=None, tiep=None, khi_tao=None):
             het()
 
     def xong(_):
+        xoe_cha([kq["did1"], kq["did2"]])
         c = chung.cau_hinh("tuong_ung")
         if c.get("kj_xep_net", True):
             from .so_net import xep_bo

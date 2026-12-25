@@ -438,7 +438,9 @@ LS = JP_LS, nối bằng `+`; bộ thẻ kanji: `JP_1`, bộ đôi của nó `JP
 `VN+LS::VN_08:30`, `VN+LS::LS_08:30` (deck gom, **gom_deck**); `JP+VN_22:05` (tab Tìm, JP_VN gốc + VN_JP tương ứng, ô
 tách gộp), `JP+VN+LS_22:00` (tab Nghe, ô tách gộp). Bộ tách theo ô tách ghi các loại của phần tách (vd `VN+LS` cả khi bộ chỉ có
 thẻ VN_JP), nên các nhóm câu của một lần tạo cùng tên. Tab Nghe: thẻ không phải thẻ từ (vd ngữ pháp) thành bộ
-`Khác_22:00`. Tạo 2 lần trong cùng một phút thì Anki thêm `+` vào tên trùng.
+`Khác_22:00`. Tạo 2 lần trong cùng một phút thì Anki thêm `+` vào tên trùng. Tạo bộ xong (cả gộp vào cặp JP_1 / JP_2
+có sẵn) thì mọi deck cha của bộ (deck chứa, `VN+LS`, `JP_1+JP_2`, deck_bo_loc…) xoè ra ở danh sách deck: Anki tạo
+deck cha mới ở trạng thái gộp.
 Tên không ghi tab tạo ra bộ: add-on ghi nhớ lúc tạo (config bộ sưu tập `admin_genz_tab_bo_loc`, đồng bộ cùng bộ sưu
 tập) cho hộp Xoá bộ thẻ lọc (cột Tab, tích sẵn bộ của tab đang mở) và Cập nhật nhóm câu. Bộ tên bản trước có nhiệm vụ
 (`JP_Mới_08:30`, `JP-KJ_1_Câu_08:30`, `EX_GM_08:30`) vẫn được nhận: tab đọc từ tên.
