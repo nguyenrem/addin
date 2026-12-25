@@ -9,11 +9,14 @@ như bấm nút tạo với cài đặt đã lưu, không mở hộp Build của
 vd JP_00:00. Bộ của tab Tìm tương ứng / Nghe (theo lần ôn), bộ tự làm: để yên. Xong, hết việc nền thì Sync (lệnh Sync
 của Anki, cần đã đăng nhập AnkiWeb). Ngày đã build ghi ở config bộ sưu tập KHOA_NGAY (đồng bộ: máy khác không build
 lại hôm đó); lần đầu (chưa có): ghi hôm nay, chưa build. "Build lại ngay": hỏi rồi build luôn, kể cả hôm nay đã build.
+Nút "Build toàn bộ" (CHU_HET, thanh dưới màn hình danh sách deck): không hỏi, xoá mọi bộ add-on đã tạo (bo_loc_da_tao,
+cả tab Tìm tương ứng / Nghe: không tạo lại) rồi tạo lại cả 4 tab TAB_TU_DONG, kể cả tab đang không có bộ.
 Config phần tuong_ung: tu_build (bật / tắt), tu_build_sync (Sync sau khi build)."""
 
 import sys
 
 from aqt import gui_hooks, mw
+from aqt.deckbrowser import DeckBrowserBottomBar
 from aqt.operations import CollectionOp
 from aqt.qt import QApplication, QMenu, qconnect
 from aqt.utils import askUser, tooltip
@@ -29,6 +32,10 @@ _GIAY = 60  # kiểm tra sang ngày mỗi _GIAY giây
 _DONG_HO = []  # [QTimer]
 _DANG = []  # đang build: [cửa sổ Tạo bộ thẻ lọc ẩn] (hoặc [True] lúc xoá bộ cũ)
 _CH = {}  # "doc": hàm đọc config tuong_ung, "luu": hàm lưu
+CHU_HET = "Build toàn bộ"  # nút ở thanh dưới màn hình danh sách deck
+LENH_HET = "admin_genz:build_het"  # pycmd của nút
+GOI_Y_HET = ("Xoá mọi bộ thẻ lọc add-on đã tạo (thẻ về deck gốc), rồi tạo lại các tab Tạo thẻ mới, Câu, Ngữ pháp, "
+             "Chia thể theo cài đặt đã lưu")
 
 
 def cai(doc, luu):
@@ -36,6 +43,25 @@ def cai(doc, luu):
     _CH.update(doc=doc, luu=luu)
     gui_hooks.profile_did_open.append(_mo)
     gui_hooks.profile_will_close.append(_dong)
+    gui_hooks.webview_will_set_content.append(_ve_nut)
+    gui_hooks.webview_did_receive_js_message.append(_bam_nut)
+
+
+def _ve_nut(web_content, context):
+    """Thêm nút CHU_HET cuối thanh dưới màn hình danh sách deck (sau Create Deck / Import File)."""
+    if not isinstance(context, DeckBrowserBottomBar):
+        return
+    nut = f"<button title='{GOI_Y_HET}' onclick='pycmd(\"{LENH_HET}\");'>{CHU_HET}</button>"
+    body = web_content.body
+    i = body.rfind("</td>")
+    web_content.body = body[:i] + nut + body[i:] if i >= 0 else body + nut
+
+
+def _bam_nut(handled, message, context):
+    if message != LENH_HET or not isinstance(context, DeckBrowserBottomBar):
+        return handled
+    _kiem(het=True)
+    return True, None
 
 
 def _mo():
@@ -60,17 +86,22 @@ def _ban():
     )
 
 
-def _cac_tab():
-    """Các tab (TAB_TU_DONG) đang có bộ thẻ lọc, theo thứ tự tạo; [(did bộ cũ)] của các tab đó."""
+def _cac_tab(het=False):
+    """(các tab TAB_TU_DONG sẽ tạo lại, theo thứ tự tạo; [did bộ sẽ xoá]): tab đang có bộ thẻ lọc và bộ của các tab đó;
+    het (Build toàn bộ): cả 4 tab, mọi bộ add-on đã tạo (bo_loc_da_tao, cả tab Tìm tương ứng / Nghe)."""
     bo = bo_loc_da_tao()
+    if het:
+        return list(TAB_TU_DONG), [x[0] for x in bo]
     tabs = [v for v in TAB_TU_DONG if any(x[3] == v for x in bo)]
     return tabs, [x[0] for x in bo if x[3] in tabs]
 
 
-def _kiem(ep=False):
-    """Sang ngày mới (KHOA_NGAY khác hôm nay) thì build; ep: build luôn (Build lại ngay)."""
+def _kiem(ep=False, het=False):
+    """Sang ngày mới (KHOA_NGAY khác hôm nay) thì build; ep: build luôn (Build lại ngay); het: build luôn kiểu Build
+    toàn bộ (_cac_tab)."""
     if mw.col is None or not _CH:
         return
+    ep = ep or het
     c = _CH["doc"]()
     if not ep and not c.get("tu_build", True):
         return
@@ -85,7 +116,7 @@ def _kiem(ep=False):
         if ep:
             tooltip("Đang bận (đang ôn, có hộp đang mở hoặc việc đang chạy): thử lại sau.")
         return
-    tabs, dids = _cac_tab()
+    tabs, dids = _cac_tab(het)
     if not tabs:
         mw.col.set_config(KHOA_NGAY, hom_nay)
         if ep:
@@ -101,12 +132,13 @@ def _kiem(ep=False):
 
     def loi(e):
         _DANG.clear()
-        tooltip(f"Tự build bộ thẻ lọc: lỗi {e}", period=8000)
+        tooltip(f"{CHU_HET if het else 'Tự build bộ thẻ lọc'}: lỗi {e}", period=8000)
 
-    CollectionOp(mw, xoa).success(lambda _kq: _tao(c, tabs)).failure(loi).run_in_background()
+    dau = f"{CHU_HET}: xoá {len(dids)} bộ cũ, tạo" if het else "Tự build bộ thẻ lọc ngày mới:"
+    CollectionOp(mw, xoa).success(lambda _kq: _tao(c, tabs, dau)).failure(loi).run_in_background()
 
 
-def _tao(c, tabs):
+def _tao(c, tabs, dau):
     """Từng tab tạo lại bộ như bấm nút tạo (trong cửa sổ Tạo bộ thẻ lọc ẩn), bộ nọ xong mới tới tab sau."""
     from .hop_thoai import HopThoaiTimThe
 
@@ -118,7 +150,7 @@ def _tao(c, tabs):
     def tiep():
         if not cac:
             tat_tu_dong()
-            _cho_ranh(lambda: _het(c, tabs, hop, loi))
+            _cho_ranh(lambda: _het(c, tabs, hop, loi, dau))
             return
         tab = cac.pop(0)
         bang = getattr(tab, "bang_thuong", None) or tab.bang  # bảng có nút tạo (tab_the_moi.BangChon)
@@ -146,13 +178,13 @@ def _cho_ranh(ham, lan=0, ranh=0):
         mw.progress.single_shot(1000, lambda: _cho_ranh(ham, lan + 1, ranh), False)
 
 
-def _het(c, tabs, hop, loi):
+def _het(c, tabs, hop, loi, dau):
     _DANG.clear()
     hop.deleteLater()
     if mw.col is None:
         return
     so = sum(1 for x in bo_loc_da_tao() if x[3] in tabs)
-    chu = f"Tự build bộ thẻ lọc ngày mới: {so} bộ ({', '.join(TAB_CUA.get(v, v) for v in tabs)})."
+    chu = f"{dau} {so} bộ ({', '.join(TAB_CUA.get(v, v) for v in tabs)})."
     if loi:
         chu += "<br>Lỗi: " + "; ".join(loi)
     tooltip(chu, period=8000)
