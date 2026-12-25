@@ -26,14 +26,13 @@ from anki.utils import ids2str
 
 from .hop_thoai_chung import chu_thuan
 from .kanji import addon_the_kanji
-from .loai import dk_tu, thoat
+from .loai import dk_tu, tag_vd, thoat
 
 LOP = "gm-vd"  # lớp khối add-on ghi trong Note_ của note ngữ pháp
 TEN_HOAN_TAC = "Liên kết ngữ pháp"
 TEN_GHEP = "Ghép câu ví dụ ngữ pháp theo tag"
 KIEU_NOTE = "Japanese_GM"  # mặc định gm_kieu_note
 TRUONG_VD = "Note_"  # mặc định gm_truong_vd
-TAG_VD = "EX_GM"  # mặc định gm_tag_vd
 TRUONG_TAG = "Tag"  # mặc định gm_truong_tag
 TRUONG_NGHIA = "Mean_VI"  # nghĩa của điểm ngữ pháp: hiện trong hộp liên kết
 _RE_MO = re.compile(r'<div class="' + LOP + r'"[^>]*>', re.IGNORECASE)
@@ -335,11 +334,6 @@ def doc_diem(col, c):
 class Cau(NamedTuple):
     nids: tuple  # các note của câu (một note từ)
     chu: str  # trường từ (truong_tu) của note đầu, chữ thuần
-
-
-def tag_vd(c):
-    """Tag của câu ví dụ ngữ pháp nhập sẵn (gm_tag_vd, mặc định EX_GM); "" = không dùng."""
-    return str(c.get("gm_tag_vd", TAG_VD) or "").strip()
 
 
 def dk_cau(c, col=None):

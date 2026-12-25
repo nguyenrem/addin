@@ -1,17 +1,23 @@
 """Tab "Ngữ pháp" của cửa sổ Tạo bộ thẻ lọc: các điểm ngữ pháp (note gm_kieu_note, mặc định Japanese_GM) thành một
-bộ thẻ lọc, câu ví dụ của chính các điểm đó thành một bộ riêng; cả hai trong deck chứa gm_deck (mặc định 4. 文法, số:
-thứ tự trong deck_bo_loc, xem nhom_cau) của deck_bo_loc, vd …::Filter::4. 文法::GM_08:30 và …::Filter::4. 文法::EX_08:30.
+bộ thẻ lọc, câu ví dụ của chính các điểm đó thành các bộ riêng; tất cả trong deck chứa gm_deck (mặc định 4. 文法, số:
+thứ tự trong deck_bo_loc, xem nhom_cau) của deck_bo_loc, vd …::Filter::4. 文法::GM_08:30.
 
 - Bảng (tab_the_moi.BangChon, một cột GM): mỗi dòng một cấp (gm_dong, mặc định N5…N1: tag GM::N5…), ô số Lấy, ô tích
   lấy hết; ô Điều kiện (gm_dieu_kien, mặc định thẻ mới), "Chọn điểm nào trước" (gm_thu_tu) như tab Tạo thẻ mới.
 - Ví dụ của một điểm: các câu đã liên kết (khối gm-vd trong gm_truong_vd, ngu_phap.doc_lien_ket) theo thứ tự dòng, mỗi
   câu là thẻ JP_VN của nó (loại thẻ tên tag_jp_vn; câu EX_GM chỉ có thẻ này; kiểu note không có loại đó: thẻ đầu),
-  cũng phải thoả ô Điều kiện lúc đếm như điểm, trừ suspend / bury. Ô "Ví dụ" (gm_so_vd): tổng số câu, lấy vòng tròn (mỗi điểm một câu theo thứ tự điểm, rồi vòng sau)
-  để điểm nào cũng có ví dụ; 0 = mọi câu. Câu chung của nhiều điểm chỉ lấy một lần.
-- Tên bộ: GM_08:30 (điểm), EX_08:30 (ví dụ); tab ghi nhớ VIEC_GM (hop_thoai_chung.ghi_tab): hộp Xoá bộ thẻ lọc tích
-  sẵn các bộ của tab này; Cập nhật nhóm câu để yên (câu ví dụ là thẻ từ nhưng không chia nhóm câu).
-- Build xong: thẻ trong bộ xếp đúng thứ tự (đổi chỗ due như so_net): điểm theo thứ tự đã chọn; ví dụ theo thứ tự
-  điểm, câu của điểm đầu trước. Rebuild của Anki xếp lại theo ô Order của nó."""
+  cũng phải thoả ô Điều kiện lúc đếm như điểm, trừ suspend / bury. Ô "Ví dụ" (gm_so_vd): tổng số câu, lấy vòng tròn
+  (mỗi điểm một câu theo thứ tự điểm, rồi vòng sau) để điểm nào cũng có ví dụ; 0 = mọi câu. Câu chung của nhiều điểm
+  chỉ lấy một lần.
+- Tên bộ: điểm GM_08:30, câu ví dụ EX_08:30; đã có loại thẻ đôi thì vào cặp như bộ JP (hop_thoai_chung.CAP, đánh số
+  để điểm đứng trước): 1. GM_1+GM_2::GM_1_08:30 (thẻ JP-GM_1), Build xong tự thêm bộ đôi 1. GM_1+GM_2::GM_2_08:30
+  (thẻ JP-GM_2: chiều ngược, mặt trước là nghĩa); 2. EX_1+EX_2::EX_1_08:30, bộ đôi 2. EX_1+EX_2::EX_2_08:30 (thẻ
+  JP-VN_2 của cùng các câu); thẻ tương ứng của câu (loai_kem: VN_JP, JP_LS cùng note, mới hay đã học, trừ suspend /
+  bury) mỗi loại một bộ, trong deck gom như tab Tạo thẻ mới (ten_kem): VN+LS::VN_08:30, VN+LS::LS_08:30. Tab ghi nhớ
+  VIEC_GM (hop_thoai_chung.ghi_tab): hộp Xoá bộ thẻ lọc tích sẵn các bộ của tab này; Cập nhật nhóm câu để yên (câu ví
+  dụ là thẻ từ nhưng không chia nhóm câu).
+- Build xong: thẻ trong bộ xếp đúng thứ tự (đổi chỗ due như so_net): điểm theo thứ tự đã chọn; ví dụ (cả bộ đôi, bộ
+  tương ứng) theo thứ tự điểm, câu của điểm đầu trước. Rebuild của Anki xếp lại theo ô Order của nó."""
 
 import html
 
@@ -20,14 +26,15 @@ from aqt import mw
 from aqt.operations import CollectionOp
 from aqt.qt import QComboBox, QHBoxLayout, QLabel, QLineEdit, QSpinBox, QVBoxLayout, QWidget, qconnect
 
-from .hop_thoai_chung import VIEC_GM, ChonDieuKien, tao_nhieu_bo_loc, ten_bo_loc
+from .hop_thoai_chung import GM_2, THE_DOI, VIEC_GM, ChonDieuKien, cac_loai, deck_gom, kieu_cap, nhan_bo, so_the_doi
+from .hop_thoai_chung import tao_nhieu_bo_loc, ten_bo_doi, ten_bo_loc, ten_cap, ten_gom, ten_loai, the_doi
 from .loai import thoat
 from .ngu_phap import KIEU_NOTE, TRUONG_VD, doc_lien_ket, doc_truong
 from .so_net import co_vi_tri, ghi_vi_tri
 from .tab_the_moi import DIEU_KIEN_SAN, THU_TU, BangChon, _browser, _nut, xep_the
 
-LOAI_GM = "GM"  # cột của bảng, loại trong tên bộ điểm: GM_08:30
-LOAI_VD = "EX"  # loại trong tên bộ ví dụ: EX_08:30
+LOAI_GM = "GM"  # cột của bảng, loại trong tên bộ điểm: GM_08:30 (cặp: 1. GM_1+GM_2::GM_1_08:30)
+LOAI_VD = "EX"  # loại trong tên bộ ví dụ: EX_08:30 (cặp: 2. EX_1+EX_2::EX_1_08:30)
 DECK_MAC_DINH = "4. 文法"  # gm_deck mặc định
 TEN_HOAN_TAC = "Xếp thẻ ngữ pháp theo thứ tự chọn"
 
@@ -38,26 +45,33 @@ def deck_chua(c):
 
 
 def tim_diem(c, tim_dong, dk=""):
-    """Câu tìm thẻ điểm ngữ pháp của một dòng (câu tìm của dòng, vd "tag:GM::N5"), thoả `dk`, trừ suspend / bury."""
+    """Câu tìm thẻ điểm ngữ pháp của một dòng (câu tìm của dòng, vd "tag:GM::N5"), thoả `dk`, trừ suspend / bury
+    và thẻ JP-GM_2 (thẻ đôi: điểm chỉ tính theo thẻ JP-GM_1)."""
     kieu = c.get("gm_kieu_note") or KIEU_NOTE
     return (
-        (f"({tim_dong}) " if tim_dong.strip() else "") + f'"note:{thoat(kieu)}" -is:suspended -is:buried'
-        + (f" ({dk})" if dk else "")
+        (f"({tim_dong}) " if tim_dong.strip() else "")
+        + f'"note:{thoat(kieu)}" -"card:{thoat(GM_2)}" -is:suspended -is:buried' + (f" ({dk})" if dk else "")
     )
+
+
+def _the_note(col, nids, them=""):
+    """[(cid, nid, ord, tên loại thẻ)] mọi thẻ của các note `nids` (them: điều kiện SQL thêm trên c, vd c.queue >= 0)."""
+    ten = {}
+    for mid in {m for (m,) in col.db.all(f"select distinct mid from notes where id in {ids2str(nids)}")}:
+        k = col.models.get(mid)
+        ten[mid] = {t["ord"]: t["name"] for t in k["tmpls"]} if k else {}
+    return [(cid, nid, o, ten[mid].get(o)) for cid, nid, o, mid in col.db.all(
+        "select c.id, c.nid, c.ord, n.mid from cards c join notes n on n.id = c.nid"
+        f" where c.nid in {ids2str(nids)}" + (f" and {them}" if them else ""))]
 
 
 def the_cau(col, c, nids):
     """{nid: cid} thẻ đại diện của mỗi note câu: thẻ loại tên tag_jp_vn (JP_VN); kiểu note không có loại đó: thẻ đầu."""
     if not nids:
         return {}
-    loai, ten, tot = c.get("tag_jp_vn") or "JP_VN", {}, {}
-    for cid, nid, o, mid in col.db.all(
-        f"select c.id, c.nid, c.ord, n.mid from cards c join notes n on n.id = c.nid where c.nid in {ids2str(nids)}"
-    ):
-        if mid not in ten:
-            k = col.models.get(mid)
-            ten[mid] = {t["ord"]: t["name"] for t in k["tmpls"]} if k else {}
-        khoa = (ten[mid].get(o) != loai, o, cid)
+    loai, tot = c.get("tag_jp_vn") or "JP_VN", {}
+    for cid, nid, o, ten in _the_note(col, nids):
+        khoa = (ten != loai, o, cid)
         if nid not in tot or khoa < tot[nid]:
             tot[nid] = khoa
     return {nid: k[2] for nid, k in tot.items()}
@@ -109,13 +123,18 @@ def chon_vd(ds, n=0):
 
 
 def vi_tri_moi(col, cids):
-    """[(cid, due mới)] để các thẻ `cids` đang trong bộ thẻ lọc ra đúng thứ tự cids: chia lại các vị trí (due) đang có
-    giữa các thẻ có vị trí (so_net.co_vi_tri), chỉ thẻ đổi chỗ."""
-    thu = {cid: i for i, cid in enumerate(cids)}
-    the = col.db.all(f"select id, type, queue, due from cards where odid != 0 and id in {ids2str(cids)}")
-    co = [t for t in the if co_vi_tri(t[1], t[2])]
-    vi_tri = sorted(t[3] for t in co)
-    return [(t[0], vt) for t, vt in zip(sorted(co, key=lambda t: thu[t[0]]), vi_tri) if t[3] != vt]
+    """[(cid, due mới)] để các thẻ `cids` đang trong bộ thẻ lọc ra đúng thứ tự cids trong từng bộ (cids có thể gồm thẻ
+    của nhiều bộ, vd GM_1 + bộ đôi GM_2): mỗi bộ chia lại các vị trí (due) đang có giữa các thẻ có vị trí của nó
+    (so_net.co_vi_tri), chỉ thẻ đổi chỗ."""
+    thu, bo = {cid: i for i, cid in enumerate(cids)}, {}
+    for t in col.db.all(f"select id, type, queue, due, did from cards where odid != 0 and id in {ids2str(cids)}"):
+        if co_vi_tri(t[1], t[2]):
+            bo.setdefault(t[4], []).append(t)
+    kq = []
+    for co in bo.values():
+        vi_tri = sorted(t[3] for t in co)
+        kq += [(t[0], vt) for t, vt in zip(sorted(co, key=lambda t: thu[t[0]]), vi_tri) if t[3] != vt]
+    return kq
 
 
 def ham_xep(cids):
@@ -132,6 +151,29 @@ def ham_xep(cids):
     return chay
 
 
+def loai_kem(c):
+    """Các loại kèm câu ví dụ, mỗi loại một bộ: VN_JP, JP_LS (tag_vn_jp, tag_jp_ls)."""
+    return list(dict.fromkeys(l for l in (c.get("tag_vn_jp") or "VN_JP", c.get("tag_jp_ls") or "JP_LS") if l))
+
+
+def kem_vd(c, cids):
+    """{loại kèm (loai_kem): [cid]} thẻ tương ứng của các thẻ ví dụ `cids`: thẻ loại thẻ tên đó cùng note (theo tên như
+    the_cau: câu EX_GM ngoài hệ thống cũng có), mới hay đã học, trừ suspend / bury, theo thứ tự cids."""
+    kem = loai_kem(c)
+    nid_cua = dict(mw.col.db.all(f"select id, nid from cards where id in {ids2str(cids)}")) if cids else {}
+    theo = {(nid, ten): cid for cid, nid, _, ten in _the_note(mw.col, set(nid_cua.values()), "c.queue >= 0")
+            if ten in kem} if nid_cua else {}
+    return {l: list(dict.fromkeys(k for k in (theo.get((nid_cua.get(x), l)) for x in cids) if k and k not in nid_cua))
+            for l in kem}
+
+
+def ten_kem(c, l):
+    """Loại trong tên bộ của loại kèm `l` (ten_loai), kèm deck gom ở đầu khi gom_deck gom các loại kèm (deck_gom, như
+    tab Tạo thẻ mới tách mỗi loại một bộ), vd "VN+LS::VN"."""
+    cac = cac_loai(c)
+    return ten_gom(deck_gom([[x] for x in loai_kem(c)], cac), [l], ten_loai([l], cac))
+
+
 class BangNguPhap(BangChon):
     """Bảng điểm ngữ pháp (BangChon một cột GM) kèm câu ví dụ: dòng tổng, nút tạo, Xem trong Browser tính cả bộ ví
     dụ. so_vd() -> tổng số câu ví dụ (0 = mọi câu); dk() -> điều kiện lúc đếm (thẻ ví dụ cũng phải thoả)."""
@@ -139,12 +181,14 @@ class BangNguPhap(BangChon):
     def __init__(self, c, so_vd, dk, **kw):
         self.c, self.so_vd, self.dk = c, so_vd, dk
         self.vd_cua = {}  # cid thẻ điểm -> [cid thẻ ví dụ] (vi_du_cua), đọc mỗi lần đếm
+        self._kem_nho = {}  # (cid ví dụ…) -> kem_vd của lần chọn gần nhất, đọc lại mỗi lần đếm
         super().__init__(**kw)
         self.bang.horizontalHeaderItem(0).setText("Cấp")
 
     def dat(self, cids):
         tat_ca = list(dict.fromkeys(cid for ds in cids.values() for cid in ds))
         self.vd_cua = vi_du_cua(mw.col, self.c, tat_ca, self.dk()) if tat_ca else {}
+        self._kem_nho = {}
         super().dat(cids)
 
     def _lay(self):
@@ -153,11 +197,24 @@ class BangNguPhap(BangChon):
         diem = [cid for _, ds in chon for cid in ds]
         return chon, diem, chon_vd([self.vd_cua.get(cid, []) for cid in diem], self.so_vd())
 
+    def _cac_bo(self):
+        """(chon, [cid điểm], [[cid ví dụ]] như _lay, {loại kèm: [cid]} (kem_vd), [(loại trong tên bộ, chưa có giờ;
+        [cid] theo thứ tự)] các bộ sẽ tạo): GM (điểm, luôn có; có JP-GM_2: cặp GM_1+GM_2), EX (câu ví dụ; có JP-VN_2:
+        cặp EX_1+EX_2; Build xong tự thêm bộ đôi), mỗi loại kèm một bộ (ten_kem, vd VN+LS::VN); bỏ bộ câu không có
+        thẻ."""
+        chon, diem, vd = self._lay()
+        cac_vd = [cid for ds in vd for cid in ds]
+        if tuple(cac_vd) not in self._kem_nho:
+            self._kem_nho = {tuple(cac_vd): kem_vd(self.c, cac_vd)}
+        kem = self._kem_nho[tuple(cac_vd)]
+        cau = [(LOAI_VD, cac_vd)] + [(ten_kem(self.c, l), kem.get(l, [])) for l in loai_kem(self.c)]
+        return chon, diem, vd, kem, [(LOAI_GM, diem)] + [(t, ds) for t, ds in cau if ds]
+
     def _cap_nhat_tong(self, *_):
         if not self.cids:
             return super()._cap_nhat_tong()
         self._hien_dau_cot()
-        chon, diem, vd = self._lay()
+        chon, diem, vd, kem, cac_bo = self._cac_bo()
         phan = []
         for tag, ds in chon:
             o, het = self.o_so[tag], self.o_het[tag].isChecked()
@@ -180,21 +237,38 @@ class BangNguPhap(BangChon):
         if thieu_vd and diem:
             ghi.append(f"điểm có ví dụ: {len(diem) - thieu_vd}/{len(diem)}")
         ghi = f" ({', '.join(ghi)})" if ghi else ""
-        bo = f"<b>GM {len(diem)}</b>" + (f", <b>{LOAI_VD} {so_vd}</b>" if so_vd else "")
+        bo = []  # số thẻ từng bộ, bộ có bộ đôi thì bộ đôi ngay sau, vd "GM_1 9, GM_2 9, EX_1 15, EX_2 15, VN 15, LS 14"
+        for loai, ds in cac_bo:
+            bo.append(f"{nhan_bo(loai)} {len(ds)}")
+            k = kieu_cap(loai)
+            n2 = so_the_doi(ds, k) if k else 0
+            if n2:
+                bo.append(f"{ten_bo_doi(loai, k).rsplit('::', 1)[-1]} {n2}")
+        so_kem, lk = sum(map(len, kem.values())), loai_kem(self.c)
+        chu_kem = (f" + <b>{so_kem} thẻ tương ứng</b> ("
+                   + ", ".join(f"{html.escape(l)} {len(kem.get(l, []))}" for l in lk) + ")") if so_kem else ""
         self.tong.setText(
-            f"Sẽ lấy <b>{len(diem)} điểm ngữ pháp</b> + <b>{so_vd} câu ví dụ</b>{ghi} vào {1 + bool(so_vd)} bộ: {bo}"
-            f" — {'; '.join(phan) or 'chưa chọn số lượng'}"
+            f"Sẽ lấy <b>{len(diem)} điểm ngữ pháp</b> + <b>{so_vd} câu ví dụ</b>{ghi}{chu_kem} vào {len(bo)} bộ: "
+            + ", ".join(f"<b>{html.escape(x)}</b>" for x in bo) + f" — {'; '.join(phan) or 'chưa chọn số lượng'}"
+        )
+        cap = "".join(  # vd "1. GM_1+GM_2: GM_1 (thẻ JP-GM_1) + GM_2 (thẻ JP-GM_2)"
+            f"\n{ten_cap(l).split('::')[0]}: {nhan_bo(l)} (thẻ {THE_DOI[k][0]}) + "
+            f"{ten_bo_doi(l, k).rsplit('::', 1)[-1]} (thẻ {THE_DOI[k][1]} của cùng các note, tự tạo khi Build, cùng"
+            " thứ tự)"
+            for l, k in ((l, kieu_cap(l)) for l in (LOAI_GM, LOAI_VD)) if k
         )
         self.tong.setToolTip(
             "Câu ví dụ: thẻ JP_VN của các câu đã liên kết với điểm (Note_ của điểm ngữ pháp), thoả ô Điều kiện lúc "
             "đếm, trừ suspend/bury; lấy vòng tròn, mỗi điểm một câu, cho đủ số ở ô Ví dụ (0 = mọi câu).\n"
-            "Điểm có ví dụ: số điểm lấy được ít nhất một câu."
+            f"Điểm có ví dụ: số điểm lấy được ít nhất một câu.{cap}\n"
+            f"Thẻ tương ứng: thẻ {' / '.join(lk)} cùng note với câu ví dụ, mới hay đã học, trừ suspend/bury; mỗi loại"
+            f" một bộ ({', '.join(nhan_bo(ten_kem(self.c, l)) for l in lk)}), cùng thứ tự câu."
         )
-        self.nut_tao.setText("Tạo 2 bộ thẻ lọc…" if so_vd else "Tạo bộ thẻ lọc…")
+        self.nut_tao.setText(f"Tạo {len(bo)} bộ thẻ lọc…" if len(bo) > 1 else "Tạo bộ thẻ lọc…")
         self.nut_tao.setEnabled(bool(diem))
 
     def _tao(self):
-        _, diem, vd = self._lay()
+        _, diem, _, _, bo = self._cac_bo()
         if not diem:
             return
         self.luu()
@@ -203,16 +277,16 @@ class BangNguPhap(BangChon):
         def ten(loai):
             return f"{cha}::{ten_bo_loc(loai)}" if cha else ten_bo_loc(loai)
 
-        cac_vd = [cid for ds in vd for cid in ds]
-        cac_bo = [(f"cid:{','.join(map(str, diem))}", ten(LOAI_GM), ham_xep(diem))]
-        if cac_vd:
-            cac_bo.append((f"cid:{','.join(map(str, cac_vd))}", ten(LOAI_VD), ham_xep(cac_vd)))
+        def xep(loai, ds):  # bộ thuộc cặp (GM_1, EX_1): bộ đôi đã tạo xong khi khi_tao chạy, xếp luôn thẻ đôi
+            k = kieu_cap(loai)
+            return ham_xep(ds + the_doi(ds, k) if k else ds)
+
+        cac_bo = [(f"cid:{','.join(map(str, ds))}", ten(loai), xep(loai, ds)) for loai, ds in bo]
         tao_nhieu_bo_loc(self._kem_kj(cac_bo), parent=self.window(), viec=VIEC_GM)
 
     def _xem(self):
-        """Mở trong Browser mọi thẻ sẽ vào hai bộ: điểm, rồi câu ví dụ."""
-        _, diem, vd = self._lay()
-        cids = diem + [cid for ds in vd for cid in ds]
+        """Mở trong Browser mọi thẻ sẽ vào các bộ: điểm, câu ví dụ, thẻ tương ứng của câu."""
+        cids = [cid for _, ds in self._cac_bo()[4] for cid in ds]
         if cids:
             _browser(f"cid:{','.join(map(str, cids))}")
 
