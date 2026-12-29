@@ -3,7 +3,8 @@
 - Thanh menu chính: menu "Admin_GenZ" (trước Help) gồm các menu con NHOM, cuối cùng "Cài đặt…" (Config của add-on).
   Mỗi phần thêm mục bằng them_menu(nhóm, chữ, hàm, thứ tự, phím tắt); trong một nhóm xếp theo thứ tự.
 - Browser: menu "Admin_GenZ" trên thanh menu (trước Help) và menu con "Admin_GenZ" khi chuột phải, cùng các mục
-  them_browser(chữ, hàm(browser), thứ tự, phím tắt); hai nhóm (tạo thẻ / ôn tập) ngăn bằng một vạch."""
+  them_browser(chữ, hàm(browser), thứ tự, phím tắt); hai nhóm (tạo thẻ / ôn tập) ngăn bằng một vạch.
+  them_nut_browser(chữ, hàm(browser)): nút bấm thẳng trên thanh menu. voi_note_da_chon: lấy các note đang chọn."""
 
 from aqt import gui_hooks, mw
 from aqt.qt import QAction, QKeySequence, QMenu, QWidget, qconnect
@@ -55,6 +56,31 @@ def them_browser(chu, ham, thu_tu=50, phim_tat=None, nhom="tao_the"):
     hàm trả chuỗi / list (đọc config lúc mở Browser); "" = không có."""
     _BROWSER.append((nhom, thu_tu, chu, ham, phim_tat))
     _BROWSER.sort(key=lambda x: ([k for k, _ in NHOM].index(x[0]), x[1]))
+
+
+def them_nut_browser(chu, ham):
+    """Nút `chu` bấm thẳng trên thanh menu của Browser (trước Help, sau các nút thêm trước đó): ham(browser)."""
+    def dung(browser):
+        nut = QAction(chu, browser)
+        qconnect(nut.triggered, lambda: ham(browser))
+        tro_giup = getattr(browser.form, "menu_Help", None)
+        browser.form.menubar.insertAction(tro_giup.menuAction() if tro_giup is not None else None, nut)
+
+    gui_hooks.browser_menus_did_init.append(dung)
+
+
+def voi_note_da_chon(browser, ham):
+    """ham([nid]) với các note đang chọn trong Browser, sau khi lưu ô đang sửa của trình sửa; chưa chọn note nào thì
+    nhắc."""
+    nids = list(browser.selected_notes())
+    if not nids:
+        tooltip("Chưa chọn note nào (Ctrl+A: chọn hết).", parent=browser)
+        return
+    editor = getattr(browser, "editor", None)
+    if editor is not None and editor.note is not None:
+        editor.call_after_note_saved(lambda: ham(nids))
+    else:
+        ham(nids)
 
 
 def cac_phim(phim_tat):

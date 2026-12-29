@@ -14,8 +14,8 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 - Cài đặt… (hộp này)
 
 Ngay sau menu: nút **Ghi âm** (add-on Trình sửa âm thanh nhanh: ghi đè âm thanh của thẻ đang ôn, Ctrl+R) và **Luyện nói** (nghe âm mẫu của thẻ, nói theo, chấm ngữ điệu + nhịp trên máy, Y). **Browser**: menu Admin_GenZ (cũng ở chuột phải > Admin_GenZ): Sinh thẻ cho
-note đã chọn · Phân loại tag note đã chọn · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
-pháp... | Mở âm thanh thẻ đã chọn bằng Audacity · … theo trường…; nút Sinh thẻ trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
+note đã chọn · Phân loại tag note đã chọn · Sửa dấu cách furigana note đã chọn · Làm trống trường của note đã chọn... · Điền thẻ bằng Claude... · Tạo audio... · GIF nét chữ... | Tạo bộ JP_KJ từ note đã chọn · Liên kết ngữ
+pháp... | Mở âm thanh thẻ đã chọn bằng Audacity · … theo trường…; nút Sinh thẻ, Sửa furigana, Làm trống trường trên thanh menu. **Trình sửa thẻ**: nút loa (Tạo audio), nút GIF.
 
 Dữ liệu riêng: `Admin_GenZ/user_files/<phần>/` (giọng đã tải, bộ đếm Google TTS, báo cáo gộp kiểu note).
 
@@ -681,6 +681,36 @@ py -3.13 -I "%APPDATA%\Anki2\addons21\Admin_GenZ\tools\doc_jmdict.py" JMdict_e.g
 
 (`JMdict_e.gz`: tải ở trang JMdict của EDRDG, giấy phép CC BY-SA 4.0.) Thiếu thì phần tự động báo một lần mỗi phiên, note
 vẫn được thêm.
+
+## `sua_furigana`: Sửa furigana (thêm dấu cách trước cụm kanji[cách đọc])
+
+Browser: chọn note (Ctrl+A: chọn hết) > nút **Sửa furigana** trên thanh menu (cũng ở menu Admin_GenZ, chuột phải). Sửa
+ngay, không hỏi; chỉ thêm dấu cách, một bước Edit > Undo `Sửa furigana (thêm dấu cách)`.
+
+- **truong** (mặc định `["Expression"]`): các trường thêm **mọi** dấu cách còn thiếu. Khung chữ của mẫu thẻ đặt furigana
+  lên mọi chữ kể từ dấu cách gần nhất, nên thiếu là hiện sai:
+  - sau kana, dấu câu: `あんなに練習[れんしゅう]` → `あんなに 練習[れんしゅう]`, `、下手[へた]` → `、 下手[へた]`, `お茶[ちゃ]` → `お 茶[ちゃ]`;
+  - sát `]` của cụm trước: `六[ろく]時[じ]` → `六[ろく] 時[じ]`;
+  - sau số, kanji không có furigana: `30分[ぷん]` → `30 分[ぷん]`, `毎日練習[れんしゅう]` → `毎日 練習[れんしゅう]`.
+- **Mọi trường khác** (Note_, Explain, Ex_…): chỉ thêm ở chỗ đang hiện sai. Mẫu thẻ tự tách gốc bằng cách so kana, chỉ
+  nhầm khi kana đứng trước tình cờ khớp cách đọc: `に人気[にんき]` hiện 人気 đọc んき → `に 人気[にんき]`.
+- Cụm mà cách đọc phủ hết thì để liền: `母の日[ははのひ]`, `お茶[おちゃ]`, `3ヶ月[さんかげつ]`, `12時[じゅうにじ]`, `今日[きょう]`. Chỗ bắt đầu của
+  cụm tìm theo âm KANJIDIC2 và từ điển pykakasi; từ không có trong đó thì so kana. Không chắc thì để yên.
+- Không sửa dấu cách đứng sai chỗ (`15 分[じゅうごふん]`).
+- **phim_tat** (mặc định trống): phím tắt trong Browser.
+
+## `lam_trong`: Làm trống trường
+
+Browser: chọn note (Ctrl+A: chọn hết) > nút **Làm trống trường** trên thanh menu (cũng ở menu Admin_GenZ, chuột phải).
+Hộp hiện mọi trường của các note đó, số note có nội dung, một ví dụ: chọn một trường > **Làm trống …**. Một bước Edit >
+Undo `Làm trống trường <tên>`.
+
+- Nhiều kiểu note cùng lúc được: trường cùng tên tính chung, note không có trường đó thì để yên.
+- Cảnh báo (vẫn xoá được): trường chính, vd `Japan` (chữ hiện trong Browser); trường mà thẻ cần ở mặt trước, vd `VN_JP`,
+  `JP_LS`: thẻ còn đó nhưng trống, Tools > Empty Cards mới xoá thẻ.
+- Chỉ xoá chữ trong trường. File âm thanh, ảnh vẫn còn trong thư mục media (dọn: Xoá audio không dùng, Tools > Check
+  Media).
+- **phim_tat** (mặc định trống): phím tắt trong Browser.
 
 ## `claude`: Điền thẻ bằng Claude
 

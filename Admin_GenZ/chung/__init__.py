@@ -4,7 +4,9 @@ note không có thì trường sắp xếp (truong.py)."""
 
 from .cau_hinh import ADDON, cau_hinh, ghi_cau_hinh, khi_doi_config, thu_muc_rieng
 from .cua_so import con_song, song
-from .menu import TEN, cac_phim, menu_chinh, mo_cai_dat, them_browser, them_menu
+from .menu import (TEN, cac_phim, menu_chinh, mo_cai_dat, them_browser, them_menu, them_nut_browser,
+                   voi_note_da_chon)
 
 __all__ = ["ADDON", "TEN", "cac_phim", "cau_hinh", "con_song", "ghi_cau_hinh", "khi_doi_config", "menu_chinh", "mo_cai_dat",
-           "song", "them_browser", "them_menu", "thu_muc_rieng"]
+           "song", "them_browser", "them_menu", "them_nut_browser", "thu_muc_rieng",
+           "voi_note_da_chon"]
