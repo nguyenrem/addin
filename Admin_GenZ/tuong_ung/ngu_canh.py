@@ -9,10 +9,13 @@ nhóm (câu thêm sau): các câu mang tag nghe cùng ngày ghi, trừ câu đã
 
 Thông số nằm trên chính div của mẫu (một chỗ cho cả máy tính và AnkiDroid): data-tag (các tag nghe, cách nhau dấu
 cách), data-loai (các tag loại câu; trống: mọi câu), data-so (số câu mỗi phía), data-truong (trường âm thanh).
+Số câu mỗi phía: nút Ngữ cảnh ở tab Câu (NutNguCanh, config cau_ngc_so, mặc định SO); Build ghi số đó vào data-so
+của mọi mẫu thẻ có div này (ap_so / dat_so: chỉ sửa chữ của mẫu, không phải đồng bộ toàn bộ).
 Máy tính: card_will_show ghi vào div data-ngc = JSON {ngay, ds: [{nid, jp, vi, am: [file], la}]} (jp = Expression hoặc
 Japan, vi = Mean_VI, la: câu đang học); mẫu dựng danh sách, nghe từng câu / cả đoạn. AnkiDroid: mẫu tự tìm, cùng luật
 (ngcNhom / ngcChon / ngcXep). Không ghi gì vào note."""
 
+import copy
 import html
 import json
 import re
@@ -20,11 +23,17 @@ from collections import Counter
 
 from anki.utils import ids2str
 from aqt import gui_hooks, mw
+from aqt.qt import QMenu, QPushButton, QSpinBox, QWidgetAction, qconnect
+from aqt.utils import tooltip
 
 RE_DIV = re.compile(r'<div id="vn-ngc"[^>]*>')
 RE_THUOC = re.compile(r'\bdata-(tag|loai|so|truong)="([^"]*)"')
 RE_AM = re.compile(r"\[sound:([^\]]+)\]")
 RE_TEN = re.compile(r"^(.*?[-_])(\d{2}-\d{2}-\d{4})_(\d+)(?:-(\d+))?\.\w+$")
+RE_SO = re.compile(r'\sdata-so="[^"]*"')
+SO, TOI_DA = 3, 20  # số câu mỗi phía: mặc định (như data-so của mẫu gốc), tối đa
+KHOA_SO = "cau_ngc_so"  # config: số câu mỗi phía (nút NutNguCanh của tab Câu)
+TEN_HOAN_TAC = "Ngữ cảnh câu nghe: số câu (mẫu thẻ)"
 
 
 def khoa(ten):
@@ -140,6 +149,102 @@ def _card_will_show(text, card, kind):
 
         traceback.print_exc()
         return text
+
+
+def so_cau(c, khoa=KHOA_SO):
+    """config `khoa` (mặc định cau_ngc_so): số câu ngữ cảnh mỗi phía, 1..TOI_DA."""
+    try:
+        return max(1, min(TOI_DA, int(c.get(khoa, SO))))
+    except (TypeError, ValueError):
+        return SO
+
+
+def _dat_div(div, so):
+    """Thẻ mở <div id="vn-ngc" …> với data-so="so" (thay giá trị cũ; chưa có thì thêm ngay sau id)."""
+    moi = f' data-so="{so}"'
+    if RE_SO.search(div):
+        return RE_SO.sub(moi, div, count=1)
+    return div.replace('<div id="vn-ngc"', '<div id="vn-ngc"' + moi, 1)
+
+
+def mau_can_dat(col, so):
+    """Bản sao các kiểu note có mẫu thẻ (mặt trước / sau) chứa <div id="vn-ngc"> mà data-so khác `so`, đã đặt lại
+    data-so = so (_dat_div). Chỉ đọc."""
+    ra = []
+    for m in col.models.all():
+        moi, doi = copy.deepcopy(m), False  # dict của col.models có thể là bản trong bộ nhớ đệm: không sửa thẳng
+        for t in moi["tmpls"]:
+            for k in ("qfmt", "afmt"):
+                s = RE_DIV.sub(lambda x: _dat_div(x.group(0), so), t[k])
+                if s != t[k]:
+                    t[k], doi = s, True
+        if doi:
+            ra.append(moi)
+    return ra
+
+
+def dat_so(col, so):
+    """Ghi data-so = so vào <div id="vn-ngc"> của mọi mẫu thẻ có div đó: máy tính (thong_so) và AnkiDroid (mẫu đọc
+    data-so) cùng số. Chỉ sửa chữ của mẫu (không đổi schema: đồng bộ thường), một bước hoàn tác TEN_HOAN_TAC; mẫu đã
+    đúng: không ghi gì. Trả số kiểu note đã sửa."""
+    ds = mau_can_dat(col, so)
+    if not ds:
+        return 0
+    pos = col.add_custom_undo_entry(TEN_HOAN_TAC)
+    for m in ds:
+        col.models.update_dict(m)
+    col.merge_undo_entries(pos)
+    return len(ds)
+
+
+def ap_so(c, khoa=KHOA_SO, parent=None):
+    """Lúc Build (tab Câu, ngay trước khi tạo các bộ: tab_the_moi.BangChon.truoc_tao): số câu ngữ cảnh của config vào
+    mẫu thẻ (dat_so). Chạy ngay, không chờ việc nền: chuỗi tạo bộ vẫn bắt đầu liền như trước (tu_build xét ngay sau khi
+    bấm). Lỗi: báo, vẫn Build."""
+    if mw.col is None:
+        return
+    try:
+        dat_so(mw.col, so_cau(c, khoa))
+    except Exception as e:  # noqa: BLE001  (mẫu thẻ giữ số cũ, bộ vẫn tạo)
+        tooltip(f"Ngữ cảnh câu nghe: chưa ghi được số câu vào mẫu thẻ ({html.escape(str(e))}).", period=6000,
+                parent=parent)
+
+
+class NutNguCanh(QPushButton):
+    """Nút "Ngữ cảnh ±n câu" (tab Câu): số câu cùng mondai mỗi phía ở mặt sau thẻ câu nghe (config `khoa`, mặc định
+    KHOA_SO; luu: hàm lưu config). Build ghi số đó vào mẫu thẻ (ap_so): mọi thẻ câu nghe theo, máy tính và AnkiDroid."""
+
+    def __init__(self, c, luu, khoa=KHOA_SO):
+        super().__init__()
+        self.c, self._luu, self.khoa = c, luu, khoa
+        self.setAutoDefault(False)
+        menu = QMenu(self)
+        self.o_so = QSpinBox()
+        self.o_so.setRange(1, TOI_DA)
+        self.o_so.setPrefix("Số câu mỗi phía: ")
+        o = QWidgetAction(menu)
+        o.setDefaultWidget(self.o_so)
+        menu.addAction(o)
+        qconnect(self.o_so.valueChanged, self._dat)
+        self.setMenu(menu)
+        self.setToolTip(
+            "Thẻ câu nghe (単文 / 長文 mang tag 聴解 / Video), mặt sau: n câu trước + n câu sau cùng mondai (tag con, vd "
+            "聴解::2026-05-23::01; xếp theo tên file âm thanh). Câu đầu nhóm chỉ có câu sau, câu cuối nhóm chỉ có câu "
+            "trước; không lấy câu của nhóm khác.\nBuild: ghi số này vào mẫu thẻ (mọi thẻ câu nghe theo; máy tính và "
+            "AnkiDroid cùng số, đồng bộ như thường).")
+        self._hien()
+
+    def _hien(self):
+        so = so_cau(self.c, self.khoa)
+        self.o_so.blockSignals(True)
+        self.o_so.setValue(so)
+        self.o_so.blockSignals(False)
+        self.setText(f"Ngữ cảnh ±{so} câu")
+
+    def _dat(self, so):
+        self.c[self.khoa] = so
+        self._hien()
+        self._luu(self.c)
 
 
 def cai_dat():
