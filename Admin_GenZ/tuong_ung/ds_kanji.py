@@ -6,8 +6,10 @@
 - Hộp "Đã lưu…" (HopDanhSach): sửa tên / nội dung, xoá; đưa cả danh sách vào ô, hoặc bốc ngẫu nhiên N mục (mỗi dòng
   một mục, chọn nhiều danh sách thì bốc trong các mục chung, không trùng; giữ thứ tự trong danh sách).
 
-File: Admin_GenZ/user_files/tuong_ung/danh_sach_kanji.json {"ds": [{id, ten, noi_dung, ghim, tao, dung}], "boc": N};
-ghim = danh sách người dùng đặt tên (False: lịch sử)."""
+Lưu: config bộ sưu tập KHOA (đồng bộ AnkiWeb cùng thẻ: máy khác đăng nhập cùng tài khoản cũng có)
+{"ds": [{id, ten, noi_dung, ghim, tao, dung}], "boc": N}; ghim = danh sách người dùng đặt tên (False: lịch sử).
+Bản cũ lưu ở file Admin_GenZ/user_files/tuong_ung/danh_sach_kanji.json (chỉ máy đó): mở profile (trước lượt sync lúc
+mở) thì tự gộp vào KHOA theo id rồi đổi tên file thành ….da_chuyen (giữ làm bản sao), xem chuyen_tep."""
 
 import json
 import os
@@ -15,6 +17,7 @@ import random
 import time
 import uuid
 
+from aqt import gui_hooks, mw
 from aqt.qt import (
     QAbstractItemView,
     QCheckBox,
@@ -37,7 +40,9 @@ from aqt.utils import askUser, tooltip
 
 from .. import chung
 
-TEP = "danh_sach_kanji.json"
+KHOA = "admin_genz_ds_kanji"  # config bộ sưu tập (đồng bộ)
+TEP = "danh_sach_kanji.json"  # bản cũ, chỉ máy này (user_files/tuong_ung): chuyen_tep
+DA_CHUYEN = ".da_chuyen"  # đuôi thêm vào file cũ sau khi chuyển
 LICH_SU = 50  # số mục lịch sử giữ lại
 BOC = 10  # mặc định số mục bốc ngẫu nhiên
 
@@ -46,13 +51,13 @@ def _tep():
     return os.path.join(chung.thu_muc_rieng("tuong_ung"), TEP)
 
 
-def doc():
-    """{"ds": [...], "boc": N} từ file (không có / hỏng: rỗng)."""
-    try:
-        with open(_tep(), encoding="utf-8") as f:
-            d = json.load(f)
-    except (OSError, ValueError):
-        d = {}
+def doc(col=None):
+    """{"ds": [...], "boc": N} từ config bộ sưu tập (chưa có / hỏng / chưa mở bộ sưu tập: rỗng)."""
+    col = col or mw.col
+    return _chuan(col.get_config(KHOA, None) if col is not None else None)
+
+
+def _chuan(d):
     d = d if isinstance(d, dict) else {}
     ds = [x for x in d.get("ds") or [] if isinstance(x, dict) and isinstance(x.get("noi_dung"), str)]
     for x in ds:
@@ -68,13 +73,52 @@ def doc():
     return {"ds": ds, "boc": boc}
 
 
-def ghi(d):
-    """Ghi file (qua file tạm: lỗi giữa chừng không hỏng file cũ)."""
+def ghi(d, col=None):
+    """Ghi vào config bộ sưu tập (sync lần sau mang lên AnkiWeb). Chưa mở bộ sưu tập: OSError."""
+    col = col or mw.col
+    if col is None:
+        raise OSError("chưa mở bộ sưu tập")
+    col.set_config(KHOA, d)
+
+
+def chuyen_tep(col=None):
+    """File cũ (user_files, chỉ máy này) -> gộp vào config bộ sưu tập: thêm các danh sách chưa có (theo id), giữ
+    LICH_SU mục lịch sử mới nhất; config chưa có thì lấy cả số bốc. Ghi xong mới đổi tên file thành TEP + DA_CHUYEN
+    (đổi tên lỗi: lần sau gộp lại, không trùng). Không có file / file hỏng: để yên. Trả về số danh sách đã thêm."""
+    col = col or mw.col
     p = _tep()
-    tam = p + ".tam"
-    with open(tam, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(tam, p)
+    if col is None or not os.path.isfile(p):
+        return 0
+    try:
+        with open(p, encoding="utf-8") as f:
+            cu = _chuan(json.load(f))
+    except (OSError, ValueError):
+        return 0
+    co_cu = col.get_config(KHOA, None) is not None
+    d = doc(col)
+    co = {x["id"] for x in d["ds"]}
+    them = [x for x in cu["ds"] if x["id"] not in co]
+    d["ds"] = _cat_lich_su(d["ds"] + them)
+    if not co_cu:
+        d["boc"] = cu["boc"]
+    ghi(d, col)
+    os.replace(p, p + DA_CHUYEN)
+    return len(them)
+
+
+def _mo_profile():
+    try:
+        so = chuyen_tep()
+    except Exception as e:  # không chuyển được: lần mở sau thử lại, file cũ vẫn còn
+        tooltip(f"Danh sách kanji đã lưu: chưa chuyển được vào bộ sưu tập ({e}).", period=8000)
+        return
+    if so:
+        tooltip(f"Đã chuyển {so} danh sách kanji đã lưu / lịch sử vào bộ sưu tập (đồng bộ AnkiWeb).", period=6000)
+
+
+def cai():
+    """Gọi một lần khi nạp: mở profile thì chuyển file cũ (chuyen_tep), trước lượt sync lúc mở."""
+    gui_hooks.profile_did_open.append(_mo_profile)
 
 
 def muc(noi_dung):

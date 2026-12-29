@@ -237,7 +237,9 @@ Từ = mọi thẻ từ đã chọn (tab Tìm: mọi note sẽ vào bộ), khôn
   dưới ô: số chữ, số thẻ kanji, chữ chưa có thẻ (đỏ), số note từ đang ôn, số dòng khớp; rê chuột: các dòng không khớp.
   Trên thẻ: hai khối ngăn bằng một đường như viền ngoài của bảng (không có chữ tiêu đề); chữ các từ đang ôn to hơn
   một chút; ô đặc biệt (nền đỏ nhạt / cam) đứng đầu nhóm của từ đó.
-  - Danh sách đã lưu (`tuong_ung/ds_kanji.py`, file `user_files/tuong_ung/danh_sach_kanji.json`): nút `Lưu…` lưu
+  - Danh sách đã lưu (`tuong_ung/ds_kanji.py`, lưu ở config bộ sưu tập `admin_genz_ds_kanji`: đồng bộ AnkiWeb,
+    máy khác cùng tài khoản cũng có; file cũ `user_files/tuong_ung/danh_sach_kanji.json` tự chuyển vào lúc mở
+    profile rồi đổi tên thành `….da_chuyen`): nút `Lưu…` lưu
     nội dung ô thành danh sách có tên; mỗi lần bấm `Tạo bộ JP_KJ…` tự lưu các mục đã dùng vào lịch sử (tên = giờ,
     giữ 50 mục mới nhất; trùng một danh sách đã có thì chỉ đưa nó lên đầu). Nút `Đã lưu…`: ★ danh sách đã lưu, 🕘
     lịch sử (đặt tên thì thành danh sách đã lưu); sửa tên / nội dung (tự lưu), xoá; `Đưa cả danh sách vào ô` hoặc

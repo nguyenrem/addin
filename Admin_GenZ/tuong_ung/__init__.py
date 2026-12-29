@@ -72,7 +72,7 @@ from aqt import gui_hooks, mw
 from aqt.qt import QAction, qconnect
 
 from .. import chung
-from . import ngu_canh, ngu_phap_nguoc, thanh_nghe, tieng_ngat, tu_build
+from . import ds_kanji, ngu_canh, ngu_phap_nguoc, thanh_nghe, tieng_ngat, tu_build
 from .tu_lien_quan import MENU_DS, mo_ds, nut_duoi, theo_doi_bo_loc
 
 PHAN = "tuong_ung"
@@ -432,6 +432,7 @@ gui_hooks.overview_will_render_bottom.append(_nut_duoi)
 gui_hooks.overview_will_render_bottom.append(nut_duoi)  # "◇ Cập nhật gợi ý" (tu_lien_quan)
 theo_doi_bo_loc()  # Build / Rebuild bộ thẻ lọc: làm mới từ liên quan của thẻ JP_VN
 tu_build.cai(_cau_hinh, _luu_cau_hinh)  # sang ngày mới: tự build lại bộ thẻ lọc
+ds_kanji.cai()  # danh sách kanji đã lưu: file cũ (chỉ máy này) -> config bộ sưu tập (đồng bộ)
 thanh_nghe.cai_dat()  # trình phát có thanh chạy của mẫu: tên file, cho tự phát, chờ Anki phát xong, phím R / F5
 ngu_phap_nguoc.cai_dat()  # thẻ câu: các điểm ngữ pháp nhận câu làm ví dụ (data-gm)
 ngu_canh.cai_dat()  # thẻ câu nghe (聴解): các câu trước / sau cùng ngày (data-ngc)
