@@ -7,7 +7,9 @@ câu khác. Config: các khoá
 cau_* như moi_* của tab Tạo thẻ mới.
 Độc lập với tab Tạo thẻ mới (trừ các dòng cấp moi_dong): nút "◇ Câu" (cau_vn_lq_so) = số từ gợi ý mỗi chữ kanji trên
 thẻ câu của các bộ tab này tạo (tu_lien_quan.chay_cau, mỗi lần Build / Rebuild), nút ★ cạnh bên = cách chọn các từ đó
-(cau_kj_lien_quan, cau_kj_phu_am, cau_kj_uu_tien_he_thong, cau_kj_uu_tien_co); chưa đặt thì mặc định."""
+(cau_kj_lien_quan, cau_kj_phu_am, cau_kj_uu_tien_he_thong, cau_kj_uu_tien_co); chưa đặt thì mặc định. Nút
+"Ngữ cảnh ±n câu" (cau_ngc_so, ngu_canh.NutNguCanh) = số câu cùng mondai mỗi phía ở mặt sau thẻ câu nghe; Build
+ghi số đó vào mẫu thẻ (mọi thẻ câu nghe theo, máy tính và AnkiDroid)."""
 
 from .hop_thoai_chung import VIEC_CAU
 from .loai import thoat
@@ -22,6 +24,7 @@ class TabCau(TabTheMoi):
     CO_DAN = False  # bộ JP_KJ từ danh sách: ở tab Tạo thẻ mới
     CO_KANJI = False  # JP-KJ chỉ lấy từ đơn, câu không có
     GOI_Y_RIENG = True  # ★ / ◇ riêng: từ gợi ý trên thẻ câu (cau_vn_lq_so, cau_kj_*)
+    NGU_CANH = True  # nút Ngữ cảnh ±n câu (cau_ngc_so)
 
     def _nhom_cau(self, c):
         return NhomCauTach(c)

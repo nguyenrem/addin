@@ -362,6 +362,12 @@ Nút `★` cạnh bên = cách chọn các từ đó, như ★ của tab Tạo t
 **cau_kj_lien_quan**, **cau_kj_phu_am**, **cau_kj_uu_tien_he_thong**, **cau_kj_uu_tien_co** (cùng nghĩa, cùng mặc định
 với `kj_*`).
 
+Ngữ cảnh câu nghe (mặt sau thẻ câu `単文` / `長文` mang tag `聴解` / `Video`): nút `Ngữ cảnh ±n câu` của tab Câu =
+**cau_ngc_so** (mặc định `3`, `1`–`20`): số câu cùng mondai (tag con, vd `聴解::2026-05-23::01`) mỗi phía; câu đầu /
+cuối nhóm chỉ có một phía, không lấy câu nhóm khác. Build ở tab Câu ghi số này vào `data-so` của mẫu thẻ (mọi thẻ câu
+nghe theo, máy tính và AnkiDroid cùng số; chỉ sửa chữ của mẫu, đồng bộ như thường). Nạp lại mẫu thẻ thì về số của
+mẫu tới lần Build sau.
+
 Cặp JP_1 / JP_2 chung mọi tab: tab Câu, Ngữ pháp, Chia thể tạo xong thì thẻ JP-KJ_1 (thoả ô Điều kiện của tab) của các
 chữ kanji trong các từ của các bộ vừa tạo gộp vào cặp JP_1 / JP_2 của deck chứa kanji (chưa có thì tạo cặp mới), như tab
 Tạo thẻ mới. Từ = từ đơn của kiểu note từ (câu không lấy: JP-KJ chỉ lấy từ đơn) và động từ của **chia_kieu_note**;
