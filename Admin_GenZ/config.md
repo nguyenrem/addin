@@ -8,7 +8,7 @@ bên trong như config của add-on cũ. Thiếu khoá nào thì lấy mặc đ�
 - Tạo thẻ: Sinh thẻ... · Phân loại tag từ vựng (漢字 / 単文 / 長文)... · Điền thẻ bằng Claude... · Thẻ kanji: thêm note, điền Expression · Tạo audio...
 - Ôn tập: Tạo bộ thẻ lọc... · Cập nhật nhóm câu của bộ thẻ lọc... · Liên kết ngữ pháp... · Tiếng ngắt giữa các từ
   (thẻ kanji) › (Im lặng / Chuông nhẹ / Tinh cao, ngắn / Trầm ấm)
-- Kiểm tra: Kiểm tra thiếu / trùng... · Tìm note trùng hệt... ·
+- Kiểm tra: Kiểm tra thiếu / trùng... · Lọc note trùng... ·
   Âm thanh bằng Audacity › (thẻ đang hiện / cả bộ; như Anki phát / theo trường…)
 - Dọn dẹp: Xoá audio không dùng...
 - Cài đặt… (hộp này)

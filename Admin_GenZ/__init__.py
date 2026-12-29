@@ -8,7 +8,7 @@ Thư mục:
 - audio/: tao (Google TTS), xoa_thua (xoá audio không dùng), mp4 (không tự phát video), audacity (mở âm thanh của
   thẻ bằng Audacity).
 - gif/: GIF thứ tự nét chữ (Nhật / Trung / Đài Loan).
-- kiem_tra/: thieu_trung (thẻ thiếu / trùng), note_trung (note trùng hệt).
+- kiem_tra/: thieu_trung (thẻ thiếu / trùng), note_trung (lọc note trùng).
 - tools/: script tạo dữ liệu (am_on_kun.tsv, so_net.tsv từ KANJIDIC2; jmdict.tsv cho phan_loai), chạy ngoài Anki.
 Config: config.json (mỗi phần một khoá), giải thích ở config.md. Dữ liệu riêng: user_files/<phần>/.
 
