@@ -49,7 +49,9 @@ ngữ pháp...". Câu gồm note từ và note mang tag gm_tag_vd (EX_GM: câu v
 tập > "Ghép câu ví dụ ngữ pháp theo tag..." (trường Tag của note ngữ pháp = T <-> tag câu EX_GM::…::T-<cột>).
 Từ liên quan trên thẻ từ (tu_lien_quan): mỗi từ đơn, mỗi chữ kanji vài từ đơn khác có chữ đó (chọn như ★), ghi vào
 trường Tu_KJ; tự làm mới mỗi lần bộ thẻ lọc có thẻ JP_VN / VN_JP / JP_LS được Build / Rebuild trên máy tính (số từ: nút
-"◇ JP_VN" ở các tab; 0 = tắt). Mẫu thẻ (JP_VN hai mặt, VN_JP / JP_LS mặt sau) bấm ô như thẻ JP_KJ.
+"◇ JP_VN" ở các tab; 0 = tắt), hoặc bấm "◇ Cập nhật gợi ý" ở màn hình bộ thẻ lọc. Mẫu thẻ (JP_VN hai mặt, VN_JP / JP_LS
+mặt sau) bấm ô như thẻ JP_KJ. Chữ kanji không có từ đơn nào khác để gợi ý: tự ghi vào danh sách, menu
+Admin_GenZ > Ôn tập > "Chữ kanji chưa có từ gợi ý...".
 Trình phát có thanh chạy (thanh_nghe) ở mọi mặt thẻ từ / GM / kanji có âm thanh (nhiều từ: thanh chia đoạn): mẫu tự
 phát trường data-truong; add-on ghi nội dung trường vào thẻ, cho tự phát, phím R / F5 nghe lại.
 Điểm ngữ pháp trên thẻ câu (ngu_phap_nguoc): mặt sau JP_VN / VN_JP / JP_LS hiện các điểm ngữ pháp có câu đó trong
@@ -71,7 +73,7 @@ from aqt.qt import QAction, qconnect
 
 from .. import chung
 from . import ngu_canh, ngu_phap_nguoc, thanh_nghe, tieng_ngat, tu_build
-from .tu_lien_quan import theo_doi_bo_loc
+from .tu_lien_quan import MENU_DS, mo_ds, nut_duoi, theo_doi_bo_loc
 
 PHAN = "tuong_ung"
 
@@ -367,6 +369,7 @@ def _them_menu():
     a = chung.them_menu("on_tap", tu_build.MENU, lambda: None, thu_tu=12)
     a.setMenu(tu_build.menu(_cau_hinh_dang_dung, _luu_cau_hinh))
     chung.them_menu("on_tap", "Ghép câu ví dụ ngữ pháp theo tag...", _ghep_tag, thu_tu=35)
+    chung.them_menu("on_tap", MENU_DS, mo_ds, thu_tu=37)
     a = chung.them_menu("on_tap", tieng_ngat.MENU, lambda: None, thu_tu=40)
     a.setMenu(tieng_ngat.menu(_cau_hinh_dang_dung, _luu_cau_hinh))
     chung.them_browser("Sinh thẻ cho note đã chọn", _sinh_the, thu_tu=10)
@@ -426,6 +429,7 @@ gui_hooks.browser_menus_did_init.append(_browser_nut)
 gui_hooks.reviewer_will_show_context_menu.append(_on_chuot_phai)
 gui_hooks.deck_browser_will_show_options_menu.append(_menu_bo)
 gui_hooks.overview_will_render_bottom.append(_nut_duoi)
+gui_hooks.overview_will_render_bottom.append(nut_duoi)  # "◇ Cập nhật gợi ý" (tu_lien_quan)
 theo_doi_bo_loc()  # Build / Rebuild bộ thẻ lọc: làm mới từ liên quan của thẻ JP_VN
 tu_build.cai(_cau_hinh, _luu_cau_hinh)  # sang ngày mới: tự build lại bộ thẻ lọc
 thanh_nghe.cai_dat()  # trình phát có thanh chạy của mẫu: tên file, cho tự phát, chờ Anki phát xong, phím R / F5

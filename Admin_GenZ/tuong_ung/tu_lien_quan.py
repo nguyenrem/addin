@@ -10,21 +10,33 @@ hiện mỗi chữ một hàng ô (JP_VN hai mặt, VN_JP / JP_LS mặt sau); b�
 Từ đơn: như nhom_cau (tag tag_cau_don, mặc định 漢字; không có tag từ / câu thì phân loại theo chữ). Chọn từ như nhóm ★
 của thẻ JP-KJ (kanji._lien_quan, theo các ô của nút ★: cách chọn kj_lien_quan, phủ âm kj_phu_am, ưu tiên
 kj_uu_tien_he_thong / kj_uu_tien_co): từ đã học trước, thiếu thì thêm từ chưa học. Chỉ lấy từ đơn (note mang tag từ
-đơn), không lấy chính từ đó (mọi note cùng chữ), không lặp một từ ở hai chữ. Số từ mỗi chữ: vn_lq_so (0 = tắt; nút
-"◇ JP_VN" ở các tab, NutSo).
+đơn) mà chữ hiện trên ô đúng là một từ (la_mot_tu: không lấy cụm / câu chào, từ + giải nghĩa, A・B, A／B, chú thích
+trong ngoặc…), không lấy chính từ đó (mọi note cùng chữ), không lặp một từ ở hai chữ. Số từ mỗi chữ: vn_lq_so (0 =
+tắt; nút "◇ JP_VN" ở các tab, NutSo).
 
-Khi ghi (chỉ tự động, không có mục menu): mỗi lần một bộ thẻ lọc được Build / Rebuild trên máy tính (hộp của Anki,
-nút Rebuild, các bộ add-on tạo, Cập nhật nhóm câu: theo_doi_bo_loc) thì làm mới từ liên quan của các từ đơn có thẻ
-JP_VN / VN_JP / JP_LS trong bộ đó."""
+Khi ghi: mỗi lần một bộ thẻ lọc được Build / Rebuild trên máy tính (hộp của Anki, nút Rebuild, các bộ add-on tạo, Cập
+nhật nhóm câu: theo_doi_bo_loc) thì làm mới từ liên quan của các từ đơn có thẻ JP_VN / VN_JP / JP_LS trong bộ đó; hoặc
+bấm nút NUT ở màn hình bộ thẻ lọc (nut_duoi, cạnh Rebuild / Empty): như Rebuild mà không xếp lại thẻ, vd sau khi thêm
+từ vựng cho các chữ thiếu từ.
 
+Chữ thiếu từ (danh sách, DS): chữ kanji của một từ đơn mà không có từ đơn nào khác (chữ hiện là một từ, la_mot_tu) có
+chữ đó để làm từ liên quan. Mỗi lần tính (Rebuild, nút NUT) tự ghi lại danh sách: user_files/tuong_ung/
+kanji_thieu_tu.json (trạng thái: chữ, từ có chữ đó, ngày ghi nhận) và kanji_thieu_tu.txt (chỉ các chữ, mỗi chữ một
+dòng). Mỗi lần tính luôn xét lại cả các từ đang có trong danh sách (dù ở bộ khác): thêm từ vựng
+có chữ đó (note mang tag từ đơn) rồi bấm NUT thì chữ đó ra khỏi danh sách, ô từ liên quan của các từ đó có từ mới.
+Mở danh sách: menu Admin_GenZ > Ôn tập > MENU_DS, hoặc nút "◇ n chữ thiếu từ" ở màn hình bộ thẻ lọc."""
+
+import datetime
 import html
+import json
+import os
 import re
 from typing import NamedTuple
 
 from anki.utils import ids2str
 from aqt import mw
 from aqt.operations import CollectionOp, QueryOp
-from aqt.qt import QMenu, QPushButton, QSpinBox, QTimer, QWidgetAction, qconnect
+from aqt.qt import QDesktopServices, QMenu, QPushButton, QSpinBox, QTimer, QUrl, QWidgetAction, qconnect
 from aqt.utils import tooltip
 
 from .. import chung
@@ -39,6 +51,10 @@ SO = 3  # mặc định vn_lq_so: số từ mỗi chữ
 TOI_DA = 20
 LOP = "vn-kj"  # lớp khối của mỗi chữ trong trường (mẫu thẻ)
 TEN_HOAN_TAC = "Từ liên quan"
+NUT = "◇ Cập nhật gợi ý"  # nút ở màn hình bộ thẻ lọc (nut_duoi)
+LENH_NUT, LENH_DS = "vn_lq_cap_nhat", "vn_lq_ds"
+MENU_DS = "Chữ kanji chưa có từ gợi ý..."  # Admin_GenZ > Ôn tập: mở danh sách chữ thiếu từ
+TEP_DS = "kanji_thieu_tu"  # user_files/tuong_ung/<TEP_DS>.json (trạng thái) + .txt (chỉ các chữ, mỗi chữ một dòng)
 _RE_KHOI = re.compile(r'<div class="' + LOP + r'" data-chu="([^"]*)"[^>]*>(.*?)(?=<div class="' + LOP + r'"|$)', re.S)
 _RE_DATA_NID = re.compile(r'\bdata-nid="([\d,]+)"')
 _RE_HTML = re.compile(r"<[^>]+>|&nbsp;")
@@ -111,6 +127,51 @@ def _goc_tu(e):
     return _GOC[e]
 
 
+_MOT_TU = {}  # chữ hiện -> la_mot_tu (nhớ như _GOC)
+# lý do từ đơn (phan_loai.tu_don.phan_loai) của một từ: từ trong JMdict (cả dạng đã chia, cả từ có trợ từ bên trong mà
+# JMdict ghi là từ: 少しずつ, いつの間にか), hoặc đúng một từ loại (động từ, danh từ + する, tính từ…). Không lấy: cụm / câu
+# chào (失礼します, 一人で), từ + giải nghĩa (消費期限：…), nhiều cách viết (A／B), nhiều từ (A・B), bỏ dấu cách mới là từ
+# (少々 お待ち ください), từ lặp lại, câu chào ghép, cụm + です, mẫu 〜, danh từ ghép ngoài từ điển (日本料理講習会)
+_LY_DO_TU = {"từ điển (từ)", "từ điển, đã chia (từ)", "từ điển (từ, có trợ từ)", "động từ", "động từ ghép",
+             "danh từ + する", "na-tính từ", "na-tính từ (chia)", "na-tính từ ghép (chia)", "tính từ", "phó từ",
+             "thán từ", "liên từ", "liên thể từ", "danh từ", "danh từ ghép (động từ + danh từ)"}
+_CUM_TU = {"từ điển (cụm)", "từ điển, đã chia (cụm)"}  # cụm trong JMdict: xét như cờ e dưới
+_TU_LOAI = set("narc")  # cờ JMdict danh / phó / liên thể / liên từ: có thì là từ dù có cờ cụm e (万里の長城, 実は)
+_SO_TOI_DA = 4  # số đếm / giờ: tối đa 4 chữ (三人, 十時八分; không lấy 一億五千…円)
+_RE_LA = re.compile(r"[0-9０-９A-Za-zＡ-Ｚａ-ｚ①-⑳()（）]")  # chữ số, chữ Latin, ngoặc chú thích: không phải một từ
+
+
+def la_mot_tu(e):
+    """Chữ hiện `e` (Expression, furigana kiểu Anki) của một từ đơn có đúng là một từ không: ô từ liên quan chỉ lấy
+    các chữ này. Tag từ đơn (phan_loai) tính rộng (câu chào, từ + giải nghĩa, A・B…), nên xét lại chữ bằng
+    phan_loai.tu_don.phan_loai: lý do phải là của một từ (_LY_DO_TU, _CUM_TU; dạng trong JMdict có cờ cụm e mà không
+    có cờ _TU_LOAI, vd 失礼ですが, お願いします, 風邪ひく: chỉ lấy khi đúng một động / tính từ + đuôi chia: 違います,
+    参ります; số đếm / giờ tối đa _SO_TOI_DA chữ); chữ hiện không có chữ số, chữ Latin, ngoặc chú thích (止めて
+    （息を止める音）), nhãn bài tập (×　友達). Thiếu bộ tách từ: True (như trước: theo tag)."""
+    if e not in _MOT_TU:
+        try:
+            from ..phan_loai import core
+
+            jm = core.nap()
+            from ..phan_loai import tu_don
+
+            t = tu_don.chuan(e)
+            tho = html.unescape(re.sub(r"\[[^\]]*\]", "", _RE_HTML.sub(" ", e or "")))
+            don, ly = tu_don.phan_loai(e, jm)
+            if not don or _RE_LA.search(tho) or tu_don._NHAN_BT.match(t):
+                kq = False
+            elif ly in _LY_DO_TU or ly in _CUM_TU:
+                ts = tu_don._tach(t)
+                co = set(jm.get(t) or jm.get(tu_don._goc(ts) or "", "")) if ly.startswith("từ điển") else set()
+                kq = "e" not in co or bool(co & _TU_LOAI) or tu_don._mot_tu(ts, jm)
+            else:
+                kq = ly == "số đếm / giờ" and len(t) <= _SO_TOI_DA
+        except Exception:
+            kq = True
+        _MOT_TU[e] = kq
+    return _MOT_TU[e]
+
+
 def _gop(tang, khoa_cua):
     """Các tầng ứng viên (như kanji._nhom_tu) với các từ cùng khoá khoa_cua(nhóm) gộp làm một (ở mọi tầng): khoá chung =
     khoá gặp đầu tiên, mọi note hiện Expression của nhóm gặp đầu tiên (khoi_note gộp một dòng, data-nid="1,2"). Trả
@@ -145,6 +206,7 @@ class KeHoach(NamedTuple):
     so_tu: int  # tổng số từ liên quan (mọi chữ, mọi note)
     khong_co: int  # số từ đơn không chữ nào có từ liên quan (kể cả từ không có chữ kanji)
     thieu_truong: str = ""  # tên trường khi không kiểu note từ nào có trường đó ("" = có)
+    thieu: tuple = ()  # ((chữ, nid), …): chữ kanji của từ nid không có từ đơn nào khác có chữ đó (chữ thiếu từ)
 
 
 def ke_hoach(col, k, nids, so):
@@ -177,12 +239,13 @@ def ke_hoach(col, k, nids, so):
             am_trong[(n, ch)] = tuple(tt.am_trong_tu(k._doc_cua[n][0]).am.get(ch, ()))
         return am_trong[(n, ch)]
 
-    def nhom(ds, ch, n):
-        return _nhom_tu(k, tt, ch, None, [x for x in ds.get(ch, ()) if x in don and x != n])
+    def nhom(ds, ch, n):  # ứng viên: từ đơn khác, chữ hiện là một từ (la_mot_tu)
+        return _nhom_tu(k, tt, ch, None, [x for x in ds.get(ch, ()) if x in don and x != n
+                                          and la_mot_tu(k._doc_cua[x][0] or k._doc_cua[x][1])])
 
     hien = {nid: (flds.split("\x1f"), i_tr[mid]) for nid, mid, flds in col.db.all(
         f"select id, mid, flds from notes where id in {ids2str(nids)}") if mid in i_tr} if nids else {}
-    viec, so_tu, khong_co = [], 0, 0
+    viec, so_tu, khong_co, thieu = [], 0, 0, []
     for n in nids:
         if n not in hien:
             continue
@@ -219,6 +282,8 @@ def ke_hoach(col, k, nids, so):
                 if co_moi:
                     tang.append(co_moi)
             tang, khoa_chung = _gop(tang, khoa_cua)
+            if not any(khoa_chung[khoa] != ban for t in tang for khoa in t):  # không có từ đơn nào khác có chữ này
+                thieu.append((ch, n))
             tang = [{khoa: g for khoa, g in t.items() if khoa_chung[khoa] != ban and khoa_chung[khoa][0] not in da_goc}
                     for t in tang]
             am_cua = (lambda g, ch=ch: am_cua_tu(g[2][0][1], ch)) if phu_am else None
@@ -235,7 +300,7 @@ def ke_hoach(col, k, nids, so):
         moi = "".join(khoi)
         if moi != cu_gt:
             viec.append((n, moi))
-    return KeHoach(viec, len(nids), so_tu, khong_co)
+    return KeHoach(viec, len(nids), so_tu, khong_co, thieu=tuple(thieu))
 
 
 def ghi(col, viec, ten):
@@ -255,19 +320,140 @@ def ghi(col, viec, ten):
     return col.merge_undo_entries(pos)
 
 
-def chay(nids, c):
+def _duong(duoi):
+    """Đường dẫn file danh sách chữ thiếu từ: user_files/tuong_ung/TEP_DS + duoi (".json" / ".txt")."""
+    return os.path.join(chung.thu_muc_rieng("tuong_ung"), TEP_DS + duoi)
+
+
+def doc_ds():
+    """Danh sách chữ thiếu từ đã ghi: {chữ: {"nids": [nid từ có chữ đó], "ngay": "YYYY-MM-DD" ghi nhận}}; {} nếu chưa
+    có / lỗi."""
+    try:
+        with open(_duong(".json"), encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    return {ch: {"nids": [int(n) for n in v.get("nids", []) if str(n).isdigit()], "ngay": str(v.get("ngay") or "")}
+            for ch, v in d.items() if isinstance(v, dict)}
+
+
+def ds_moi(cu, kh, da_xet):
+    """Danh sách sau một lần tính: kh (KeHoach) tính cho các note `da_xet` (mọi note đã đưa vào, kể cả note không còn là
+    từ đơn / đã xoá: bỏ khỏi danh sách). Từ đã xét: theo kh.thieu (chữ còn trong danh sách giữ ngày ghi nhận cũ); từ
+    chưa xét: giữ như cũ."""
+    da_xet, moi = set(da_xet), {}
+    for ch, v in cu.items():
+        con = [n for n in v["nids"] if n not in da_xet]
+        if con:
+            moi[ch] = {"nids": con, "ngay": v["ngay"]}
+    hom_nay = datetime.date.today().isoformat()
+    for ch, n in kh.thieu:
+        v = moi.setdefault(ch, {"nids": [], "ngay": (cu.get(ch) or {}).get("ngay") or hom_nay})
+        if n not in v["nids"]:
+            v["nids"].append(n)
+    return moi
+
+
+def _txt(ds):
+    """Nội dung file .txt của danh sách `ds`: chỉ các chữ, mỗi chữ một dòng; chữ mới ghi nhận trước, cùng ngày theo
+    thứ tự chữ."""
+    xep = sorted(ds.items(), key=lambda p: (p[1]["ngay"], -ord(p[0][0])), reverse=True)
+    return "".join(ch + "\r\n" for ch, _ in xep)
+
+
+def ghi_ds(ds):
+    """Ghi danh sách `ds` (JSON + .txt) nếu khác bản đang có. Trả "" hoặc lời báo khi không ghi được file .txt (lần
+    ghi sau, hoặc khi mở danh sách, ghi lại)."""
+    p = _duong(".json")
+    moi = json.dumps(ds, ensure_ascii=False, indent=1, sort_keys=True)
+    try:
+        with open(p, encoding="utf-8") as f:
+            cu = f.read()
+    except OSError:
+        cu = None
+    if cu != moi:
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(moi)
+    p_txt = _duong(".txt")
+    noi_dung = _txt(ds)
+    try:
+        with open(p_txt, encoding="utf-8", newline="") as f:
+            if f.read() == noi_dung:
+                return ""
+    except OSError:
+        pass
+    try:
+        with open(p_txt, "w", encoding="utf-8", newline="") as f:
+            f.write(noi_dung)
+    except OSError:
+        return f"chưa ghi được {os.path.basename(p_txt)}"
+    return ""
+
+
+def mo_ds():
+    """Mở file .txt danh sách chữ thiếu từ (ghi lại từ bản JSON trước khi mở)."""
+    if mw.col is None:
+        return
+    ds = doc_ds()
+    if not ds:
+        tooltip("Chưa có chữ kanji nào thiếu từ gợi ý. Danh sách tự ghi mỗi lần Build / Rebuild bộ thẻ lọc có thẻ từ, "
+                f"hoặc bấm {NUT} ở màn hình bộ thẻ lọc.", period=6000, parent=mw)
+        return
+    loi = ghi_ds(ds)
+    if loi:
+        tooltip(f"◇ Danh sách chữ thiếu từ: {loi}", period=6000, parent=mw)
+    QDesktopServices.openUrl(QUrl.fromLocalFile(_duong(".txt")))
+
+
+def _bao_ds(cu, ds):
+    """Phần báo về danh sách chữ thiếu từ sau một lần tính: "" nếu không có chữ nào và không đổi."""
+    moi = [ch for ch in ds if ch not in cu]
+    het = [ch for ch in cu if ch not in ds]
+    if not ds and not het:
+        return ""
+    ra = [f"{len(ds)} chữ chưa có từ gợi ý" + (f" (mới: {'、'.join(moi[:12])}{'…' if len(moi) > 12 else ''})"
+                                               if moi else "")]
+    if het:
+        ra.append(f"đã có từ, bỏ khỏi danh sách: {'、'.join(het[:12])}{'…' if len(het) > 12 else ''}")
+    return "<br>◇ " + "; ".join(ra) + f" (danh sách: Admin_GenZ > Ôn tập > {MENU_DS.rstrip('.')})."
+
+
+def chay(nids, c, nut=False):
     """Tìm rồi ghi từ liên quan cho các note `nids` (chỉ từ đơn; chạy nền; tự chạy sau khi Build / Rebuild bộ thẻ
-    lọc), báo bằng tooltip khi có ghi / lỗi. Không có từ đơn nào / số từ đang tắt: im."""
+    lọc; nut: bấm NUT), báo bằng tooltip khi có ghi / lỗi. Luôn xét cả các từ trong danh sách chữ thiếu từ (doc_ds),
+    rồi ghi lại danh sách (ds_moi, ghi_ds). Không có từ đơn nào / số từ đang tắt: im (nut: báo)."""
     so = so_moi_chu(c)
-    if mw.col is None or not nids or not so:
+    if mw.col is None:
+        return
+    if not so:
+        if nut:
+            tooltip("◇ Từ liên quan đang tắt (nút \"◇ JP_VN\" ở các tab: 0 = tắt).", parent=mw)
         return
     ten = ten_truong(c)
+    cu = doc_ds()
+    tat = list(dict.fromkeys([*nids, *(n for v in cu.values() for n in v["nids"])]))
+    if not tat:
+        if nut:
+            tooltip("◇ Bộ này không có thẻ từ (JP_VN / VN_JP / JP_LS).", parent=mw)
+        return
 
     def tinh(col):
-        don = tu_don(col, c, list(nids))
-        return ke_hoach(col, KanjiKem(c), don, so) if don else KeHoach([], 0, 0, 0)
+        don = tu_don(col, c, tat)
+        kh = ke_hoach(col, KanjiKem(c), don, so) if don else KeHoach([], 0, 0, 0)
+        if kh is None or kh.thieu_truong:
+            return kh, cu, ""
+        ds = ds_moi(cu, kh, tat)
+        loi = ghi_ds(ds)
+        return kh, ds, _bao_ds(cu, ds) + (f"<br>◇ Danh sách: {loi}." if loi else "")
 
-    def da_tinh(kh):
+    def lam_moi_man():
+        if nut and getattr(mw, "state", "") == "overview":
+            mw.overview.refresh()  # số chữ thiếu từ trên nút
+
+    def da_tinh(kq):
+        kh, _ds, bao_ds = kq
         if kh is None:
             tooltip("◇ Từ liên quan: phần Thẻ kanji (Admin_GenZ/kanji) không nạp được.", parent=mw)
             return
@@ -275,18 +461,58 @@ def chay(nids, c):
             tooltip(f"◇ Từ liên quan: kiểu note từ chưa có trường <b>{html.escape(kh.thieu_truong)}"
                     "</b> (nạp mẫu thẻ mới trước).", period=8000, parent=mw)
             return
+        lam_moi_man()
         if not kh.so_note:
+            if nut or bao_ds:
+                tooltip("◇ Từ liên quan: không có từ đơn nào để xét." + bao_ds, period=7000, parent=mw)
             return
         thieu = f"; {kh.khong_co} từ không có từ liên quan" if kh.khong_co else ""
         if not kh.viec:
-            tooltip(f"◇ Từ liên quan: {kh.so_note} từ đơn đã đúng, không đổi gì{thieu}.", parent=mw)
+            tooltip(f"◇ Từ liên quan: {kh.so_note} từ đơn đã đúng, không đổi gì{thieu}." + bao_ds,
+                    period=7000 if bao_ds else 3000, parent=mw)
             return
         bao = (f"◇ Từ liên quan: ghi {len(kh.viec)} / {kh.so_note} từ đơn ({kh.so_tu} từ liên quan, tối đa "
-               f"{so} từ mỗi chữ){thieu}. Hoàn tác: Edit > Undo.")
+               f"{so} từ mỗi chữ){thieu}. Hoàn tác: Edit > Undo." + bao_ds)
         CollectionOp(mw, lambda col: ghi(col, kh.viec, ten)).success(
-            lambda _r: tooltip(bao, period=7000, parent=mw)).run_in_background()
+            lambda _r: (tooltip(bao, period=9000, parent=mw), lam_moi_man())).run_in_background()
 
     QueryOp(parent=mw, op=tinh, success=da_tinh).with_progress("Đang tìm từ liên quan…").run_in_background()
+
+
+def cap_nhat_bo(did):
+    """Nút NUT: tính lại từ liên quan của các từ đơn có thẻ từ trong bộ thẻ lọc `did` (và các từ trong danh sách chữ
+    thiếu từ), như sau Rebuild nhưng không xếp lại thẻ."""
+    if mw.col is None:
+        return
+    c = chung.cau_hinh("tuong_ung")
+    chay(note_tu(mw.col, c, mw.col.find_cards(f"did:{did}")), c, nut=True)
+
+
+def nut_duoi(xu_ly, links):
+    """Hook overview_will_render_bottom. Màn hình của một bộ thẻ lọc có thẻ từ (JP_VN / VN_JP / JP_LS), từ liên quan
+    đang bật: nút NUT (cap_nhat_bo) ngay sau Rebuild / Empty; danh sách chữ thiếu từ có chữ: thêm nút mở danh sách."""
+    if mw.col is None:
+        return xu_ly
+    bo = mw.col.decks.current()
+    c = chung.cau_hinh("tuong_ung")
+    if not bo.get("dyn") or not so_moi_chu(c) or not note_tu(mw.col, c, mw.col.find_cards(f"did:{bo['id']}")):
+        return xu_ly
+    did, so_ds = bo["id"], len(doc_ds())
+    i = next((i + 1 for i, l in enumerate(links) if len(l) > 1 and l[1] == "empty"), len(links))
+    links.insert(i, ["", LENH_NUT, NUT])
+    if so_ds:
+        links.insert(i + 1, ["", LENH_DS, f"◇ {so_ds} chữ thiếu từ"])
+
+    def xu_ly_moi(url):
+        if url == LENH_NUT:
+            cap_nhat_bo(did)
+            return False
+        if url == LENH_DS:
+            mo_ds()
+            return False
+        return xu_ly(url)
+
+    return xu_ly_moi
 
 
 _CHO = set()  # did các bộ thẻ lọc vừa Build / Rebuild, chờ làm mới từ liên quan
