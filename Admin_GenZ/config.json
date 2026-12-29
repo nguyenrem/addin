@@ -396,6 +396,105 @@
                         "so": "chan"
                     }
                 ]
+            },
+            {
+                "ten": [
+                    "Japanese_VB"
+                ],
+                "tien_to": "JP",
+                "truong": [
+                    {
+                        "audio": "Audio_辞",
+                        "nguon": "V-辞",
+                        "ngon_ngu": "japanese",
+                        "so": "chan",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_ます",
+                        "nguon": "V-ます",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-1",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_ない",
+                        "nguon": "V-ない",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-2",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_て",
+                        "nguon": "V-て",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-3",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_た",
+                        "nguon": "V-た",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-4",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_可能形",
+                        "nguon": "V-可能形",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-5",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_意向形",
+                        "nguon": "V-意向形",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-6",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_ば",
+                        "nguon": "V-ば",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-7",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_命令形",
+                        "nguon": "V-命令形",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-8",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_禁止形",
+                        "nguon": "V-禁止形",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-9",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_受身",
+                        "nguon": "V-受身",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-10",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_使役",
+                        "nguon": "V-使役",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-11",
+                        "doc_kana": true
+                    },
+                    {
+                        "audio": "Audio_使役受身",
+                        "nguon": "V-使役受身",
+                        "ngon_ngu": "japanese",
+                        "so": "chan-12",
+                        "doc_kana": true
+                    }
+                ]
             }
         ],
         "bo_chon": []

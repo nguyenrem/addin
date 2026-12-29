@@ -799,6 +799,10 @@ gặp lỗi 429 thì giảm.
   - `le`: số lẻ của note, vd `JP-13-12-2026_001.mp3`
   - `chan`: số chẵn (= lẻ + 1), vd `JP-13-12-2026_002.mp3`
   - `le-1`, `le-2`…: bám số lẻ, vd `JP-13-12-2026_001-1.mp3`; `chan-1`… bám số chẵn.
+- `doc_kana: true` (tuỳ chọn): trường nguồn viết kiểu Expression (`漢字[かな]`) thì đọc theo phần trong ngoặc thay
+  cho chữ Hán (như bộ lọc `kana:` của Anki), vd thẻ chia thể `行[い]って` đọc いって, không bị đoán thành おこなって.
+  Không có = giữ chữ Hán, bỏ phần trong ngoặc. Japanese_VB: 13 trường `Audio_<thể>` ← `V-<thể>`, `Audio_辞` số chẵn,
+  các thể còn lại `chan-1`…`chan-12` (ます, ない, て, た, 可能形, 意向形, ば, 命令形, 禁止形, 受身, 使役, 使役受身).
 
 Tên file: `{tiền tố}-{dd-MM-yyyy}_{số}.mp3`, mỗi note một cặp số. Note đã có `[sound:]` đúng mẫu ở một trường audio
 thì trường còn trống dùng lại cặp số đó; note chưa có thì lấy cặp số mới theo ngày chọn trong cửa sổ (bỏ qua số đã có
@@ -813,10 +817,14 @@ TTS; `sao_chep`: mỗi file mới là bản sao của **file_mau** (mặc địn
 đúng quy tắc trên, chỉ trường trống có chữ ở trường nguồn; không gọi Google, không cần khoá. Nút loa trên trình sửa
 dùng cách đang chọn.
 
-Nút **Xoá audio…**: bỏ `[sound:]` ở các trường audio đang tích của các note đã chọn (một bước Edit > Undo); file
+Nút **Xoá audio…**: bỏ `[sound:]` ở các trường audio đang tích của các note đã chọn (một bước Edit > Undo). Nút
+thùng rác cuối mỗi dòng trường: một lần bấm là xoá xong tạo lại luôn đúng trường đó, giữ tên file cũ (tích hay không,
+ô Xoá xong tạo lại bật hay tắt; không hỏi, trừ lượt Google từ 200 file; thiếu khoá Google / file mẫu thì không xoá gì;
+mờ khi trường không có audio). File
 không còn note nào dùng chuyển vào thùng rác media của Anki (khôi phục: Tools > Check Media > Restore Deleted; không
 bao giờ xoá **file_mau**). Ô **Xoá xong tạo lại** (**tao_lai_sau_xoa**, mặc định bật): xoá xong tạo lại ngay đúng các
-trường vừa xoá, theo cách tạo đang chọn (note còn audio ở trường khác thì dùng lại cặp số đó, như trên).
+trường vừa xoá, theo cách tạo đang chọn (note còn audio ở trường khác thì dùng lại cặp số đó, như trên; note bị xoá
+hết audio thì dùng lại cặp số trước lúc xoá, khi cửa sổ Tạo audio còn mở, kể cả lúc bấm Tạo sau).
 
 Nút loa trên thanh công cụ trình sửa note (Add / Browser / Edit): tạo ngay cho note đang mở, dùng giọng, khoảng lặng,
 tốc độ và các trường đang tích đã lưu; note chưa có số thì lấy cặp số mới của hôm nay. Cửa sổ Add: chỉ điền vào

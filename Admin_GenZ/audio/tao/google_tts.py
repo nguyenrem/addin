@@ -42,6 +42,7 @@ _RE_BR = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _RE_KHOI = re.compile(r"</?(?:div|p|li|tr|td|h[1-6])\b[^>]*>", re.IGNORECASE)  # thẻ khối: chữ hai bên không dính
 _RE_THE = re.compile(r"<[^>]+>")
 _RE_FURI = re.compile(r"([\u3005\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff])\[[^\[\]]*\]")  # 漢字[かな]
+_RE_FURI_DOC = re.compile(r" ?([^ >]+?)\[(.+?)\]")  # như bộ lọc kana: của Anki: " 漢字[かな]" -> "かな"
 _RE_KY_HIEU = re.compile(
     "[\u301c\uff5e\u3014\u3015\u3010\u3011\u300e\u300f\u300c\u300d\u300a\u300b\u3008\u3009\u30fb\u2026]"
 )  # 〜～〔〕【】『』「」《》〈〉・…
@@ -54,14 +55,16 @@ _DAU_NHAT = "\u3000-\u303f\uff01-\uffef"
 _RE_DOAN_NHAT = re.compile(f"[{_NHAT}{_DAU_NHAT}]+(?:[\\s{_NHAT}{_DAU_NHAT}]*[{_NHAT}])*")
 
 
-def lam_sach(noi_dung):
-    """Chữ để đọc từ nội dung trường (HTML của Anki)."""
+def lam_sach(noi_dung, kana=False):
+    """Chữ để đọc từ nội dung trường (HTML của Anki). Furigana 漢字[かな]: giữ chữ Hán (mặc định) hay, kana=True,
+    đọc theo phần trong ngoặc (trường viết kiểu Expression, vd thẻ chia thể 行[い]って: Google không đoán sai cách
+    đọc chữ Hán như おこなって)."""
     chu = _RE_SOUND.sub(" ", noi_dung)
     chu = _RE_BR.sub(" ", chu)
     chu = _RE_KHOI.sub(" ", chu)
     chu = _RE_THE.sub("", chu)
     chu = html.unescape(chu).replace("\u00a0", " ")
-    chu = _RE_FURI.sub(r"\1", chu)
+    chu = _RE_FURI_DOC.sub(r"\2", chu) if kana else _RE_FURI.sub(r"\1", chu)
     chu = _RE_KY_HIEU.sub("", chu)
     chu = _RE_VI_DU.sub("", chu)
     return _RE_NHIEU_TRANG.sub(" ", chu).strip()
@@ -97,9 +100,9 @@ def _tron_ngon_ngu(chu, giong_nhat):
     return "".join(ra)
 
 
-def tao_ssml(noi_dung, giong, khoang_lang=1.0, toc_do=1.0):
-    """SSML gửi Google; "" khi không còn chữ để đọc."""
-    chu = lam_sach(noi_dung)
+def tao_ssml(noi_dung, giong, khoang_lang=1.0, toc_do=1.0, kana=False):
+    """SSML gửi Google; "" khi không còn chữ để đọc. kana: xem lam_sach."""
+    chu = lam_sach(noi_dung, kana)
     if not chu:
         return ""
     if _RE_CO_NHAT.search(chu) and _RE_CO_LATIN.search(chu):

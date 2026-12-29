@@ -4,12 +4,14 @@ Tên file như TextToImageWebAPI: {tiền tố}-{dd-MM-yyyy}_{số:000}.mp3. M�
 chẵn = lẻ + 1 (Audio_JP), phụ "-1" bám số lẻ (Audio_VN: JP-06-12-2026_467-1.mp3) hoặc bám số chẵn ("chan-1").
 Note đã có [sound:] đúng mẫu ở một trường audio đã cấu hình thì các trường còn trống dùng lại cặp số đó (như chế độ
 "Theo công thức trong Excel"); note chưa có thì lấy cặp số mới theo ngày, bỏ qua số đã có trong media, note khác hay
-Output Folder của web app (file đã tạo nhưng chưa copy vào media).
+Output Folder của web app (file đã tạo nhưng chưa copy vào media). Note vừa bị Xoá audio hết các trường đúng mẫu
+(cửa sổ Tạo audio còn mở): dùng lại cặp số trước lúc xoá (neo_cu của lap_ke_hoach), không lấy số mới.
 File cùng tên đã có trong media thì không tạo lại, chỉ ghi vào trường. Chỉ ghi vào trường đang trống.
 Hai cách tạo (config "cach_tao"): CACH_GOOGLE đọc chữ của trường nguồn bằng Google TTS; CACH_SAO mỗi file mới là bản
 sao của file mẫu trong media (config "file_mau", mặc định ReName.mp3), cùng quy tắc tên, không gọi Google.
 Xoá audio (ke_hoach_xoa, xoa_audio): bỏ [sound:] ở các trường audio đã chọn, file không còn note nào dùng vào thùng
 rác media của Anki.
+Trường cấu hình "doc_kana": true: furigana 漢字[かな] đọc theo phần trong ngoặc (google_tts.lam_sach).
 """
 
 import collections
@@ -43,6 +45,7 @@ class TruongAudio(NamedTuple):
     ngon_ngu: str  # english / japanese / vietnamese / chinese
     so: str  # le | chan | le-1 | chan-1 ...
     tien_to: str  # tiền tố tên file mới (JP, EN...)
+    kana: bool = False  # "doc_kana": đọc furigana 漢字[かな] theo phần trong ngoặc
 
     @property
     def khoa(self):
@@ -67,7 +70,8 @@ def doc_cau_hinh(cfg):
                 sai.append(f"{', '.join(ds_ten)}: {t}")
                 continue
             for k in ds_ten:
-                ra.setdefault(k, []).append(TruongAudio(k, audio, nguon, ngon_ngu, so, tien_to))
+                ra.setdefault(k, []).append(TruongAudio(k, audio, nguon, ngon_ngu, so, tien_to,
+                                                        bool(t.get("doc_kana"))))
     return ra, sai
 
 
@@ -233,6 +237,8 @@ class KeHoach(NamedTuple):
     so_note: int  # số note sẽ được ghi ít nhất một trường
     ky_tu: int  # số kí tự SSML sẽ gửi (Google tính tiền theo số này)
     moi: list  # tên các file mới lấy số mới (không dùng lại số của note), theo thứ tự
+    cu: tuple = ()  # tên file dùng lại số cũ của note (suy từ trường audio còn lại / trước lúc xoá), theo thứ tự
+    cu_xoa: int = 0  # trong cu: số file theo cặp số trước lúc xoá (neo_cu: note bị xoá hết audio)
 
 
 def _so_dau(bat_dau, dung):
@@ -240,12 +246,18 @@ def _so_dau(bat_dau, dung):
     return so + 1 if so % 2 == 0 else so
 
 
-def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc_do, cach=CACH_GOOGLE, chi=None):
+def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc_do, cach=CACH_GOOGLE, chi=None,
+                 neo_cu=None):
     """chon: tập khoá trường được tích. bat_dau: số lẻ đầu cho note chưa có số; 0 = ngay sau số lớn nhất đã dùng
     của ngày đó. giong: {ngôn ngữ: tên giọng}. cach: CACH_GOOGLE (SSML gửi Google) hoặc CACH_SAO (bản sao file mẫu:
     Viec.ssml rỗng, chỉ cần trường nguồn có chữ như khi đọc). chi: tập (nid, trường audio) được tạo (vd đúng các trường
-    vừa xoá); None = mọi trường."""
-    ke_tiep, theo_ten, bo_qua, nids, moi = {}, {}, collections.Counter(), set(), []
+    vừa xoá); None = mọi trường. neo_cu: {nid: (tiền tố, ngày, số lẻ)} trước lúc Xoá audio: note không còn trường
+    audio nào đúng mẫu (xoá hết) thì dùng lại cặp số đó; số đó không cấp cho note khác."""
+    ke_tiep, theo_ten, bo_qua, nids, moi, cu, cu_xoa = {}, {}, collections.Counter(), set(), [], [], 0
+    neo_cu = neo_cu or {}
+    giu_cu = collections.defaultdict(set)  # {(tiền tố viết thường, ngày): {số}} của neo_cu
+    for p, d, le in neo_cu.values():
+        giu_cu[(p.lower(), d)].update((le, le + 1))
     for na in du_lieu.notes:
         can = []
         for t in cau_hinh.get(na.kieu) or []:
@@ -262,7 +274,7 @@ def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc
                 else:
                     bo_qua[f"{t.nguon} trống"] += 1
                 continue
-            ssml = tts.tao_ssml(na.truong[t.nguon], giong[t.ngon_ngu], khoang_lang, toc_do)
+            ssml = tts.tao_ssml(na.truong[t.nguon], giong[t.ngon_ngu], khoang_lang, toc_do, t.kana)
             if not ssml:
                 bo_qua[f"{t.nguon} trống"] += 1
                 continue
@@ -272,11 +284,12 @@ def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc
             can.append((t, ssml))
         if not can:
             continue
-        if na.neo:
-            tien_to, ngay_note, le = na.neo
+        neo = na.neo or neo_cu.get(na.nid)
+        if neo:
+            tien_to, ngay_note, le = neo
         else:
             tien_to, ngay_note = can[0][0].tien_to, ngay
-            dung = du_lieu.da_dung.get((tien_to.lower(), ngay), set())
+            dung = du_lieu.da_dung.get((tien_to.lower(), ngay), set()) | giu_cu.get((tien_to.lower(), ngay), set())
             le = ke_tiep.get(tien_to.lower()) or _so_dau(bat_dau, dung)
             while le in dung or le + 1 in dung:
                 le += 2
@@ -288,13 +301,16 @@ def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc
                 co_san = ten.lower() in du_lieu.media
                 v = theo_ten[ten.lower()] = Viec(ten, t.ngon_ngu, giong[t.ngon_ngu], ssml, co_san,
                                                  f"{t.audio} ← {t.nguon}")
-                if not co_san and not na.neo:
+                if neo:
+                    cu.append(ten)
+                    cu_xoa += not na.neo
+                elif not co_san:
                     moi.append(ten)
             v.dich.append((na.nid, t.audio))
         nids.add(na.nid)
     tao = [v for v in theo_ten.values() if not v.co_san]
     co_san = [v for v in theo_ten.values() if v.co_san]
-    return KeHoach(tao, co_san, bo_qua, len(nids), sum(len(v.ssml) for v in tao), moi)
+    return KeHoach(tao, co_san, bo_qua, len(nids), sum(len(v.ssml) for v in tao), moi, cu, cu_xoa)
 
 
 class LoiMau(Exception):
