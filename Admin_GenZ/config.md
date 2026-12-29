@@ -808,7 +808,7 @@ CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html); chỉ giữ âm On / Ku
 `python -I tools/tao_am_on_kun.py kanjidic2.xml.gz`.
 Thư viện kèm trong `vendor/`: pykakasi 2.3.0 (GPLv3+), jaconv, deprecated, wrapt.
 
-## `audio`: Tạo audio (Google TTS / bản sao file mẫu)
+## `audio`: Tạo audio (Google TTS / bản sao file mẫu), đổi tên audio
 
 **khoa_google**: đường dẫn file khoá service account (JSON) của Google Cloud. Để trống = dùng hồ sơ Google đang chọn
 của TextToImageWebAPI (`%APPDATA%\TextToImageWebAPI\settings.json`). Chọn file ngay trong cửa sổ bằng nút
@@ -857,6 +857,17 @@ không còn note nào dùng chuyển vào thùng rác media của Anki (khôi ph
 bao giờ xoá **file_mau**). Ô **Xoá xong tạo lại** (**tao_lai_sau_xoa**, mặc định bật): xoá xong tạo lại ngay đúng các
 trường vừa xoá, theo cách tạo đang chọn (note còn audio ở trường khác thì dùng lại cặp số đó, như trên; note bị xoá
 hết audio thì dùng lại cặp số trước lúc xoá, khi cửa sổ Tạo audio còn mở, kể cả lúc bấm Tạo sau).
+
+Tab **Đổi tên audio**: audio có sẵn mang tên lạ (vd `1600421700000.mp3`) ở các note đã chọn đổi thành đúng tên mà Tạo
+audio sẽ đặt. Note đã có `[sound:]` đúng mẫu ở một trường audio thì theo cặp số đó (`Audio_EN` là
+`JP-18-06-2026_391.mp3`: `Audio_JP` thành `JP-18-06-2026_392.mp3`), chưa có thì lấy cặp số mới theo Ngày, Số bắt đầu của
+tab. Bảng hiện trước tên cũ, tên mới; bấm **Đổi tên** mới đổi.
+- Một bước Edit > Undo trả lại cả tên trong trường lẫn tên file (Redo cũng vậy).
+- Tên cũ không còn trường / mẫu thẻ nào dùng thì bỏ; còn chỗ khác dùng thì giữ cả file tên cũ. Nhiều note chung một
+  file: mỗi note một bản theo số của nó. Tên mới đang là file không ai dùng: file đó vào thùng rác media, nhường tên.
+- Để yên: tên đã đúng mẫu, kể cả lệch số của note (vd `…_014-1.mp3` ở `Audio_JP`: `…_014.mp3` có thể vẫn còn trong media
+  và mới là âm đúng); file không có trong media (trừ khi file tên đúng có sẵn: chỉ sửa trường); tên đúng đang dùng ở chỗ
+  khác; trường có nhiều file; file không phải `.mp3`; kiểu note chưa có trong **kieu_note**.
 
 Nút loa trên thanh công cụ trình sửa note (Add / Browser / Edit): tạo ngay cho note đang mở, dùng giọng, khoảng lặng,
 tốc độ và các trường đang tích đã lưu; note chưa có số thì lấy cặp số mới của hôm nay. Cửa sổ Add: chỉ điền vào

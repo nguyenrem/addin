@@ -6,6 +6,7 @@ tạo lại": tạo lại ngay đúng các trường vừa xoá, theo cách tạ
 bấm là xoá xong tạo lại luôn đúng trường đó (tích hay không, ô kia bật hay tắt), không hỏi trừ lượt Google lớn.
 Tên file khi tạo lại suy từ các trường audio còn lại của note; note bị xoá hết thì dùng lại cặp số trước lúc xoá
 (neo_xoa, giữ tới khi đóng cửa sổ).
+Hai tab: Tạo audio (file này) và Đổi tên audio (tab_doi_ten.py: audio có sẵn, tên lạ, đổi theo cùng quy tắc tên).
 
 Lượt chạy (_LanChay) sống độc lập với cửa sổ: đóng cửa sổ khi đang chạy = dừng, file đã tạo vẫn được ghi vào note.
 """
@@ -41,9 +42,11 @@ from aqt.qt import (
     QPushButton,
     QRadioButton,
     QSpinBox,
+    QTabWidget,
     QTimer,
     QToolButton,
     QVBoxLayout,
+    QWidget,
     Qt,
     qconnect,
 )
@@ -80,10 +83,12 @@ def mo(browser, nids, cau_hinh, luu_cau_hinh):
     """Mở cửa sổ cho các note đã chọn; chỉ giữ một cửa sổ mỗi lúc."""
     global _dang_mo
     if _dang_mo is not None:
-        if _dang_mo.dang_chay():
+        doi_ten = _dang_mo.tab_ten.dang_doi
+        if _dang_mo.dang_chay() or doi_ten:
             _dang_mo.raise_()
             _dang_mo.activateWindow()
-            tooltip("Đang tạo audio: chờ xong hoặc bấm Dừng.", parent=_dang_mo)
+            tooltip("Đang đổi tên audio, chờ xong đã." if doi_ten else "Đang tạo audio: chờ xong hoặc bấm Dừng.",
+                    parent=_dang_mo)
             return
         _dang_mo.close()
     if _dang_chay is not None:
@@ -116,6 +121,12 @@ def ten_dang_giu():
     if _dang_mo is None or _dang_mo.ke_hoach is None:
         return []
     return list(_dang_mo.ke_hoach.moi)
+
+
+def nap_lai():
+    """Đọc lại note cho cửa sổ đang mở (note vừa đổi ở chỗ khác), trừ khi đang tạo / xoá / đổi tên."""
+    if _dang_mo is not None and not _dang_mo.dang_ban() and not _dang_mo.tab_ten.dang_doi:
+        _dang_mo.nap_lai()
 
 
 def cong_su_dung(su_dung):
@@ -353,6 +364,30 @@ def du_ba_nut(hop):
     u.SetWindowLongPtrW(h, -20, u.GetWindowLongPtrW(h, -20) | 0x40000)  # GWL_EXSTYLE |= WS_EX_APPWINDOW
 
 
+def o_ngay_so(khi_doi):
+    """(ô ngày, ô số bắt đầu) của cặp số mới, cho cả hai tab. khi_doi: gọi khi đổi giá trị."""
+    ngay = QDateEdit(QDate.currentDate())
+    ngay.setDisplayFormat("dd-MM-yyyy")
+    ngay.setCalendarPopup(True)
+    ngay.setToolTip("Ngày trong tên file mới (note chưa có số)")
+    qconnect(ngay.dateChanged, khi_doi)
+    bat_dau = QSpinBox()
+    bat_dau.setRange(0, 99999)
+    bat_dau.setSpecialValueText("Tự động")
+    bat_dau.setToolTip("Số lẻ đầu tiên cho note chưa có số. Tự động = ngay sau số lớn nhất đã dùng của ngày đó")
+    qconnect(bat_dau.valueChanged, khi_doi)
+    return ngay, bat_dau
+
+
+def khoang_so(cac_ten):
+    """Tên file đầu → cuối của mỗi (tiền tố, ngày) trong `cac_ten` (theo thứ tự số)."""
+    nhom = {}
+    for ten in cac_ten:
+        m = core.RE_TEN.match(ten)
+        nhom.setdefault((m["p"], m["d"]) if m else ("", ""), []).append(ten)
+    return "; ".join(ds[0] if len(ds) == 1 else f"{ds[0]} → {ds[-1]}" for ds in nhom.values())
+
+
 class HopThoaiAudio(QDialog):
     def __init__(self, nids, cau_hinh, luu_cau_hinh):
         super().__init__(None)  # cửa sổ riêng: đóng Browser không làm dừng lượt chạy
@@ -397,7 +432,16 @@ class HopThoaiAudio(QDialog):
     # ---------- dựng giao diện ----------
 
     def _dung_giao_dien(self):
-        v = QVBoxLayout(self)
+        from .tab_doi_ten import TabDoiTen  # tab dùng lại module này
+
+        self.tab = QTabWidget()
+        QVBoxLayout(self).addWidget(self.tab)
+        trang_tao = QWidget()
+        self.tab.addTab(trang_tao, "Tạo audio")
+        self.tab_ten = TabDoiTen(self)
+        self.tab.addTab(self.tab_ten, "Đổi tên audio")
+        qconnect(self.tab.currentChanged, lambda _i: self.tab.currentWidget() is self.tab_ten and self.tab_ten.nap())
+        v = QVBoxLayout(trang_tao)
 
         self.hop_cach = QGroupBox("Cách tạo")
         hc = QHBoxLayout(self.hop_cach)
@@ -456,17 +500,7 @@ class HopThoaiAudio(QDialog):
 
         self.hop_ten = QGroupBox("Tên file và âm thanh")
         h = QHBoxLayout(self.hop_ten)
-        self.ngay = QDateEdit(QDate.currentDate())
-        self.ngay.setDisplayFormat("dd-MM-yyyy")
-        self.ngay.setCalendarPopup(True)
-        self.ngay.setToolTip("Ngày trong tên file mới (note chưa có số)")
-        qconnect(self.ngay.dateChanged, self._doi)
-        self.bat_dau = QSpinBox()
-        self.bat_dau.setRange(0, 99999)
-        self.bat_dau.setSpecialValueText("Tự động")
-        self.bat_dau.setToolTip(
-            "Số lẻ đầu tiên cho note chưa có số. Tự động = ngay sau số lớn nhất đã dùng của ngày đó")
-        qconnect(self.bat_dau.valueChanged, self._doi)
+        self.ngay, self.bat_dau = o_ngay_so(self._doi)
         self.khoang_lang = QDoubleSpinBox()
         self.khoang_lang.setRange(0, 5)
         self.khoang_lang.setSingleStep(0.5)
@@ -767,12 +801,7 @@ class HopThoaiAudio(QDialog):
             if kh.co_san:
                 chu += f" <b>{_so(len(kh.co_san))}</b> file đã có sẵn trong media: chỉ ghi vào trường."
         if kh.moi:
-            nhom = {}  # (tiền tố, ngày) -> tên file mới theo thứ tự số
-            for ten in kh.moi:
-                m = core.RE_TEN.match(ten)
-                nhom.setdefault((m["p"], m["d"]) if m else ("", ""), []).append(ten)
-            phan = [ds[0] if len(ds) == 1 else f"{ds[0]} → {ds[-1]}" for ds in nhom.values()]
-            chu += "<br>Số mới: " + html.escape("; ".join(phan))
+            chu += "<br>Số mới: " + html.escape(khoang_so(kh.moi))
         if kh.cu:
             dau = ", ".join(kh.cu[:3]) + (f" … (+{_so(len(kh.cu) - 3)})" if len(kh.cu) > 3 else "")
             nguon = "suy từ trường audio còn lại của note"
@@ -792,6 +821,16 @@ class HopThoaiAudio(QDialog):
 
     def dang_chay(self):
         return self.chay is not None and not self.chay.xong
+
+    def dang_ban(self):
+        """Đang tạo (cả lượt của cửa sổ trước), đang xoá hay xoá xong chờ tạo lại: tab Đổi tên audio chưa được đổi."""
+        return _dang_chay is not None or self.dang_xoa or self.tao_sau_doc
+
+    def nap_lai(self):
+        """Note vừa đổi ngoài tab Tạo audio (đổi tên, Undo): đọc lại."""
+        self._doc()
+        if self.tab.currentWidget() is self.tab_ten:
+            self.tab_ten.nap()
 
     def _luu(self):
         """Lưu giọng, khoảng lặng, tốc độ, trường bỏ tích vào config."""
@@ -862,6 +901,7 @@ class HopThoaiAudio(QDialog):
         for w in (self.hop_cach, self.hop_truong, self.hop_giong, self.hop_ten, self.nut_khoa, self.nut_xoa,
                   self.o_tao_lai):
             w.setEnabled(not dang)
+        self.tab.setTabEnabled(self.tab.indexOf(self.tab_ten), not dang)
         self.nut_tao.setVisible(not dang)
         self.nut_dung.setVisible(dang)
         self.nut_dung.setEnabled(True)
@@ -1073,6 +1113,8 @@ class HopThoaiAudio(QDialog):
     # ---------- đóng ----------
 
     def reject(self):
+        if self.tab_ten.dang_doi:  # vài giây là xong
+            return
         if self.dang_chay() and not askUser(
                 "Đang tạo audio. Dừng lại? File đã tạo xong vẫn được ghi vào note.", parent=self):
             return

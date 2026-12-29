@@ -11,6 +11,7 @@ Hai cách tạo (config "cach_tao"): CACH_GOOGLE đọc chữ của trường ng
 sao của file mẫu trong media (config "file_mau", mặc định ReName.mp3), cùng quy tắc tên, không gọi Google.
 Xoá audio (ke_hoach_xoa, xoa_audio): bỏ [sound:] ở các trường audio đã chọn, file không còn note nào dùng vào thùng
 rác media của Anki.
+Đổi tên audio có sẵn cho đúng quy tắc tên trên: doi_ten.py.
 Trường cấu hình "doc_kana": true: furigana 漢字[かな] đọc theo phần trong ngoặc (google_tts.lam_sach).
 """
 
@@ -246,6 +247,16 @@ def _so_dau(bat_dau, dung):
     return so + 1 if so % 2 == 0 else so
 
 
+def cap_so_moi(ke_tiep, tien_to, dung, bat_dau):
+    """Số lẻ của cặp số mới kế tiếp: lẻ và lẻ + 1 đều chưa có trong `dung`. ke_tiep: {tiền tố: số} nhớ giữa các note của
+    một lượt (cùng ngày). bat_dau: như lap_ke_hoach."""
+    le = ke_tiep.get(tien_to.lower()) or _so_dau(bat_dau, dung)
+    while le in dung or le + 1 in dung:
+        le += 2
+    ke_tiep[tien_to.lower()] = le + 2
+    return le
+
+
 def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc_do, cach=CACH_GOOGLE, chi=None,
                  neo_cu=None):
     """chon: tập khoá trường được tích. bat_dau: số lẻ đầu cho note chưa có số; 0 = ngay sau số lớn nhất đã dùng
@@ -290,10 +301,7 @@ def lap_ke_hoach(du_lieu, cau_hinh, chon, ngay, bat_dau, giong, khoang_lang, toc
         else:
             tien_to, ngay_note = can[0][0].tien_to, ngay
             dung = du_lieu.da_dung.get((tien_to.lower(), ngay), set()) | giu_cu.get((tien_to.lower(), ngay), set())
-            le = ke_tiep.get(tien_to.lower()) or _so_dau(bat_dau, dung)
-            while le in dung or le + 1 in dung:
-                le += 2
-            ke_tiep[tien_to.lower()] = le + 2
+            le = cap_so_moi(ke_tiep, tien_to, dung, bat_dau)
         for t, ssml in can:
             ten = ten_file(tien_to, ngay_note, le, t.so)
             v = theo_ten.get(ten.lower())

@@ -1,5 +1,6 @@
 """Tạo audio bằng Google Cloud Text-to-Speech (hoặc bản sao file mẫu ReName.mp3, cùng quy tắc tên) và ghi [sound:]
-vào các trường Audio; xoá audio của các trường đã chọn (xoá xong tạo lại).
+vào các trường Audio; xoá audio của các trường đã chọn (xoá xong tạo lại); đổi tên audio có sẵn theo quy tắc tên đó
+(tab Đổi tên audio).
 
 Browser: chọn note, rồi menu Admin_GenZ > "Tạo audio..." (hoặc chuột phải > Admin_GenZ). Thanh menu chính: Admin_GenZ >
 Tạo thẻ > cùng mục đó (mở Browser, dùng các note đang chọn ở đó). Trong trình sửa note (Add / Browser / Edit) có nút
@@ -61,7 +62,7 @@ def _them_nut_soan(buttons, editor):
 
 
 def _dong_profile():
-    for ten in ("hop_thoai", "nut_soan"):
+    for ten in ("hop_thoai", "tab_doi_ten", "nut_soan"):
         m = sys.modules.get(f"{__name__}.{ten}")
         if m is not None:
             m.dong()

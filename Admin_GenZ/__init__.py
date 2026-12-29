@@ -5,8 +5,8 @@ Thư mục:
 - tuong_ung/: bộ thẻ lọc (Tìm tương ứng, Tạo thẻ mới, Câu, Nghe), Sinh thẻ, ✎ KJ, xếp số nét, liên kết ngữ pháp.
 - phan_loai/: tag 漢字 (từ đơn) / 単文 (câu đơn) / 長文 (câu dài) cho note từ vựng, tự gắn khi thêm note và sau đồng bộ.
 - claude/: điền thẻ bằng Claude. kanji/: thẻ kanji JP_KJ (thêm note, điền Expression, dữ liệu âm KANJIDIC2).
-- audio/: tao (Google TTS), xoa_thua (xoá audio không dùng), mp4 (không tự phát video), audacity (mở âm thanh của
-  thẻ bằng Audacity).
+- audio/: tao (Google TTS; đổi tên audio theo quy tắc), xoa_thua (xoá audio không dùng), mp4 (không tự phát video),
+  audacity (mở âm thanh của thẻ bằng Audacity).
 - gif/: GIF thứ tự nét chữ (Nhật / Trung / Đài Loan).
 - sua_furigana/: nút Sửa furigana trong Browser (thêm dấu cách còn thiếu trước cụm kanji[cách đọc]).
 - lam_trong/: nút Làm trống trường trong Browser (xoá nội dung một trường ở các note đã chọn).
