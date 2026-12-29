@@ -55,8 +55,9 @@ phát trường data-truong; add-on ghi nội dung trường vào thẻ, cho t�
 Điểm ngữ pháp trên thẻ câu (ngu_phap_nguoc): mặt sau JP_VN / VN_JP / JP_LS hiện các điểm ngữ pháp có câu đó trong
 khối gm-vd (chiều ngược của bảng Ví dụ thẻ GM), bấm mở điểm như ô từ liên quan; máy tính: add-on ghi data-gm lúc
 hiện thẻ, AnkiDroid: mẫu tự tìm. Không ghi gì vào note.
-Ngữ cảnh câu nghe (ngu_canh): mặt sau thẻ câu 単文 / 長文 mang tag 聴解 hiện 3 câu 聴解 trước + 3 câu sau cùng ngày ghi
-(theo tên file Audio_JP, vd JP-06-01-2026_190.mp3), nghe từng câu / cả đoạn; thông số trên div của mẫu.
+Ngữ cảnh câu nghe (ngu_canh): mặt sau thẻ câu 単文 / 長文 mang tag 聴解 / Video hiện 3 câu trước + 3 câu sau cùng nhóm
+(mondai = tag con, vd 聴解::2026-05-23::01; xếp theo tên file Audio_JP, vd JP-06-01-2026_190.mp3; câu đầu / cuối nhóm
+chỉ có một phía; chưa có nhóm: cùng ngày ghi), nghe từng câu / cả đoạn; thông số trên div của mẫu.
 Tiếng ngắt giữa các âm Audio_JP / Audio_VN của thẻ kanji (tieng_ngat): menu Admin_GenZ > Ôn tập > "Tiếng ngắt giữa các
 từ (thẻ kanji)": im lặng hoặc một tiếng tinh.
 Config: phần "tuong_ung" (mặc định và giải thích từng khoá: config.json, config.md của Admin_GenZ).
