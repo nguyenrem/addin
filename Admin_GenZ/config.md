@@ -424,7 +424,10 @@ thẻ chia thể động từ (note **chia_kieu_note**, mỗi thể một loại
 bất kỳ, hoặc `Ngẫu nhiên`: mỗi ngày một thể); thể khác thể từ điển thì chỉ lấy động từ có dạng ở thể đó. Hàng `Trả lời
 thể`: tích các thể đích muốn ôn (vd chỉ `て`; ô trùng thể hỏi bị khoá); bảng chỉ hiện cột các thể đang tích, mỗi dòng
 một cấp, số `Lấy` chung các thể đang tích (chọn theo ô `Chọn thẻ nào trước`), ô tích lấy hết, thẻ suspend/bury không
-tính. Ô `Mỗi thể một bộ`: tích thì mỗi thể một bộ thẻ lọc, không thì gộp một bộ. Bộ nằm trong deck chứa **chia_deck**,
+tính. `Chọn thẻ nào trước` mặc định `Ngẫu nhiên` (`Hỏi từ thể` là `Ngẫu nhiên` thì luôn vậy, ô bị khoá): mỗi động từ một
+thẻ, hết từ mới lấy thẻ thứ hai của từ, thẻ trong bộ trộn mọi cấp, vd lấy 30 thẻ được 30 từ; hai cách kia để các thể của
+một từ liền nhau.
+Ô `Mỗi thể một bộ`: tích thì mỗi thể một bộ thẻ lọc, không thì gộp một bộ. Bộ nằm trong deck chứa **chia_deck**,
 tên `VB_<giờ>` (gộp), mỗi thể một bộ: `VB_<thể>_<giờ>`, vd `3. 動詞_活用::VB_08:30`, `3. 動詞_活用::VB_て_08:30`,
 `3. 動詞_活用::VB_た_08:30` (thể hỏi không có trong tên). Build xong: thể hỏi được ghi vào trường
 `Thể gốc` của note (mỗi thể đích một mục `đích:gốc`, vd `て:ます た:*`; thể từ điển: bỏ mục; một bước hoàn tác `Đặt thể
@@ -437,7 +440,7 @@ Hộp Xoá bộ thẻ lọc ghi tab `Chia thể`; Cập nhật nhóm câu để 
 - **chia_goc** (mặc định `辞書形`): ô `Hỏi từ thể`; `*` = ngẫu nhiên (chọn trong tab thì tự tích mọi thể đích, chọn thẻ
   ngẫu nhiên, gộp một bộ).
 - **chia_the** (mặc định `["て"]`): các thể đích đang tích; **chia_tach** (mặc định `false`): ô `Mỗi thể một bộ`.
-- **chia_dieu_kien** (mặc định `(is:new or is:due)`), **chia_thu_tu** (mặc định `due`), **chia_so_luong**,
+- **chia_dieu_kien** (mặc định `(is:new or is:due)`), **chia_thu_tu** (mặc định `ngau_nhien`), **chia_so_luong**,
   **chia_lay_het**: như **moi_dieu_kien**, **moi_thu_tu**, **moi_so_luong**, **moi_lay_het** của tab Tạo thẻ mới.
 
 **on_dieu_kien**: điều kiện của tab "Tìm + Tạo (Nghe)", mặc định `rated:1`. Ô chọn mẫu bên trái giống tab Tìm tương ứng (Again/Hard, Again, Đã ôn × hôm nay / hôm qua, Again/Hard 7 ngày qua,

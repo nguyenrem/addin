@@ -12,8 +12,11 @@ thể một loại thẻ, tên loại = tên trường thể: V-辞, V-ます �
 - Hàng "Trả lời thể": 13 ô tích (chia_the, mặc định て; ô trùng thể hỏi bị khoá); bảng (tab_the_moi.BangChon, mỗi
   thể một cột) chỉ hiện và chỉ lấy thẻ của các thể đang tích. Nút "Mọi thể" / "Bỏ hết".
 - Bảng: mỗi dòng một cấp (chia_dong, mặc định N5…N1: tag VB::N5…), ô số Lấy chung các thể đang tích (chọn theo ô
-  "Chọn thẻ nào trước", chia_thu_tu), ô tích lấy hết (chia_lay_het); ô Điều kiện (chia_dieu_kien, mặc định mới hoặc
-  đến hạn) như tab Tạo thẻ mới. Thẻ suspend / bury không tính. Thể Excel ghi "(không dùng)" không có thẻ.
+  "Chọn thẻ nào trước"), ô tích lấy hết (chia_lay_het); ô Điều kiện (chia_dieu_kien, mặc định mới hoặc đến hạn) như
+  tab Tạo thẻ mới. Thẻ suspend / bury không tính. Thể Excel ghi "(không dùng)" không có thẻ.
+- Ô "Chọn thẻ nào trước" (chia_thu_tu), mặc định Ngẫu nhiên (hỏi từ thể Ngẫu nhiên: khoá ở đó): mỗi động từ một thẻ,
+  hết từ mới lấy thẻ thứ hai của từ (rai_tu), thẻ trong bộ trộn mọi cấp. Hai cách kia để các thể của một từ liền nhau:
+  13 thể thì 30 thẻ chỉ có 3 từ.
 - Ô "Mỗi thể một bộ" (chia_tach): tích thì mỗi thể một bộ (VB_て_08:30, VB_た_08:30), không tích thì gộp một bộ
   (VB_08:30); thể hỏi không có trong tên.
 - Tab ghi nhớ VIEC_CHIA (hop_thoai_chung.ghi_tab): hộp Xoá bộ thẻ lọc tích sẵn các bộ của tab này; Cập nhật nhóm câu để
@@ -25,6 +28,7 @@ the_hoi(): thể mặt trước của một thẻ, đúng như mẫu thẻ chọ
 
 import html
 import re
+from collections import Counter
 
 from anki.collection import OpChanges
 from anki.utils import ids2str
@@ -43,6 +47,8 @@ TRUONG_GOC = "Thể gốc"  # trường ghi thể hỏi của từng thể đíc
 TEN_HOAN_TAC_GOC = "Đặt thể hỏi (Chia thể)"
 GOC_MAC_DINH = "辞書形"  # thể hỏi khi trường Thể gốc không có mục (mẫu thẻ; thẻ đích thể từ điển: ます)
 NGAU_NHIEN = "*"  # thể hỏi ngẫu nhiên: mẫu thẻ chọn mỗi ngày một thể có dạng
+TRON = "ngau_nhien"  # khoá THU_TU: chọn thẻ ngẫu nhiên
+_KHOA_THU_TU = [k for _, k in THU_TU]
 # các thể có thẻ (cột của bảng), theo thứ tự mẫu thẻ; tên loại thẻ = tên trường: V-辞 (thể từ điển), "V-" + thể
 CAC_THE = ["辞書形", "ます", "ない", "て", "た", "可能形", "意向形", "ば", "命令形", "禁止形", "受身", "使役", "使役受身"]
 TEN_THE = {
@@ -242,17 +248,38 @@ def ham_goc(cids, goc):
     return chay
 
 
+def rai_tu(cids, nid_cua):
+    """Xếp lại cids: mỗi động từ (note, nid_cua {cid: nid}) một thẻ, hết từ mới tới thẻ thứ hai của từ…; trong mỗi vòng
+    giữ thứ tự cids. Lấy n thẻ đầu thì được nhiều từ nhất."""
+    da, vong = Counter(), {}
+    for cid in cids:
+        vong[cid] = da[nid_cua[cid]]
+        da[nid_cua[cid]] += 1
+    return sorted(cids, key=vong.get)
+
+
 class BangChiaThe(BangChon):
     """Bảng cấp × thể (BangChon, mỗi thể một cột): tên bộ theo thể hỏi + thể đích (tien_to, ten_cac_the), bộ trong
-    deck chứa chia_deck, Build xong ghi thể hỏi rồi xếp thẻ đúng thứ tự đã chọn. goc() -> thể hỏi đang chọn."""
+    deck chứa chia_deck, Build xong ghi thể hỏi rồi xếp thẻ đúng thứ tự đã chọn. goc() -> thể hỏi đang chọn; tron() ->
+    đang chọn thẻ ngẫu nhiên: mỗi động từ một thẻ trước (rai_tu), thẻ trong bộ trộn mọi cấp."""
 
-    def __init__(self, c, goc, **kw):
-        self.c, self.goc = c, goc
+    def __init__(self, c, goc, tron, **kw):
+        self.c, self.goc, self.tron = c, goc, tron
+        self.nid_cua = {}  # cid -> nid của các thẻ có sẵn
         super().__init__(**kw)
         self.bang.horizontalHeaderItem(0).setText("Cấp")
         for j, t in enumerate(self.loai):
             o = self.bang.horizontalHeaderItem(3 + j)
             o.setToolTip(f"Số thẻ {TEN_THE.get(t, t)} ({loai_the(t)}) có trong cấp")
+
+    def dat(self, cids):
+        ds = {cid for x in cids.values() for cid in x}
+        self.nid_cua = dict(mw.col.db.all(f"select id, nid from cards where id in {ids2str(ds)}")) if ds else {}
+        super().dat(cids)
+
+    def _kho(self, tag):
+        ds = super()._kho(tag)
+        return rai_tu(ds, self.nid_cua) if self.tron() else ds
 
     def _bo(self, chon, loai_cua, kj=()):
         # tên loại của bộ: các thể (ten_cac_the) thay cho tên ngắn nối + của BangChon
@@ -273,6 +300,8 @@ class BangChiaThe(BangChon):
         cac_bo = []
         for _nc, phan, _kj, loai in self._bo(lay, kq.loai_cua):
             cids = [cid for _, ds in phan for cid in ds]
+            if self.tron():
+                cids = rai_tu(xep_the(cids, TRON), self.nid_cua)
             ten = ten_bo_loc(f"{LOAI_VB}_{loai}" if moi_the else LOAI_VB)
             cac_bo.append((f"cid:{','.join(map(str, cids))}", f"{cha}::{ten}" if cha else ten, ham_goc(cids, goc)))
         tao_nhieu_bo_loc(self._kem_kj(cac_bo), parent=self.window(), viec=VIEC_CHIA)
@@ -290,8 +319,12 @@ class TabChiaThe(QWidget):
 
         self.chon_thu_tu = QComboBox()
         self.chon_thu_tu.addItems([ten for ten, _ in THU_TU])
-        khoa = [k for _, k in THU_TU]
-        self.chon_thu_tu.setCurrentIndex(khoa.index(c.get("chia_thu_tu")) if c.get("chia_thu_tu") in khoa else 0)
+        thu_tu = c.get("chia_thu_tu")
+        if thu_tu not in _KHOA_THU_TU or goc_da_chon(c) == NGAU_NHIEN:
+            thu_tu = TRON
+        self.chon_thu_tu.setCurrentIndex(_KHOA_THU_TU.index(thu_tu))
+        self.chon_thu_tu.setToolTip("Ngẫu nhiên: mỗi động từ một thẻ, hết từ mới lấy thẻ thứ hai của từ; thẻ trong bộ "
+                                    "trộn mọi cấp. Hỏi từ thể Ngẫu nhiên thì luôn ngẫu nhiên.")
         qconnect(self.chon_thu_tu.activated, lambda _i: self.dem())
 
         self.o_tach = QCheckBox("Mỗi thể một bộ")
@@ -350,9 +383,10 @@ class TabChiaThe(QWidget):
         hang_chon.addStretch()
 
         self.bang = BangChiaThe(
-            c, self._goc, so_luong=c.get("chia_so_luong"), dong=dong_mac_dinh(c), loai=list(CAC_THE), tim=self._tim,
-            xep=self._xep, luu=self.luu, ten_bo=VIEC_CHIA, lay_het=c.get("chia_lay_het"), khoa_cot="chon_chia",
-            tach=self._tach, dk_kanji=lambda: self.o_dk.text().strip(), kanji_chung=c,
+            c, self._goc, lambda: self._thu_tu() == TRON, so_luong=c.get("chia_so_luong"), dong=dong_mac_dinh(c),
+            loai=list(CAC_THE), tim=self._tim, xep=self._xep, luu=self.luu, ten_bo=VIEC_CHIA,
+            lay_het=c.get("chia_lay_het"), khoa_cot="chon_chia", tach=self._tach,
+            dk_kanji=lambda: self.o_dk.text().strip(), kanji_chung=c,
         )
         self.bang.dat_loai(self._the())
         qconnect(self.o_tach.toggled, lambda _b: (self.bang._cap_nhat_tong(), self.luu()))
@@ -371,9 +405,14 @@ class TabChiaThe(QWidget):
         """Thể hỏi đang chọn (một thể của CAC_THE hoặc NGAU_NHIEN)."""
         return self.chon_goc.currentData() or GOC_MAC_DINH
 
+    def _thu_tu(self):
+        """Khoá THU_TU của ô "Chọn thẻ nào trước"."""
+        return _KHOA_THU_TU[self.chon_thu_tu.currentIndex()]
+
     def _khoa_goc(self):
-        """Ô tích trùng thể hỏi: bỏ tích, khoá."""
+        """Ô tích trùng thể hỏi: bỏ tích, khoá. Hỏi từ thể ngẫu nhiên: khoá ô "Chọn thẻ nào trước" (ở Ngẫu nhiên)."""
         goc = self._goc()
+        self.chon_thu_tu.setEnabled(goc != NGAU_NHIEN)
         for t, o in self.o_the.items():
             o.blockSignals(True)
             if t == goc:
@@ -387,11 +426,10 @@ class TabChiaThe(QWidget):
 
     def _doi_goc(self, *_):
         goc, dat = self._goc(), None
-        khoa = [k for _, k in THU_TU]
         if goc == NGAU_NHIEN and self._truoc_ngau_nhien is None:
             # đảo hết: mọi thể đích, chọn thẻ ngẫu nhiên, gộp một bộ; nhớ lựa chọn cũ để trả lại
             self._truoc_ngau_nhien = (self._the(), self.chon_thu_tu.currentIndex(), self.o_tach.isChecked())
-            dat = (list(CAC_THE), khoa.index("ngau_nhien") if "ngau_nhien" in khoa else 0, False)
+            dat = (list(CAC_THE), _KHOA_THU_TU.index(TRON), False)
         elif goc != NGAU_NHIEN and self._truoc_ngau_nhien is not None:
             dat, self._truoc_ngau_nhien = self._truoc_ngau_nhien, None
         self._khoa_goc()
@@ -435,7 +473,7 @@ class TabChiaThe(QWidget):
         return tim_the(self.c, tim_dong, the, self.o_dk.text().strip(), self._goc())
 
     def _xep(self, cids):
-        return xep_the(cids, THU_TU[self.chon_thu_tu.currentIndex()][1])
+        return xep_the(cids, self._thu_tu())
 
     def luu_cot(self):
         self.bang.luu_cot()
@@ -448,7 +486,7 @@ class TabChiaThe(QWidget):
 
     def luu(self):
         self.c["chia_dieu_kien"] = self.o_dk.text().strip()
-        self.c["chia_thu_tu"] = THU_TU[self.chon_thu_tu.currentIndex()][1]
+        self.c["chia_thu_tu"] = self._thu_tu()
         self.c["chia_so_luong"] = self.bang.so_luong()
         self.c["chia_lay_het"] = self.bang.lay_het_luu()
         self.c["chia_the"] = self._the()

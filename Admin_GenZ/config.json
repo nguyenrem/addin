@@ -220,7 +220,7 @@
         "chia_goc": "辞書形",
         "chia_tach": false,
         "chia_dieu_kien": "(is:new or is:due)",
-        "chia_thu_tu": "due",
+        "chia_thu_tu": "ngau_nhien",
         "chia_so_luong": {},
         "chia_lay_het": []
     },
